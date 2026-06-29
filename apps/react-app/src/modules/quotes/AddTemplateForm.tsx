@@ -146,7 +146,7 @@ export function AddTemplateForm() {
   const deleteTemplateMutation = useDeleteQuoteTemplateMutation();
 
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
+    enabled: true,
   });
   useGetProductsAndServicesSettings();
 
@@ -216,7 +216,7 @@ export function AddTemplateForm() {
   const quoteFormControl = control as unknown as Control<AddQuoteFormData>;
 
   const scrollRootRef = useBoundedScrollRootRef(true);
-  useMobileKeyboardFocusGuard(scrollRootRef);
+  useMobileKeyboardFocusGuard({ enabled: true, rootRef: scrollRootRef });
   const { setHideSidebar } = useLayout();
   useLayoutEffect(() => {
     setHideSidebar(true);
@@ -667,7 +667,7 @@ export function AddTemplateForm() {
             isOptional: addOptionalMode,
           });
           createCatalogProductPayloadRef.current =
-            lineDraftToSettingsProductPayload(draft);
+            lineDraftToSettingsProductPayload(draft) as ProductServiceSettingsPayload;
           setIsAddServiceModalOpen(false);
           setIsCreateCatalogProductModalOpen(true);
         }}

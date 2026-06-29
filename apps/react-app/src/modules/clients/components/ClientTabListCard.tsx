@@ -39,13 +39,13 @@ export function ClientTabListCard({
       onClick={onTitleClick}
     >
       <div className="flex items-start justify-between gap-3 h-[20px]! min-h-[20px]!">
-        <div className="min-w-0 flex-1 h-[20px]! min-h-[20px]!">
+        <div className="min-w-0 truncate text-ellipsis flex-1 h-[20px]! min-h-[20px]!">
           {titleAsLink ? (
           <span className={`min-w-0 text-[#4F46E5] text-sm font-medium leading-[20px]`}>
               {title}
             </span>
           ):(
-            <span className={`min-w-0 capitalize text-[#111827] text-sm font-medium leading-[20px]`}>
+            <span className={`min-w-0 capitalize truncate text-ellipsis text-[#111827] text-sm font-medium leading-[20px]`}>
               {title}
             </span>
           )}

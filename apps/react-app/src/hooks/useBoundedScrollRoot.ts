@@ -76,6 +76,8 @@ const DOM_ERROR_SELECTOR = [
   ".syncfusion-input-has-error",
   ".syncfusion-select-has-error",
   ".request-select-has-error",
+  ".contact-preview-error",
+  ".address-preview-error",
   '[aria-invalid="true"]',
   "[aria-invalid=true]",
 ].join(", ");

@@ -389,7 +389,7 @@ export function ViewInvoicesList({
             value={statusFilter}
             onChange={(v) => setStatusFilter(v)}
             placeholder={formatMessage({ id: "invoices.status" })}
-            className="h-[30px]"
+            className="h-[30px] w-full md:w-auto"
             dropdownMinWidth="160px"
           />
         </div>

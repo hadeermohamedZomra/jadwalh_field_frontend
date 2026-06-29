@@ -372,7 +372,7 @@ export function ClientDetailsPage() {
         {/* Page header */}
         <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#E5E7EB] bg-[#EEEEEE]">
           <div
-            className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
+            className={`flex md:flex-row flex-col md:items-center justify-between md:gap-0 gap-3 py-[15px] ${containerWidth} mx-auto`}
           >
             <div className="flex  items-center gap-2 text-[#111827]  border-none p-0">
               {isRTL ? (

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, type FieldErrors } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
+  scheduleScrollToFormError,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
@@ -417,6 +418,16 @@ export function ClientForm() {
 
   const hasUnsavedChanges = isDirty || contactsDirty || addressesDirty;
 
+  const clientFormMainVisible = !(
+    isEditMode &&
+    (isClientLoading || !isFormHydrated)
+  );
+  const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: clientFormScrollRef,
+  });
+
   /** Gate after all hooks: use profile.permissions from the query (not `?? []`), and avoid full reload wiping Redux mid-check. */
   if (
     isProfilePending ||
@@ -432,14 +443,11 @@ export function ClientForm() {
     return <Navigate to="/clients" replace />;
   }
 
-  const scrollToFirstError = () => {
-    setTimeout(() => {
-      document
-        .querySelector(
-          ".syncfusion-input-has-error, .syncfusion-select-has-error, .contact-preview-error, .address-preview-error",
-        )
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+  const scrollToFirstError = (fieldErrors?: FieldErrors<ClientFormData>) => {
+    scheduleScrollToFormError<ClientFormData>({
+      fieldErrors,
+      scrollContainer: clientFormScrollRef.current,
+    });
   };
 
   const handleApiFieldErrors = (error: unknown) => {
@@ -622,16 +630,6 @@ export function ClientForm() {
     ? "w-full"
     : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
 
-  const clientFormMainVisible = !(
-    isEditMode &&
-    (isClientLoading || !isFormHydrated)
-  );
-  const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
-  useMobileKeyboardFocusGuard({
-    enabled: isMobile,
-    rootRef: clientFormScrollRef,
-  });
-
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
   }
@@ -643,7 +641,7 @@ export function ClientForm() {
         className="flex h-full min-h-0 min-w-0 w-full shrink-0 flex-1 flex-col mb-5"
         onSubmit={handleSubmit(
           (data) => onSubmit(data, false),
-          scrollToFirstError,
+          (errors) => scrollToFirstError(errors),
         )}
         autoComplete="off"
       >
@@ -663,13 +661,13 @@ export function ClientForm() {
               onSave={() =>
                 handleSubmit(
                   (data) => onSubmit(data, false),
-                  scrollToFirstError,
+                  (errors) => scrollToFirstError(errors),
                 )()
               }
               onSaveAndCreate={() =>
                 handleSubmit(
                   (data) => onSubmitAndCreateAnother(data, false),
-                  scrollToFirstError,
+                  (errors) => scrollToFirstError(errors),
                 )()
               }
             />
@@ -992,7 +990,10 @@ export function ClientForm() {
         onClose={() => setIsClientValidationPopupOpen(false)}
         clients={duplicateClients}
         onSaveAnyway={() => {
-          handleSubmit((data) => onSubmit(data, true), scrollToFirstError)();
+          handleSubmit(
+            (data) => onSubmit(data, true),
+            (errors) => scrollToFirstError(errors),
+          )();
           setIsClientValidationPopupOpen(false);
         }}
       />
