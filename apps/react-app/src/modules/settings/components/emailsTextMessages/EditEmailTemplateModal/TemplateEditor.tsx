@@ -14,6 +14,7 @@ import {
   SyncfusionInput,
 } from "@jadwalh-field/ui";
 import { InsertVariableDropdown } from "./InsertVariableDropdown";
+import type { EmailTemplateVariableGroup } from "../emailTemplateVariables";
 
 type FocusedField = "subject" | "body";
 
@@ -25,6 +26,7 @@ export interface TemplateEditorProps {
   subject: string;
   body: string;
   activeLang: "en" | "ar";
+  variableGroups: EmailTemplateVariableGroup[];
   onSubjectChange: (value: string) => void;
   onBodyChange: (value: string) => void;
   onReset: () => void;
@@ -144,6 +146,7 @@ export const TemplateEditor = forwardRef<
     subject,
     body,
     activeLang,
+    variableGroups,
     onSubjectChange,
     onBodyChange,
     onReset,
@@ -404,6 +407,7 @@ export const TemplateEditor = forwardRef<
         </SyncfusionButton>
         <InsertVariableDropdown
           activeLang={activeLang}
+          groups={variableGroups}
           onSelect={insertAtCaret}
           disabled={disabled}
         />

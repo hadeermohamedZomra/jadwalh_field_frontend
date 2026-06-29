@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import { Modal, SyncfusionButton } from "@jadwalh-field/ui";
@@ -8,7 +8,7 @@ import {
   type EmailTemplatePayload,
   type EmailTemplateType,
 } from "@/services/email-templates-service";
-import { DEFAULT_EMAIL_TEMPLATE } from "../emailTemplateVariables";
+import { EMAIL_TEMPLATE_CONFIG } from "../emailTemplateVariables";
 import { TemplateEditor } from "./TemplateEditor";
 import { TemplatePreview } from "./TemplatePreview";
 
@@ -40,12 +40,15 @@ function EmailTemplateModalSkeleton() {
   );
 }
 
-function mergeWithDefaults(data: EmailTemplatePayload): EmailTemplatePayload {
+function mergeWithDefaults(
+  data: EmailTemplatePayload,
+  defaults: EmailTemplatePayload,
+): EmailTemplatePayload {
   return {
-    subject_en: data.subject_en || DEFAULT_EMAIL_TEMPLATE.subject_en,
-    subject_ar: data.subject_ar || DEFAULT_EMAIL_TEMPLATE.subject_ar,
-    body_en: data.body_en || DEFAULT_EMAIL_TEMPLATE.body_en,
-    body_ar: data.body_ar || DEFAULT_EMAIL_TEMPLATE.body_ar,
+    subject_en: data.subject_en || defaults.subject_en,
+    subject_ar: data.subject_ar || defaults.subject_ar,
+    body_en: data.body_en || defaults.body_en,
+    body_ar: data.body_ar || defaults.body_ar,
   };
 }
 
@@ -88,10 +91,12 @@ export function EditEmailTemplateModal({
 }: EditEmailTemplateModalProps) {
   const intl = useIntl();
   const isMobile = useMediaQuery("(max-width: 768px)");
+  const config = EMAIL_TEMPLATE_CONFIG[type];
+  const { titleKey, variableGroups, defaults } = config;
 
-  const [form, setForm] = useState<EmailTemplatePayload>(DEFAULT_EMAIL_TEMPLATE);
+  const [form, setForm] = useState<EmailTemplatePayload>(defaults);
   const [apiDefaultTemplate, setApiDefaultTemplate] =
-    useState<EmailTemplatePayload>(DEFAULT_EMAIL_TEMPLATE);
+    useState<EmailTemplatePayload>(defaults);
   const [activeLangTab, setActiveLangTab] = useState(0);
   const [showValidation, setShowValidation] = useState(false);
   const [hasSeededForm, setHasSeededForm] = useState(false);
@@ -116,8 +121,8 @@ export function EditEmailTemplateModal({
     if (!isOpen) {
       setShowValidation(false);
       setHasSeededForm(false);
-      setForm(DEFAULT_EMAIL_TEMPLATE);
-      setApiDefaultTemplate(DEFAULT_EMAIL_TEMPLATE);
+      setForm(defaults);
+      setApiDefaultTemplate(defaults);
       return;
     }
 
@@ -125,20 +130,20 @@ export function EditEmailTemplateModal({
 
     if ((data || isError) && !hasSeededForm) {
       if (data) {
-        setApiDefaultTemplate(mergeWithDefaults(data.defaultTemplate));
-        setForm(mergeWithDefaults(data.template));
+        setApiDefaultTemplate(mergeWithDefaults(data.defaultTemplate, defaults));
+        setForm(mergeWithDefaults(data.template, defaults));
       } else {
-        setApiDefaultTemplate({ ...DEFAULT_EMAIL_TEMPLATE });
-        setForm({ ...DEFAULT_EMAIL_TEMPLATE });
+        setApiDefaultTemplate({ ...defaults });
+        setForm({ ...defaults });
       }
       setHasSeededForm(true);
     }
-  }, [data, hasSeededForm, intl.locale, isError, isOpen]);
+  }, [data, defaults, hasSeededForm, intl.locale, isError, isOpen]);
 
   const handleReset = useCallback(() => {
-    setForm({ ...mergeWithDefaults(apiDefaultTemplate) });
+    setForm({ ...mergeWithDefaults(apiDefaultTemplate, defaults) });
     setShowValidation(false);
-  }, [apiDefaultTemplate]);
+  }, [apiDefaultTemplate, defaults]);
 
   const handleSave = useCallback(() => {
     if (!isFormValid) {
@@ -172,15 +177,17 @@ export function EditEmailTemplateModal({
   );
 
   const isLoading = isOpen && isPending && !hasSeededForm;
+  const modalTitle = useMemo(
+    () => intl.formatMessage({ id: titleKey }),
+    [intl, titleKey],
+  );
 
   return (
     <>
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={intl.formatMessage({
-          id: "settings.emailsTextMessages.editNewInvoiceTemplateTitle",
-        })}
+        title={modalTitle}
         maxWidth={isMobile ? "calc(100vw - 24px)" : "920px"}
         className="email-template-modal modal-scroll-layout"
         closeButtonLabel={intl.formatMessage({
@@ -267,6 +274,7 @@ export function EditEmailTemplateModal({
                   subject={activeSubject}
                   body={activeBody}
                   activeLang={activeLang}
+                  variableGroups={variableGroups}
                   onSubjectChange={(value) => updateSubject(activeLang, value)}
                   onBodyChange={(value) => updateBody(activeLang, value)}
                   onReset={handleReset}
@@ -277,6 +285,7 @@ export function EditEmailTemplateModal({
                   subject={activeSubject}
                   body={activeBody}
                   activeLang={activeLang}
+                  variableGroups={variableGroups}
                 />
               </div>
             </div>

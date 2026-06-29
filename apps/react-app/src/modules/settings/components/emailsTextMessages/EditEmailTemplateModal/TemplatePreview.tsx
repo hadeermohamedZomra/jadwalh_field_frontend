@@ -1,18 +1,20 @@
-import { applyPreviewValues } from "../emailTemplateVariables";
+import { applyPreviewValues, type EmailTemplateVariableGroup } from "../emailTemplateVariables";
 
 export interface TemplatePreviewProps {
   subject: string;
   body: string;
   activeLang: "en" | "ar";
+  variableGroups: EmailTemplateVariableGroup[];
 }
 
 export function TemplatePreview({
   subject,
   body,
   activeLang,
+  variableGroups,
 }: TemplatePreviewProps) {
-  const previewSubject = applyPreviewValues(subject);
-  const previewBody = applyPreviewValues(body);
+  const previewSubject = applyPreviewValues(subject, variableGroups, activeLang);
+  const previewBody = applyPreviewValues(body, variableGroups, activeLang);
   const isArabic = activeLang === "ar";
 
   return (

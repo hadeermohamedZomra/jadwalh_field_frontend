@@ -1,19 +1,20 @@
 import { useIntl } from "react-intl";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import {
-  VARIABLE_GROUPS,
   wrapPlaceholder,
-  type InvoiceVariable,
+  type EmailTemplateVariableGroup,
 } from "../emailTemplateVariables";
 
 export interface InsertVariableDropdownProps {
   activeLang: "en" | "ar";
+  groups: EmailTemplateVariableGroup[];
   onSelect: (placeholder: string) => void;
   disabled?: boolean;
 }
 
 export function InsertVariableDropdown({
   activeLang,
+  groups,
   onSelect,
   disabled = false,
 }: InsertVariableDropdownProps) {
@@ -64,7 +65,7 @@ export function InsertVariableDropdown({
       >
         {(close) => (
           <div className="py-1">
-            {VARIABLE_GROUPS.map((group) => (
+            {groups.map((group) => (
               <div key={group.categoryEn}>
                 <div
                   className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]"
@@ -78,7 +79,7 @@ export function InsertVariableDropdown({
                     type="button"
                     className="block w-full px-3 py-2 text-start text-sm text-[#111827] transition-colors hover:bg-[#F3F4F6]"
                     onClick={() => {
-                      onSelect(wrapPlaceholder(item.placeholder as InvoiceVariable));
+                      onSelect(wrapPlaceholder(item.placeholder));
                       close();
                     }}
                   >
