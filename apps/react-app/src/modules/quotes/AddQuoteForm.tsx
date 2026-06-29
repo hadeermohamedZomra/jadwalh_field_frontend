@@ -178,6 +178,17 @@ function collectPersistedTemplateFileIds(files: UploadedFile[]): number[] {
     .filter((id): id is number => id != null);
 }
 
+/** `keep_introduction_image` — true when the template intro image is still kept (not removed/replaced). */
+function resolveKeepTemplateIntroductionImage(files: UploadedFile[]): boolean {
+  if (files.some((file) => file.file != null)) return false;
+  return files.some(
+    (file) =>
+      file.file == null &&
+      (isPersistedServerUploadedFile(file) ||
+        Boolean(String(file.url ?? "").trim())),
+  );
+}
+
 export function AddQuoteForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
@@ -288,7 +299,12 @@ export function AddQuoteForm() {
   const quoteTemplateIdRef = useRef<number | null>(
     hasQuoteTemplate ? quoteTemplateId : null,
   );
+  const templateSourceIdRef = useRef<number | null>(
+    hasQuoteTemplate ? quoteTemplateId : null,
+  );
   quoteTemplateIdRef.current = hasQuoteTemplate ? quoteTemplateId : null;
+  const isCreateFromTemplateRef = useRef(hasQuoteTemplate);
+  isCreateFromTemplateRef.current = hasQuoteTemplate || isCreateFromTemplateRef.current;
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const nextQuoteNumberInFlightRef = useRef(false);
   const nextQuoteNumberRequestedRef = useRef(false);
@@ -451,6 +467,10 @@ export function AddQuoteForm() {
     setEditHydrateReady(false);
     lastEditHydrationKeyRef.current = null;
     templateHydratedRef.current = false;
+    isCreateFromTemplateRef.current = hasQuoteTemplate;
+    if (!hasQuoteTemplate) {
+      templateSourceIdRef.current = null;
+    }
     customFieldsHydrationKeyRef.current = null;
     setDeletedProductLineIds([]);
     setDeletedImageIds([]);
@@ -549,6 +569,9 @@ export function AddQuoteForm() {
     setSelectedPropertyText(null);
     setForceShowClientPropertySelects(false);
     setRemoveIntroductionImage(false);
+    templateSourceIdRef.current =
+      quoteTemplateId ?? templateSourceIdRef.current ?? quoteTemplate.id;
+    isCreateFromTemplateRef.current = true;
     hydrateCustomFieldValues(initialQuoteCustomFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     templateHydratedRef.current = true;
@@ -860,8 +883,7 @@ export function AddQuoteForm() {
         .map((f) => f.file)
         .filter((f): f is File => f != null);
 
-      const isCreateFromTemplate =
-        !isEditMode && quoteTemplateIdRef.current != null;
+      const isCreateFromTemplate = isCreateFromTemplateRef.current;
 
       const multipart = buildQuoteFormData({
         payload,
@@ -878,8 +900,10 @@ export function AddQuoteForm() {
         customFieldValues:
           getValues("custom_fields") ?? formData.custom_fields ?? {},
         quoteTemplateId:
-          isCreateFromTemplate && quoteTemplateIdRef.current != null
-            ? quoteTemplateIdRef.current
+          isCreateFromTemplate
+            ? (quoteTemplateIdRef.current ??
+              templateSourceIdRef.current ??
+              undefined)
             : undefined,
         keepTemplateAttachmentIds: isCreateFromTemplate
           ? collectPersistedTemplateFileIds(attachmentFiles)
@@ -887,8 +911,8 @@ export function AddQuoteForm() {
         keepTemplateImageIds: isCreateFromTemplate
           ? collectPersistedTemplateFileIds(imageFiles)
           : undefined,
-        keepIntroductionImageIds: isCreateFromTemplate
-          ? collectPersistedTemplateFileIds(introductionImage)
+        keepIntroductionImage: isCreateFromTemplate
+          ? resolveKeepTemplateIntroductionImage(introductionImage)
           : undefined,
       });
 

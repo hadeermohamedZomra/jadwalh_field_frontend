@@ -67,7 +67,8 @@ export interface BuildQuoteFormDataOptions {
   /** Persisted template file ids when creating a quote from a template (`POST …/quotes`). */
   keepTemplateAttachmentIds?: number[];
   keepTemplateImageIds?: number[];
-  keepIntroductionImageIds?: number[];
+  /** When creating from a template: keep the template introduction image (`1`) or not (`0`). */
+  keepIntroductionImage?: boolean;
 }
 
 function appendNumericIdArray(
@@ -99,7 +100,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     quoteTemplateId,
     keepTemplateAttachmentIds,
     keepTemplateImageIds,
-    keepIntroductionImageIds,
+    keepIntroductionImage,
   } = options;
   const formData = new FormData();
 
@@ -118,11 +119,9 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     keepTemplateAttachmentIds,
   );
   appendNumericIdArray(formData, "keep_template_image_ids", keepTemplateImageIds);
-  appendNumericIdArray(
-    formData,
-    "keep_introduction_image",
-    keepIntroductionImageIds,
-  );
+  if (keepIntroductionImage != null) {
+    appendIfPresent(formData, "keep_introduction_image", keepIntroductionImage);
+  }
 
   appendIfPresent(formData, "name", payload.name);
   appendIfPresent(formData, "quote_number", payload.quote_number);

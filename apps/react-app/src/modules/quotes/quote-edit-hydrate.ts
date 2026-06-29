@@ -66,24 +66,182 @@ export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   };
 }
 
-function mapIntroductionImageFromApi(imageRaw: unknown): UploadedFile | null {
+function readTemplateMediaRows(raw: Record<string, unknown>): Record<string, unknown>[] {
+  const rows: Record<string, unknown>[] = [];
+  for (const key of ["images", "attachments", "files", "media"]) {
+    const list = raw[key];
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      const record = asRecord(row);
+      if (record) rows.push(record);
+    }
+  }
+  return rows;
+}
+
+function readMediaRowId(row: Record<string, unknown>): number | null {
+  return positiveInt(
+    row.id ??
+      row.image_id ??
+      row.attachment_id ??
+      row.file_id ??
+      row.media_id,
+  );
+}
+
+function readMediaRowUrl(row: Record<string, unknown>): string {
+  return String(
+    row.url ?? row.full_url ?? row.path ?? row.file_url ?? row.image_url ?? "",
+  ).trim();
+}
+
+export function findTemplateMediaIdByUrl(
+  raw: Record<string, unknown>,
+  url: string,
+): number | null {
+  const target = url.trim();
+  if (!target) return null;
+  for (const row of readTemplateMediaRows(raw)) {
+    if (readMediaRowUrl(row) === target) {
+      const id = readMediaRowId(row);
+      if (id != null) return id;
+    }
+  }
+  return null;
+}
+
+function enrichIntroductionImageFromMediaLists(
+  raw: Record<string, unknown>,
+  imageId: number,
+): UploadedFile | null {
+  for (const row of readTemplateMediaRows(raw)) {
+    if (readMediaRowId(row) === imageId) {
+      return {
+        id: String(imageId),
+        url: readMediaRowUrl(row),
+        name: String(row.name ?? row.title ?? row.file_name ?? ""),
+        size: row.size ?? "",
+      };
+    }
+  }
+  return null;
+}
+
+function mapIntroductionImageFromApi(
+  imageRaw: unknown,
+  fallbackId?: number | null,
+  raw?: Record<string, unknown>,
+): UploadedFile | null {
+  const imageIdOnly = positiveInt(imageRaw);
+  if (imageIdOnly != null) {
+    if (raw) {
+      const enriched = enrichIntroductionImageFromMediaLists(raw, imageIdOnly);
+      if (enriched) return enriched;
+    }
+    return {
+      id: String(imageIdOnly),
+      url: "",
+      name: "",
+      size: "",
+    };
+  }
+
+  if (typeof imageRaw === "string" && imageRaw.trim() && !imageIdOnly) {
+    const url = imageRaw.trim();
+    const idFromUrl = raw ? findTemplateMediaIdByUrl(raw, url) : null;
+    return {
+      id: String(fallbackId ?? idFromUrl ?? "intro-image"),
+      url,
+      name: "",
+      size: "",
+    };
+  }
+
   const mapped = mapApiFileToUploadedFile(imageRaw);
   if (mapped) return mapped;
 
   const file = asRecord(imageRaw);
   if (!file) return null;
 
-  const url = String(file.url ?? "").trim();
-  const name = String(file.name ?? file.title ?? "").trim();
+  const url = readMediaRowUrl(file);
+  const name = String(file.name ?? file.title ?? file.file_name ?? "").trim();
   if (!url && !name) return null;
 
-  const id = positiveInt(file.id);
+  const id =
+    readMediaRowId(file) ??
+    fallbackId ??
+    (raw && url ? findTemplateMediaIdByUrl(raw, url) : null);
   return {
     id: id != null ? String(id) : "intro-image",
     url,
     name,
     size: file.size ?? "",
   };
+}
+
+/** Resolves persisted introduction image id from quote/template show payloads. */
+export function readIntroductionImageServerIdFromRaw(
+  raw: Record<string, unknown>,
+): number | null {
+  const intro = asRecord(raw.introduction);
+  if (intro) {
+    const imageIdOnly = positiveInt(intro.image);
+    if (imageIdOnly != null) return imageIdOnly;
+
+    const image = asRecord(intro.image);
+    if (image) {
+      const nestedId = readMediaRowId(image);
+      if (nestedId != null) return nestedId;
+    }
+
+    const introImageRecord = asRecord(intro.introduction_image);
+    if (introImageRecord) {
+      const nestedId = readMediaRowId(introImageRecord);
+      if (nestedId != null) return nestedId;
+    }
+    const introImageId = positiveInt(intro.introduction_image);
+    if (introImageId != null) return introImageId;
+
+    const introLevelId = positiveInt(
+      intro.image_id ?? intro.introduction_image_id,
+    );
+    if (introLevelId != null) return introLevelId;
+
+    const introUrl = String(intro.image_url ?? "").trim();
+    if (introUrl) {
+      const byUrl = findTemplateMediaIdByUrl(raw, introUrl);
+      if (byUrl != null) return byUrl;
+    }
+
+    if (typeof intro.image === "string" && intro.image.trim()) {
+      const byUrl = findTemplateMediaIdByUrl(raw, intro.image.trim());
+      if (byUrl != null) return byUrl;
+    }
+  }
+
+  const legacyImage = asRecord(raw.introduction_image);
+  if (legacyImage) {
+    const legacyNestedId = readMediaRowId(legacyImage);
+    if (legacyNestedId != null) return legacyNestedId;
+  }
+  const legacyImageId = positiveInt(raw.introduction_image);
+  if (legacyImageId != null) return legacyImageId;
+
+  for (const row of readTemplateMediaRows(raw)) {
+    const flagged =
+      row.is_introduction_image === true ||
+      row.is_introduction_image === 1 ||
+      row.is_introduction_image === "1" ||
+      row.is_introduction === true ||
+      row.is_introduction === 1 ||
+      row.is_introduction === "1";
+    if (flagged) {
+      const id = readMediaRowId(row);
+      if (id != null) return id;
+    }
+  }
+
+  return positiveInt(raw.introduction_image_id ?? raw.introductionImageId);
 }
 
 export function readIntroductionFromRaw(raw: Record<string, unknown>): {
@@ -96,11 +254,22 @@ export function readIntroductionFromRaw(raw: Record<string, unknown>): {
   if (intro) {
     const title = String(intro.title ?? "").trim();
     const description = String(intro.description ?? "").trim();
+    const introLevelImageId = positiveInt(
+      intro.image_id ?? intro.introduction_image_id,
+    );
     const image =
-      mapIntroductionImageFromApi(intro.image) ??
+      mapIntroductionImageFromApi(intro.image, introLevelImageId, raw) ??
       (intro.image_url || intro.image_name
         ? {
-            id: String(positiveInt(intro.image_id) ?? intro.id ?? "intro-image"),
+            id: String(
+              introLevelImageId ??
+                findTemplateMediaIdByUrl(
+                  raw,
+                  String(intro.image_url ?? "").trim(),
+                ) ??
+                positiveInt(intro.id) ??
+                "intro-image",
+            ),
             url: String(intro.image_url ?? ""),
             name: String(intro.image_name ?? ""),
             size: intro.image_size ?? "",
