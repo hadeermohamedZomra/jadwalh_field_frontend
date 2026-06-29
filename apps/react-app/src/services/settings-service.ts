@@ -41,6 +41,9 @@ const businessProfileSectionUrl = (section: "essential-information" | "brand-ass
 
 const businessProfileIndexUrl = () =>`${getApiBase()}/${getAuthTenant()}/member/settings/business-profile`;
 
+const clientHubSettingsUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/client-hub`;
+
 const emailTemplateUrl = (type: string) =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/email-templates/${encodeURIComponent(type)}`;
 
@@ -612,6 +615,76 @@ export function useDeleteCompanyTax() {
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiDeleteFailed" }),
       );
+    },
+  });
+}
+
+export interface ClientHubSettingsData {
+  show_quotes_invoices: boolean;
+  require_client_signature: boolean;
+  clients_can_request_changes: boolean;
+  show_scheduled_time: boolean;
+  request_form_id: number | null;
+  booking_form_id: number | null;
+  primary_button: "requests" | "bookings";
+  clients_can_refer: boolean;
+  client_hub_url: string;
+}
+
+/** GET `…/member/settings/client-hub` */
+export function useGetClientHubSettings() {
+  return useQuery({
+    queryKey: ["settings", "client-hub"],
+    queryFn: async (): Promise<ClientHubSettingsData> => {
+      const { data } = await instance.get<unknown>(clientHubSettingsUrl());
+      let payload: unknown = data;
+      if (
+        payload != null &&
+        typeof payload === "object" &&
+        "data" in (payload as Record<string, unknown>)
+      ) {
+        payload = (payload as Record<string, unknown>).data;
+      }
+      const raw = (payload ?? {}) as Record<string, unknown>;
+      return {
+        show_quotes_invoices: raw.show_quotes_invoices === true || raw.show_quotes_invoices === 1,
+        require_client_signature:
+          raw.require_client_signature === true || raw.require_client_signature === 1,
+        clients_can_request_changes:
+          raw.clients_can_request_changes === true || raw.clients_can_request_changes === 1,
+        show_scheduled_time:
+          raw.show_scheduled_time === true || raw.show_scheduled_time === 1,
+        request_form_id:
+          raw.request_form_id != null ? Number(raw.request_form_id) || null : null,
+        booking_form_id:
+          raw.booking_form_id != null ? Number(raw.booking_form_id) || null : null,
+        primary_button:
+          raw.primary_button === "bookings" ? "bookings" : "requests",
+        clients_can_refer:
+          raw.clients_can_refer === true || raw.clients_can_refer === 1,
+        client_hub_url: String(raw.client_hub_url ?? raw.clientHubUrl ?? ""),
+      };
+    },
+    enabled: !!getAuthTenant(),
+  });
+}
+
+/** PUT `…/member/settings/client-hub` */
+export function useUpdateClientHubSettings() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (values: ClientHubSettingsData) => {
+      await instance.put(clientHubSettingsUrl(), values);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "client-hub"],
+      });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(getBackendErrorMessage(error));
     },
   });
 }

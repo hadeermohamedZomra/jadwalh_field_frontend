@@ -125,7 +125,8 @@ export function SettingsSidebar() {
           id: "client-hub",
           labelKey: "settings.sidebar.clientHub",
           icon: <HiOutlineUserCircle size={16} />,
-          visible: isFeatureEnabled("client-hub"),
+          // visible: isFeatureEnabled("client-hub"),
+          visible: true,
         },
         {
           id: "emails-text-messages",

@@ -582,6 +582,40 @@ export function useConvertQuoteToJobMutation() {
   });
 }
 
+export async function changeQuoteStatus(
+  quoteId: number,
+  statusKey: number,
+): Promise<void> {
+  await instance.post(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/change-status`,
+    { status_key: statusKey },
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+}
+
+export function useChangeQuoteStatusMutation() {
+  return useMutation({
+    mutationFn: ({
+      quoteId,
+      statusKey,
+    }: {
+      quoteId: number;
+      statusKey: number;
+    }) => changeQuoteStatus(quoteId, statusKey),
+    onSuccess: (_data, { quoteId }) => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "show", quoteId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "view", quoteId],
+      });
+    },
+  });
+}
+
 function unwrapCreatedQuoteId(body: unknown): number {
   if (body == null || typeof body !== "object") return 0;
   const o = body as Record<string, unknown>;

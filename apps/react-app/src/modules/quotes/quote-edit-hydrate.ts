@@ -365,9 +365,8 @@ export function readQuoteServiceItemsFromShowRaw(
           qty,
           unitPrice,
           unitCost,
-          ...(isOptional
-            ? { is_optional: true, is_selected: isSelected }
-            : {}),
+          ...(isOptional ? { is_optional: true } : {}),
+          ...(isSelected ? { is_selected: true } : {}),
         } satisfies QuoteProductServiceItem,
       };
     })
