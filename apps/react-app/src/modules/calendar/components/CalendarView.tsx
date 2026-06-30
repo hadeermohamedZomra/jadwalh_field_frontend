@@ -419,6 +419,17 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     [closeQuickCreate],
   );
 
+  const handleInvoiceReminderEditClick = useCallback(
+    (reminder: CalendarReminder) => {
+      closeQuickCreate();
+      setActiveReminder(reminder);
+      setInvoiceReminderPopover(CLOSED_INVOICE_REMINDER_POPOVER);
+      setDetailsModalOpen(false);
+      setEditModalOpen(true);
+    },
+    [closeQuickCreate],
+  );
+
   const closeInvoiceReminderPopover = useCallback(() => {
     setInvoiceReminderPopover((prev) => ({ ...prev, isOpen: false }));
   }, []);
@@ -492,6 +503,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setContextMenu,
     onCellClickQuickCreate: handleCellClickQuickCreate,
     onInvoiceReminderClick: handleInvoiceReminderClick,
+    onInvoiceReminderEditClick: handleInvoiceReminderEditClick,
     onEventDetailsClick: handleEventDetailsClick,
     onNavigateToDayView: navigateToDayView,
     unscheduledVisits,

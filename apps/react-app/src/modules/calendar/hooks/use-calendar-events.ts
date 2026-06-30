@@ -9,10 +9,6 @@ import {
   apiReminderToScheduleVisit,
 } from "../utils/calendar-events-mapper";
 import { buildEventCountByDay } from "../utils/month-day-badge";
-import {
-  buildMockCalendarReminders,
-  USE_MOCK_CALENDAR_REMINDERS,
-} from "../utils/mock-calendar-reminders";
 import type {
   CalendarAppliedFilters,
   CalendarReminder,
@@ -75,17 +71,15 @@ export function useCalendarEvents(
     [calendarEventsData],
   );
 
-  const reminderVisits = useMemo(() => {
-    const apiReminders = calendarEventsData?.reminders ?? [];
-    const reminders =
-      apiReminders.length > 0
-        ? apiReminders
-        : USE_MOCK_CALENDAR_REMINDERS
-          ? buildMockCalendarReminders(dateRange)
-          : [];
-
-    return reminders.map(apiReminderToScheduleVisit);
-  }, [calendarEventsData, dateRange]);
+  const reminderVisits = useMemo(
+    () =>
+      (calendarEventsData?.reminders ?? [])
+        // Reminders set to "schedule later" have no start_date and cannot be
+        // placed on the calendar grid — they belong in the unscheduled panel.
+        .filter((reminder) => !reminder.is_schedule_later && !!reminder.start_date)
+        .map(apiReminderToScheduleVisit),
+    [calendarEventsData],
+  );
 
   const scheduledVisits = useMemo(
     () => [...scheduledEvents, ...reminderVisits],

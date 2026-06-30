@@ -8,6 +8,7 @@ import { Modal, DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field
 import {
   useGetReminderView,
   useDeleteReminder,
+  type ReminderClient,
 } from "@/services/reminders-service";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import type { CalendarReminder } from "../../types";
@@ -15,6 +16,21 @@ import type { CalendarReminder } from "../../types";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type ReminderDetailsTab = "info" | "client";
+
+function resolveReminderClientPhone(
+  client: ReminderClient | null | undefined,
+): string | null {
+  if (!client) return null;
+
+  const directPhone = client.phone?.trim();
+  if (directPhone) return directPhone;
+
+  const nationalNumber = client.phone_national_number?.trim();
+  if (!nationalNumber) return null;
+
+  const countryCode = client.phone_country_code?.trim() ?? "";
+  return `${countryCode}${nationalNumber}`;
+}
 
 interface ReminderDetailsModalProps {
   reminderId: number | null;
@@ -25,6 +41,14 @@ interface ReminderDetailsModalProps {
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
+
+const CLIENT_DETAIL_LABEL_CLASS =
+  "w-[72px] shrink-0 whitespace-nowrap text-sm text-[var(--color-text-primary)]";
+
+const CLIENT_DETAIL_LINK_LABEL_CLASS =
+  "w-[72px] shrink-0 whitespace-nowrap text-sm text-accent underline underline-offset-2";
+
+const CLIENT_DETAIL_VALUE_CLASS = "min-w-0 flex-1 ps-8";
 
 export function ReminderDetailsModal({
   reminderId,
@@ -209,6 +233,7 @@ export function ReminderDetailsModal({
   // ─── Client tab ────────────────────────────────────────────────────────────
 
   const client = view?.client ?? null;
+  const clientPhone = resolveReminderClientPhone(client);
   const clientName = client
     ? [client.title_value, client.first_name, client.last_name]
         .filter(Boolean)
@@ -233,12 +258,12 @@ export function ReminderDetailsModal({
                   navigate(`/clients/${client?.id ?? reminder?.clientId}`);
                   onClose();
                 }}
-                className="flex w-full items-center gap-4 text-start"
+                className="flex w-full items-center text-start"
               >
-                <span className="w-[72px] shrink-0 text-sm text-accent underline underline-offset-2">
+                <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
                   {formatMessage({ id: "calendar.reminder.clientName" })}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-accent underline underline-offset-2">
+                <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-accent underline underline-offset-2`}>
                   {clientName}
                 </span>
                 <ChevronIcon
@@ -247,11 +272,11 @@ export function ReminderDetailsModal({
                 />
               </button>
             ) : (
-              <div className="flex items-center gap-4">
-                <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
+              <div className="flex items-center text-start">
+                <span className={CLIENT_DETAIL_LABEL_CLASS}>
                   {formatMessage({ id: "calendar.reminder.clientName" })}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-text-primary)]">
+                <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)]`}>
                   {clientName}
                 </span>
               </div>
@@ -259,16 +284,16 @@ export function ReminderDetailsModal({
           </div>
 
           {/* Phone — only if present */}
-          {client?.phone ? (
-            <div className="flex items-center gap-4 py-2">
-              <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
+          {clientPhone ? (
+            <div className="flex items-center py-2 text-start">
+              <span className={CLIENT_DETAIL_LABEL_CLASS}>
                 {formatMessage({ id: "calendar.reminder.clientPhone" })}
               </span>
-              <span className="min-w-0 flex-1 text-sm text-[var(--color-text-primary)] ![direction:ltr]">
-                {client.phone}
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} text-sm text-[var(--color-text-primary)] ![direction:ltr]`}>
+                {clientPhone}
               </span>
               <a
-                href={`tel:${client.phone}`}
+                href={`tel:${clientPhone}`}
                 aria-label={formatMessage({ id: "calendar.reminder.clientPhone" })}
                 className="shrink-0 text-[#0D2B46] transition-opacity hover:opacity-80"
               >
@@ -279,11 +304,11 @@ export function ReminderDetailsModal({
 
           {/* Email */}
           {client?.email ? (
-            <div className="flex items-center gap-4 py-2">
-              <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
+            <div className="flex items-center py-2 text-start">
+              <span className={CLIENT_DETAIL_LABEL_CLASS}>
                 {formatMessage({ id: "calendar.reminder.clientEmail" })}
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-text-primary)] ![direction:ltr]">
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)] ![direction:ltr]`}>
                 {client.email}
               </span>
               <a
@@ -313,16 +338,22 @@ export function ReminderDetailsModal({
                     navigate(`/clients/${client.id}?tab=properties`);
                     onClose();
                   }}
-                  className="flex w-full items-start gap-4 text-start"
+                  className="flex w-full items-center text-start"
                 >
-                  <span className="w-[72px] shrink-0 text-sm text-accent underline underline-offset-2">
+                  <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
                     {formatMessage({ id: "calendar.reminder.address" })}
                   </span>
-                  <span className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
-                    {formatPropertyAddressCardLine(addr)}
-                  </span>
+
+                  <div className={`${CLIENT_DETAIL_VALUE_CLASS} flex flex-col items-start gap-1`}>
+                    <span className="min-w-0 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
+                      {addr.title}
+                    </span>
+                    <span className="min-w-0 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
+                      {formatPropertyAddressCardLine(addr)}
+                    </span>
+                  </div>
                   <ChevronIcon
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#0D2B46]"
+                    className="ms-auto mt-0.5 h-4 w-4 shrink-0 self-start text-[#0D2B46]"
                     aria-hidden
                   />
                 </button>

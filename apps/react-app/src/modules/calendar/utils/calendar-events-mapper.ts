@@ -29,9 +29,12 @@ export function formatTimeKey(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-function buildWallClockDate(dateStr: string, timeStr: string): Date {
-  const [yearRaw, monthRaw, dayRaw] = dateStr.split("-");
-  const [hourRaw, minuteRaw] = timeStr.split(":");
+function buildWallClockDate(
+  dateStr: string | null | undefined,
+  timeStr: string | null | undefined,
+): Date {
+  const [yearRaw, monthRaw, dayRaw] = String(dateStr ?? "").split("-");
+  const [hourRaw, minuteRaw] = String(timeStr ?? "").split(":");
   const year = Number(yearRaw);
   const month = Number(monthRaw);
   const day = Number(dayRaw);
