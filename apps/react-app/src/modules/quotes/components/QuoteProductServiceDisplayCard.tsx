@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { HiOutlineBanknotes, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionCheckbox } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
@@ -42,6 +42,11 @@ function SummaryRow({
 export interface QuoteProductServiceDisplayCardProps {
   serviceItems: QuoteProductServiceItem[];
   totalAmount?: number | null;
+  subtotalAmount?: number | null;
+  discountAmount?: number | null;
+  vatAmount?: number | null;
+  balanceAmount?: number | null;
+  depositAmount?: number | null;
   onEdit?: () => void;
   onDelete?: (itemId: string) => void;
   onAdd?: () => void;
@@ -52,6 +57,11 @@ export interface QuoteProductServiceDisplayCardProps {
 export function QuoteProductServiceDisplayCard({
   serviceItems,
   totalAmount,
+  subtotalAmount,
+  discountAmount,
+  vatAmount,
+  balanceAmount,
+  depositAmount,
   onEdit,
   onDelete,
   onAdd,
@@ -66,23 +76,62 @@ export function QuoteProductServiceDisplayCard({
   const currencySuffix = currency ? ` ${currency}` : "";
 
   const subtotal = useMemo(() => {
+    if (subtotalAmount != null && Number.isFinite(subtotalAmount)) {
+      return subtotalAmount;
+    }
     if (serviceItems.length === 0) return null;
     const sum = serviceItems.reduce((acc, item) => {
       const lineTotal = item.qty * item.unitPrice;
       return acc + (Number.isFinite(lineTotal) ? lineTotal : 0);
     }, 0);
     return Number.isFinite(sum) ? sum : null;
-  }, [serviceItems]);
+  }, [serviceItems, subtotalAmount]);
+
+  const discount =
+    discountAmount != null && Number.isFinite(discountAmount)
+      ? discountAmount
+      : null;
+
+  const vat =
+    vatAmount != null && Number.isFinite(vatAmount) ? vatAmount : null;
+
+  const deposit =
+    depositAmount != null && Number.isFinite(depositAmount)
+      ? depositAmount
+      : null;
 
   const total =
     totalAmount != null && Number.isFinite(totalAmount)
       ? totalAmount
       : subtotal;
 
+  const invoiceBalance =
+    balanceAmount != null && Number.isFinite(balanceAmount)
+      ? balanceAmount
+      : total;
+
   const moneyCell = (n: number | null | undefined) => {
     if (n == null || !Number.isFinite(n)) return EM_DASH;
     return `${formatMoney(intl, n)}${currencySuffix}`;
   };
+
+  const discountCell =
+    discount != null && discount !== 0
+      ? moneyCell(discount)
+      : discount === 0
+        ? moneyCell(0)
+        : EM_DASH;
+
+  const vatCell =
+    vat != null && vat !== 0
+      ? moneyCell(vat)
+      : vat === 0
+        ? moneyCell(0)
+        : EM_DASH;
+
+  const hasPaymentInfo =
+    (deposit != null && deposit > 0) ||
+    (invoiceBalance != null && invoiceBalance > 0);
 
   const hasItems = serviceItems.length > 0;
 
@@ -248,11 +297,62 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.subtotal" })}
                 value={subtotal != null ? moneyCell(subtotal) : EM_DASH}
               />
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.discount" })}
+                value={discountCell}
+              />
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.tax" })}
+                value={vatCell}
+              />
               <div className="my-1 border-t border-[#E5E7EB]" />
               <SummaryRow
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
+              <SummaryRow
+                label={intl.formatMessage({
+                  id: "invoices.detail.invoiceBalance",
+                })}
+                value={
+                  invoiceBalance != null ? moneyCell(invoiceBalance) : EM_DASH
+                }
+                labelClassName="text-[14px] font-medium text-[#374151]"
+                valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
+              />
+            </div>
+          </div>
+        )}
+
+        {hasPaymentInfo && (
+          <div className="border-t-[0.5px] border-[#3C3C434A] bg-white px-6 py-4">
+            <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+              <HiOutlineBanknotes className="mt-0.5 h-5 w-5 shrink-0 text-[#4F46E5]" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <p className="text-sm font-medium text-[#111827]">
+                  {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
+                </p>
+                {deposit != null && deposit > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#6B7280]">
+                      {intl.formatMessage({ id: "quotes.detail.deposit" })}
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums text-[#111827]">
+                      {moneyCell(deposit)}
+                    </span>
+                  </div>
+                )}
+                {invoiceBalance != null && invoiceBalance > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#6B7280]">
+                      {intl.formatMessage({ id: "invoices.detail.invoiceBalance" })}
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums text-[#111827]">
+                      {moneyCell(invoiceBalance)}
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         )}

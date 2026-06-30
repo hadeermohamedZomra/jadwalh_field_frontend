@@ -16,10 +16,19 @@ import {
   useQuoteShow,
   useViewQuoteById,
   useSendQuoteMutation,
+  useSendQuoteEmailMutation,
   useConvertQuoteToJobMutation,
   useChangeQuoteStatusMutation,
   useDeleteQuoteMutation,
 } from "@/services/quote-service";
+import { useGetProfileData } from "@/services/client-service";
+import { settingsService } from "@/services/settings-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
+import {
+  isProfileEmailVerificationPending,
+  resolveProfileEmailAddress,
+} from "@/utils/profile-email-verification";
+import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { buildQuoteEditHydrateState } from "./quote-edit-hydrate";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { QuoteListItem } from "./types";
@@ -31,6 +40,13 @@ import { QuoteCustomFieldsCard } from "./components/QuoteCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 import { QuoteDetailsHeaderActions } from "./components/QuoteDetailsHeaderActions";
 import { QuoteDeleteConfirmationModal } from "./components/QuoteDeleteConfirmationModal";
+import { SendQuoteEmailModal } from "./components/SendQuoteEmailModal";
+import {
+  buildSendQuoteEmailDefaultsBundle,
+  SEND_QUOTE_EMAIL_TEMPLATE_TYPE,
+  type SendQuoteEmailDefaultsBundle,
+  type SendQuoteEmailPayload,
+} from "./send-quote-email";
 
 type QuoteLocationState = {
   quote?: QuoteListItem;
@@ -88,6 +104,70 @@ export function QuoteDetailsPage() {
   const convertMutation = useConvertQuoteToJobMutation();
   const changeStatusMutation = useChangeQuoteStatusMutation();
 
+  const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
+  const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const [sendEmailBundle, setSendEmailBundle] =
+    useState<SendQuoteEmailDefaultsBundle | null>(null);
+  const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
+  const pendingSendEmailAfterVerifyRef = useRef(false);
+
+  const closeSendEmailModal = useCallback(() => {
+    setSendEmailBundle(null);
+    setSendEmailModalOpen(false);
+  }, []);
+
+  const sendEmailMutation = useSendQuoteEmailMutation(
+    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+    closeSendEmailModal,
+  );
+
+  const openSendEmailModal = useCallback(async () => {
+    if (quote == null) return;
+
+    try {
+      const emailTemplatesRaw = await settingsService.getEmailTemplate(
+        SEND_QUOTE_EMAIL_TEMPLATE_TYPE,
+      );
+      const bundle = buildSendQuoteEmailDefaultsBundle({
+        emailTemplatesRaw,
+        quote,
+        profileData,
+        intl,
+      });
+      setSendEmailBundle(bundle);
+      setSendEmailModalOpen(true);
+    } catch (error: unknown) {
+      const message = getBackendErrorMessage(error);
+      toast.error(message || intl.formatMessage({ id: "auth.errorGeneric" }));
+    }
+  }, [quote, profileData, intl]);
+
+  const attemptOpenSendEmailModal = useCallback(async () => {
+    if (isProfileEmailVerificationPending(profileData)) {
+      pendingSendEmailAfterVerifyRef.current = true;
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    const profileResult = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(profileResult.data)) {
+      pendingSendEmailAfterVerifyRef.current = true;
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    pendingSendEmailAfterVerifyRef.current = false;
+    await openSendEmailModal();
+  }, [openSendEmailModal, profileData, refetchProfileData]);
+
+  const handleSendEmailConfirm = useCallback(
+    (payload: SendQuoteEmailPayload) => {
+      sendEmailMutation.mutate(payload);
+    },
+    [sendEmailMutation],
+  );
+
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     setTimeout(() => navigate("/quotes"), 100);
@@ -118,19 +198,8 @@ export function QuoteDetailsPage() {
 
   const handleSendEmail = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
-    sendMutation.mutate(numericId, {
-      onSuccess: () => {
-        toast.success(intl.formatMessage({ id: "quotes.form.sendSuccess" }));
-      },
-      onError: (err) => {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : intl.formatMessage({ id: "auth.errorGeneric" }),
-        );
-      },
-    });
-  }, [sendMutation, intl, numericId]);
+    void attemptOpenSendEmailModal();
+  }, [attemptOpenSendEmailModal, numericId]);
 
   const handleConvertToJob = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
@@ -301,7 +370,7 @@ export function QuoteDetailsPage() {
               onChangeStatus={handleChangeStatus}
               onPreview={handlePreview}
               onPrint={handlePrint}
-              isSendPending={sendMutation.isPending}
+              isSendPending={sendMutation.isPending || sendEmailMutation.isPending}
               isConvertPending={convertMutation.isPending}
               isStatusChangePending={changeStatusMutation.isPending}
             />
@@ -338,6 +407,11 @@ export function QuoteDetailsPage() {
               <QuoteProductServiceDisplayCard
                 serviceItems={hydrateState?.serviceItems ?? []}
                 totalAmount={quote.totalAmount}
+                subtotalAmount={quote.subtotalAmount}
+                discountAmount={quote.discountAmount}
+                vatAmount={quote.vatAmount}
+                balanceAmount={quote.balanceAmount}
+                depositAmount={quote.depositAmount}
               />
             </div>
 
@@ -367,6 +441,45 @@ export function QuoteDetailsPage() {
           </div>
         </div>
       </div>
+
+      {sendEmailBundle ? (
+        <SendQuoteEmailModal
+          isOpen={sendEmailModalOpen}
+          onClose={() => {
+            if (sendEmailMutation.isPending) return;
+            closeSendEmailModal();
+          }}
+          onSubmit={handleSendEmailConfirm}
+          isSubmitting={sendEmailMutation.isPending}
+          quoteNumber={quote.quoteTitle ?? String(numericId)}
+          modalTitle={intl.formatMessage(
+            { id: "quotes.sendEmail.modalTitle" },
+            {
+              quoteNumber: quote.quoteTitle?.replace(/^#+\s*/, "") || String(numericId),
+              clientName: quote.clientName?.trim() || "—",
+            },
+          )}
+          defaultValues={sendEmailBundle.defaults}
+          templatesByLanguage={sendEmailBundle.templatesByLanguage}
+          clientId={quote.clientId}
+          clientName={quote.clientName}
+          clientEmail={quote.clientEmail}
+          quote={quote}
+          templateContext={sendEmailBundle.templateContext}
+          templateVariables={sendEmailBundle.templateVariables}
+        />
+      ) : null}
+
+      <VerifyEmailPromptModal
+        isOpen={verifyEmailModalOpen}
+        email={resolveProfileEmailAddress(profileData)}
+        onClose={() => {
+          setVerifyEmailModalOpen(false);
+          if (!pendingSendEmailAfterVerifyRef.current) return;
+          pendingSendEmailAfterVerifyRef.current = false;
+          void attemptOpenSendEmailModal();
+        }}
+      />
 
       {showDeleteConfirm && (
         <QuoteDeleteConfirmationModal

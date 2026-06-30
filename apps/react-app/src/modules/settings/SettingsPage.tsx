@@ -33,6 +33,7 @@ import { ClientHubSkeleton } from "./components/clientHub/ClientHubSkeleton";
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
   "work-settings": "work-settings-form",
+  "client-hub": "client-hub-form",
 };
 
 function SettingsShellSkeleton({

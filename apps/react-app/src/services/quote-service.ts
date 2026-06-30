@@ -4,6 +4,8 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
+import { useIntl } from "react-intl";
+import { toast } from "react-toastify";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList, readMemberListStatsRaw } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
@@ -19,6 +21,10 @@ import type {
 import { QUOTE_TEMPLATES_MAX_COUNT } from "@/modules/quotes/quote-template-types";
 import { resolveQuoteStatus, QUOTE_RECORD_STATUS_KEY } from "@/modules/quotes/quote-status";
 import {
+  appendSendQuoteEmailToFormData,
+  type SendQuoteEmailPayload,
+} from "@/modules/quotes/send-quote-email";
+import {
   formatServiceRequestClientDisplayName,
 } from "./request-service";
 import {
@@ -26,6 +32,7 @@ import {
   parseClientCustomFieldViewRows,
 } from "@/modules/clients/utils/clientListMapper";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
+import { getBackendErrorMessage } from "@/utils/form-errors";
 import { parseInvoiceAmount } from "./invoice-service";
 import { queryClient } from "@/lib/query-client";
 
@@ -288,6 +295,22 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     "formatted_total",
   ]);
 
+  const subtotalAmount = parseInvoiceAmount(
+    flat.subtotal ?? flat.subtotal_amount ?? flat.subTotal,
+  );
+
+  const discountAmount = parseInvoiceAmount(
+    flat.total_discount ?? flat.discount_amount ?? flat.discount,
+  );
+
+  const vatAmount = parseInvoiceAmount(
+    flat.total_tax ?? flat.vat_amount ?? flat.tax,
+  );
+
+  const depositAmount = parseInvoiceAmount(
+    flat.deposit ?? flat.deposit_amount,
+  );
+
   const balanceRaw = flat.balance ?? flat.quote_balance;
   const balanceDisplay =
     typeof balanceRaw === "string" && balanceRaw.trim() !== ""
@@ -335,6 +358,10 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(createdDate ? { createdDate } : {}),
     totalAmount,
     ...(totalDisplay ? { totalDisplay } : {}),
+    ...(subtotalAmount != null ? { subtotalAmount } : {}),
+    ...(discountAmount != null ? { discountAmount } : {}),
+    ...(vatAmount != null ? { vatAmount } : {}),
+    ...(depositAmount != null ? { depositAmount } : {}),
     ...(balanceAmount != null ? { balanceAmount } : {}),
     ...(balanceDisplay ? { balanceDisplay } : {}),
     ...(clientEmail ? { clientEmail } : {}),
@@ -527,10 +554,20 @@ export async function deleteQuote(quoteId: number): Promise<void> {
   );
 }
 
-export async function sendQuoteById(quoteId: number): Promise<void> {
+export async function sendQuoteById(
+  quoteId: number,
+  email?: SendQuoteEmailPayload,
+): Promise<void> {
+  const body = email
+    ? (() => {
+        const fd = new FormData();
+        appendSendQuoteEmailToFormData(fd, email);
+        return fd;
+      })()
+    : {};
   await instance.post(
     `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/send`,
-    {},
+    body,
     {
       headers: { Authorization: `Bearer ${getAuthToken()}` },
     },
@@ -568,6 +605,27 @@ export function useSendQuoteMutation() {
     onSuccess: (_data, quoteId) => {
       void queryClient.invalidateQueries({ queryKey: ["quotes"] });
       void queryClient.invalidateQueries({ queryKey: ["quotes", "view", quoteId] });
+    },
+  });
+}
+
+export function useSendQuoteEmailMutation(
+  quoteId: number | undefined,
+  onSuccess?: () => void,
+) {
+  const { formatMessage } = useIntl();
+  return useMutation({
+    mutationFn: (email?: SendQuoteEmailPayload) => sendQuoteById(quoteId!, email),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "quotes.form.sendSuccess" }));
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({ queryKey: ["quotes", "show", quoteId] });
+      void queryClient.invalidateQueries({ queryKey: ["quotes", "view", quoteId] });
+      onSuccess?.();
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
     },
   });
 }

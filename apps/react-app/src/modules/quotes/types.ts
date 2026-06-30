@@ -25,6 +25,10 @@ export interface QuoteListItem {
   /** Pre-formatted balance from list API (e.g. `174.87 SAR`). */
   balanceDisplay?: string;
   balanceAmount?: number | null;
+  subtotalAmount?: number | null;
+  discountAmount?: number | null;
+  vatAmount?: number | null;
+  depositAmount?: number | null;
   clientEmail?: string;
   salesPersonId?: number;
   salesPerson?: string | null;
