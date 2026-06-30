@@ -87,6 +87,7 @@ import {
 } from "@/services/quote-service";
 import {
   buildCreateQuotePayload,
+  computeQuoteProductsSubtotal,
   validateQuoteProducts,
 } from "@/modules/quotes/quote-create-payload";
 import { buildQuoteFormData } from "@/modules/quotes/quote-form-data";
@@ -102,6 +103,7 @@ import { QuoteDetailsSection } from "@/modules/quotes/components/addQuote/QuoteD
 import { IntroductionSection } from "@/modules/quotes/components/addQuote/IntroductionSection";
 import { QuoteClientDetailsSection } from "@/modules/quotes/components/addQuote/QuoteClientDetailsSection";
 import { QuoteAttachmentsSection } from "@/modules/quotes/components/addQuote/QuoteAttachmentsSection";
+import { QuoteFormFinancialSummaryCard } from "@/modules/quotes/components/addQuote/QuoteFormFinancialSummaryCard";
 import { QuoteProductServiceSection } from "@/modules/quotes/components/addQuote/QuoteProductServiceSection";
 import { QuoteExtraFieldsSection } from "@/modules/quotes/components/QuoteExtraFieldsSection";
 import { mapRequestProductsToQuoteServiceItems } from "@/modules/quotes/components/addQuote/quoteRequestPrefill";
@@ -109,6 +111,12 @@ import type {
   QuoteProductServiceItem,
   QuoteSaveMenuAction,
 } from "@/modules/quotes/components/addQuote/types";
+import { useGetTaxCatalog } from "@/services/settings-service";
+import {
+  getTaxRatePercentForInvoiceCatalog,
+  resolveDefaultTaxIdFromCatalog,
+} from "@/modules/invoices/invoice-financial-summary";
+import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -138,7 +146,22 @@ function resolveQuoteApiFieldPath(
   if (normalized === "introduction.title") return "introduction_title";
   if (normalized === "introduction.description")
     return "introduction_description";
-  if (normalized === "address_ids" || /^address_ids\.\d+$/.test(normalized)) {
+  if (normalized === "discount_type") return "discount_type";
+  if (normalized === "discount_value" || normalized === "discount_amount") {
+    return "discount_amount";
+  }
+  if (
+    normalized === "tax_amount" ||
+    normalized === "tax_rate_id" ||
+    normalized === "tax_details.id"
+  ) {
+    return "tax_amount";
+  }
+  if (
+    normalized === "address_id" ||
+    normalized === "address_ids" ||
+    /^address_ids\.\d+$/.test(normalized)
+  ) {
     return "property_id";
   }
   return undefined;
@@ -228,6 +251,7 @@ export function AddQuoteForm() {
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
+  const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   useGetProductsAndServicesSettings();
   const { data: usersResponse } = useGetAllTeamMembers();
   const { data: clientsResponse } = useGetAllClients();
@@ -340,14 +364,15 @@ export function AddQuoteForm() {
   const [productSectionError, setProductSectionError] = useState<string | null>(
     null,
   );
+  const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
+  const [staleTaxSnapshot, setStaleTaxSnapshot] =
+    useState<InvoiceSelectSnapshot | null>(null);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [addOptionalMode, setAddOptionalMode] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
   const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
     draft: AddServiceProductCreateDraft;
     editingItem: QuoteProductServiceItem | null;
-    isOptional: boolean;
   } | null>(null);
   const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
     useState(false);
@@ -476,6 +501,8 @@ export function AddQuoteForm() {
     setDeletedImageIds([]);
     setDeletedAttachmentIds([]);
     setRemoveIntroductionImage(false);
+    setIsTaxSectionOpen(false);
+    setStaleTaxSnapshot(null);
     setNotes([]);
     if (!isEditMode && !hasQuoteTemplate) {
       reset({
@@ -563,6 +590,8 @@ export function AddQuoteForm() {
     setImageFiles(hydrated.imageFiles);
     setAttachmentsExpanded(hydrated.attachmentsExpanded);
     setImagesExpanded(hydrated.imagesExpanded);
+    setIsTaxSectionOpen(false);
+    setStaleTaxSnapshot(null);
     setServiceItems(hydrated.serviceItems);
     setNotes([]);
     setSelectedClientName(null);
@@ -614,6 +643,8 @@ export function AddQuoteForm() {
     setImageFiles(hydrated.imageFiles);
     setAttachmentsExpanded(hydrated.attachmentsExpanded);
     setImagesExpanded(hydrated.imagesExpanded);
+    setIsTaxSectionOpen(hydrated.isTaxSectionOpen);
+    setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
     setServiceItems(hydrated.serviceItems);
     setNotes(hydrated.notes);
     setSelectedClientName(hydrated.selectedClientName);
@@ -787,17 +818,14 @@ export function AddQuoteForm() {
     (
       payload: AddServiceProductSavePayload,
       editingItem: QuoteProductServiceItem | null,
-      options?: { isOptional?: boolean },
     ) => {
-      const optional = editingItem
-        ? editingItem.is_optional === true
-        : options?.isOptional === true;
       const mapLine = (prev: QuoteProductServiceItem | null) => {
         const base = applyProductLinePayload(prev, payload);
         return {
           ...base,
-          is_optional: optional,
-          is_selected: optional ? (prev?.is_selected ?? true) : undefined,
+          is_optional: prev?.is_optional === true ? true : undefined,
+          is_selected:
+            prev?.is_optional === true ? prev.is_selected === true : undefined,
         } satisfies QuoteProductServiceItem;
       };
 
@@ -840,9 +868,7 @@ export function AddQuoteForm() {
         unitPrice:
           savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
       });
-      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem, {
-        isOptional: pendingFlow.isOptional,
-      });
+      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem);
       setCreateCatalogProductApiErrors(null);
       setPendingCreatedProductFlow(null);
       setIsCreateCatalogProductModalOpen(false);
@@ -868,10 +894,37 @@ export function AddQuoteForm() {
     setProductSectionError(null);
 
     try {
+      const selectedTaxId =
+        isTaxSectionOpen && Number(formData.tax_amount) > 0
+          ? Number(formData.tax_amount)
+          : 0;
+      const taxRatePercent =
+        selectedTaxId > 0
+          ? getTaxRatePercentForInvoiceCatalog(
+              taxCatalog,
+              selectedTaxId,
+              staleTaxSnapshot,
+            )
+          : 0;
+      const selectedTax =
+        taxCatalog.rates.find((rate) => Number(rate.id) === selectedTaxId) ??
+        taxCatalog.groups.find((group) => Number(group.id) === selectedTaxId) ??
+        (staleTaxSnapshot != null &&
+        Number(staleTaxSnapshot.id) === selectedTaxId
+          ? { name: staleTaxSnapshot.label }
+          : undefined);
       const payload = buildCreateQuotePayload({
-        form: formData,
+        form: {
+          ...formData,
+          show_tax: isTaxSectionOpen && selectedTaxId > 0,
+          tax_amount: selectedTaxId,
+        },
         products: serviceItems,
         showIntroduction,
+        taxRatePercent,
+        taxRateName: selectedTax?.name,
+        savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+        taxCatalog,
         forUpdate: isEditMode,
       });
 
@@ -962,6 +1015,9 @@ export function AddQuoteForm() {
           address_id: "property_id",
           client_message: "client_message",
           contract_disclaimer: "contract_disclaimer",
+          discount_type: "discount_type",
+          discount_value: "discount_amount",
+          tax_amount: "tax_amount",
           introduction_title: "introduction_title",
           introduction_description: "introduction_description",
         },
@@ -980,6 +1036,40 @@ export function AddQuoteForm() {
   };
 
   const handleBack = () => navigate("/quotes");
+  const currentTaxAmount = Number(watch("tax_amount") ?? 0);
+  const serviceSubtotal = useMemo(
+    () => computeQuoteProductsSubtotal(serviceItems),
+    [serviceItems],
+  );
+  const financialFooter = (
+    <QuoteFormFinancialSummaryCard
+      control={control}
+      errors={errors}
+      setValue={setValue}
+      serviceSubtotal={serviceSubtotal}
+      staleTaxSnapshot={staleTaxSnapshot}
+      isTaxSectionOpen={isTaxSectionOpen}
+      onOpenTaxSection={() => {
+        setIsTaxSectionOpen(true);
+        setStaleTaxSnapshot(null);
+        setValue("show_tax", true, { shouldDirty: true });
+        setValue(
+          "tax_amount",
+          currentTaxAmount > 0
+            ? currentTaxAmount
+            : resolveDefaultTaxIdFromCatalog(taxCatalog),
+          { shouldDirty: true },
+        );
+      }}
+      onCloseTaxSection={() => {
+        setIsTaxSectionOpen(false);
+        setStaleTaxSnapshot(null);
+        setValue("show_tax", false, { shouldDirty: true });
+        setValue("tax_amount", 0, { shouldDirty: true });
+      }}
+      onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
+    />
+  );
 
   const headerSubtitle =
     (requestPrefillId ?? "").trim() !== ""
@@ -1201,13 +1291,13 @@ export function AddQuoteForm() {
             editingServiceItem={editingServiceItem}
             setEditingServiceItem={setEditingServiceItem}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
-            setAddOptionalMode={setAddOptionalMode}
             formatCurrency={formatCurrency}
             getServiceLineHeadline={getServiceLineHeadline}
             sectionError={productSectionError ?? undefined}
             isSubmitting={isSaving}
             onBeforeOpenAddModal={() => setProductSectionError(null)}
             onRemoveServiceItem={handleRemoveServiceItem}
+            replaceFooter={financialFooter}
           />
 
           <QuoteExtraFieldsSection
@@ -1303,7 +1393,6 @@ export function AddQuoteForm() {
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
-          setAddOptionalMode(false);
         }}
         initialData={
           editingServiceItem
@@ -1322,18 +1411,14 @@ export function AddQuoteForm() {
         }
         closeModalOnSave={false}
         onSave={(payload) => {
-          applyServiceItemPayload(payload, editingServiceItem, {
-            isOptional: addOptionalMode,
-          });
+          applyServiceItemPayload(payload, editingServiceItem);
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
-          setAddOptionalMode(false);
         }}
         onCreateNewProduct={(draft) => {
           setPendingCreatedProductFlow({
             draft,
             editingItem: editingServiceItem,
-            isOptional: addOptionalMode,
           });
           createCatalogProductPayloadRef.current =
             lineDraftToSettingsProductPayload(draft);

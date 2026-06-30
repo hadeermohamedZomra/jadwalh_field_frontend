@@ -9,6 +9,12 @@ export interface AddQuoteFormData {
   opportunity_rating: number;
   client_id: string;
   property_id: string;
+  show_discount: boolean;
+  /** `0` = none, `1` = percent, `2` = fixed. */
+  discount_type: "0" | "1" | "2";
+  discount_amount: number;
+  show_tax: boolean;
+  tax_amount: number;
   client_message: string;
   contract_disclaimer: string;
   introduction_title: string;
@@ -28,6 +34,11 @@ export const QUOTE_FORM_DEFAULT_VALUES: AddQuoteFormData = {
   opportunity_rating: 0,
   client_id: "",
   property_id: "",
+  show_discount: false,
+  discount_type: "0",
+  discount_amount: 0,
+  show_tax: false,
+  tax_amount: 0,
   client_message: "",
   contract_disclaimer: "",
   introduction_title: "",

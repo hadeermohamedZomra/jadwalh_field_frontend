@@ -1,12 +1,15 @@
 import type { UploadedFile } from "@/components/shared";
+import type { InvoiceTaxJson } from "@/modules/invoices/invoice-create-payload";
+import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financial-summary";
+import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import {
   formatServiceRequestClientDisplayName,
   mapNoteApiToNote,
-  type NoteApi,
 } from "@/services/request-service";
+import type { NoteApi } from "@/services/types";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 
@@ -28,10 +31,20 @@ function positiveInt(v: unknown): number | null {
   return null;
 }
 
+function isTruthyFlag(v: unknown): boolean {
+  return v === true || v === 1 || v === "1";
+}
+
 function readNullableString(value: unknown): string {
   if (value == null) return "";
   const trimmed = String(value).trim();
   return trimmed === "null" ? "" : trimmed;
+}
+
+function readUploadedFileSize(value: unknown): string | number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string") return value;
+  return "";
 }
 
 function readQuoteNumberFromRaw(raw: Record<string, unknown>): string {
@@ -62,7 +75,7 @@ export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
     id: String(id),
     url: String(file.url ?? ""),
     name: String(file.name ?? ""),
-    size: file.size ?? "",
+    size: readUploadedFileSize(file.size),
   };
 }
 
@@ -120,7 +133,7 @@ function enrichIntroductionImageFromMediaLists(
         id: String(imageId),
         url: readMediaRowUrl(row),
         name: String(row.name ?? row.title ?? row.file_name ?? ""),
-        size: row.size ?? "",
+        size: readUploadedFileSize(row.size),
       };
     }
   }
@@ -175,7 +188,7 @@ function mapIntroductionImageFromApi(
     id: id != null ? String(id) : "intro-image",
     url,
     name,
-    size: file.size ?? "",
+    size: readUploadedFileSize(file.size),
   };
 }
 
@@ -272,7 +285,7 @@ export function readIntroductionFromRaw(raw: Record<string, unknown>): {
             ),
             url: String(intro.image_url ?? ""),
             name: String(intro.image_name ?? ""),
-            size: intro.image_size ?? "",
+            size: readUploadedFileSize(intro.image_size),
           }
         : null);
     return {
@@ -289,12 +302,12 @@ export function readIntroductionFromRaw(raw: Record<string, unknown>): {
     raw.introduction_image_url ||
     raw.introduction_image_name ||
     raw.introduction_image_path
-      ? {
-          id: String(positiveInt(raw.introduction_image_id) ?? "intro-image"),
-          url: String(raw.introduction_image_url ?? ""),
-          name: String(raw.introduction_image_name ?? ""),
-          size: raw.introduction_image_size ?? "",
-        }
+        ? {
+            id: String(positiveInt(raw.introduction_image_id) ?? "intro-image"),
+            url: String(raw.introduction_image_url ?? ""),
+            name: String(raw.introduction_image_name ?? ""),
+            size: readUploadedFileSize(raw.introduction_image_size),
+          }
       : null;
 
   return {
@@ -316,6 +329,127 @@ export function readQuoteUserIdFromShowRaw(
     if (id != null) return String(id);
   }
   return "";
+}
+
+export function readQuoteDiscountTypeFromShowRaw(
+  raw: Record<string, unknown>,
+): AddQuoteFormData["discount_type"] {
+  const t = raw.discount_type;
+  if (t === 1 || t === "1") return "1";
+  if (t === 2 || t === "2") return "2";
+  return "0";
+}
+
+export function readQuoteShowDiscountFromShowRaw(
+  raw: Record<string, unknown>,
+): boolean {
+  if (isTruthyFlag(raw.show_discount)) return true;
+  const discountValue =
+    Number(raw.discount_value ?? raw.discount_amount ?? raw.discount) || 0;
+  const totalDiscount = Number(raw.total_discount) || 0;
+  if (discountValue > 0 || totalDiscount > 0) return true;
+  return raw.discount_type != null && raw.discount_type !== "";
+}
+
+export function readQuoteDiscountAmountFromShowRaw(
+  raw: Record<string, unknown>,
+): number {
+  return Number(raw.discount_value ?? raw.discount_amount ?? raw.discount) || 0;
+}
+
+export function readQuoteTaxSelectIdFromShowRaw(
+  raw: Record<string, unknown>,
+): number {
+  const taxDetails = asRecord(raw.tax_details) ?? asRecord(raw.tax_json);
+  const fromDetails = taxDetails ? positiveInt(taxDetails.id) : null;
+  if (fromDetails != null) return fromDetails;
+  const fromTax = asRecord(raw.tax);
+  if (fromTax) {
+    const id = positiveInt(fromTax.id);
+    if (id != null) return id;
+  }
+  return positiveInt(raw.tax_rate_id ?? raw.tax_id ?? raw.taxRateId) ?? 0;
+}
+
+export function readQuoteTaxJsonFromShowRaw(
+  raw: Record<string, unknown>,
+): InvoiceTaxJson | null {
+  const nested =
+    asRecord(raw.tax_details) ??
+    asRecord(raw.tax_json) ??
+    asRecord(raw.taxJson) ??
+    asRecord(raw.tax);
+  if (!nested) return null;
+
+  const id = positiveInt(nested.id);
+  if (id == null) return null;
+
+  const itemsRaw = nested.items;
+  let items: InvoiceTaxJson["items"] = null;
+  if (Array.isArray(itemsRaw)) {
+    const parsed: NonNullable<InvoiceTaxJson["items"]> = [];
+    for (const item of itemsRaw) {
+      const row = asRecord(item);
+      const itemId = row ? positiveInt(row.id) : null;
+      if (row == null || itemId == null) continue;
+      parsed.push({
+        id: itemId,
+        name: String(row.name ?? ""),
+        rate: Number(row.rate) || 0,
+        value: Number(row.value) || 0,
+      });
+    }
+    if (parsed.length > 0) items = parsed;
+  }
+
+  return {
+    is_group: isTruthyFlag(nested.is_group) ? 1 : 0,
+    id,
+    name: String(nested.name ?? ""),
+    value: Number(nested.value) || 0,
+    rate: resolveTaxRatePercentFromTax(nested),
+    items,
+  };
+}
+
+export function readQuoteTaxSnapshotFromShowRaw(
+  raw: Record<string, unknown>,
+): InvoiceSelectSnapshot | null {
+  const savedTaxJson = readQuoteTaxJsonFromShowRaw(raw);
+  const id = savedTaxJson?.id ?? readQuoteTaxSelectIdFromShowRaw(raw);
+  if (id <= 0) return null;
+
+  const nested =
+    asRecord(raw.tax_details) ??
+    asRecord(raw.tax_json) ??
+    asRecord(raw.tax);
+  const label =
+    (savedTaxJson?.name?.trim() ?? "") ||
+    (nested?.name != null ? String(nested.name).trim() : "") ||
+    String(raw.tax_name ?? raw.taxName ?? "").trim() ||
+    String(id);
+  const taxRatePercent =
+    savedTaxJson?.rate ?? resolveTaxRatePercentFromTax(nested ?? savedTaxJson);
+
+  return {
+    id,
+    label,
+    ...(taxRatePercent > 0 ? { taxRatePercent } : {}),
+    ...(savedTaxJson ? { savedTaxJson } : {}),
+  };
+}
+
+export function readQuoteShowTaxFromShowRaw(
+  raw: Record<string, unknown>,
+): boolean {
+  if (isTruthyFlag(raw.show_tax)) return true;
+  if (readQuoteTaxSelectIdFromShowRaw(raw) > 0) return true;
+  if (Number(raw.total_tax ?? raw.tax_amount ?? raw.tax) > 0) return true;
+  return (
+    asRecord(raw.tax_details) != null ||
+    asRecord(raw.tax_json) != null ||
+    asRecord(raw.tax) != null
+  );
 }
 
 export function readQuoteServiceItemsFromShowRaw(
@@ -406,6 +540,8 @@ export interface QuoteEditHydrateState {
   imageFiles: UploadedFile[];
   attachmentsExpanded: boolean;
   imagesExpanded: boolean;
+  isTaxSectionOpen: boolean;
+  staleTaxSnapshot: InvoiceSelectSnapshot | null;
   serviceItems: QuoteProductServiceItem[];
   notes: RequestNote[];
   selectedClientName: string | null;
@@ -453,6 +589,8 @@ export function buildQuoteEditHydrateState(
     : null;
 
   const quoteNumber = readQuoteNumberFromRaw(raw);
+  const taxSelectId = readQuoteTaxSelectIdFromShowRaw(raw);
+  const showTax = readQuoteShowTaxFromShowRaw(raw);
 
   return {
     formValues: {
@@ -462,6 +600,11 @@ export function buildQuoteEditHydrateState(
       opportunity_rating: Math.trunc(Number(raw.opportunity_rating) || 0),
       client_id: clientId != null ? String(clientId) : "",
       property_id: propertyId != null ? String(propertyId) : "",
+      show_discount: readQuoteShowDiscountFromShowRaw(raw),
+      discount_type: readQuoteDiscountTypeFromShowRaw(raw),
+      discount_amount: readQuoteDiscountAmountFromShowRaw(raw),
+      show_tax: showTax,
+      tax_amount: taxSelectId,
       client_message: readNullableString(raw.client_message),
       contract_disclaimer: readNullableString(raw.contract_disclaimer),
       introduction_title: intro.title,
@@ -474,6 +617,8 @@ export function buildQuoteEditHydrateState(
     imageFiles,
     attachmentsExpanded: attachmentFiles.length > 0,
     imagesExpanded: imageFiles.length > 0,
+    isTaxSectionOpen: showTax || taxSelectId > 0,
+    staleTaxSnapshot: readQuoteTaxSnapshotFromShowRaw(raw),
     serviceItems: readQuoteServiceItemsFromShowRaw(raw),
     notes: readQuoteNotesFromShowRaw(raw),
     selectedClientName: clientName,

@@ -694,6 +694,7 @@
   "quotes.form.addFile": "File",
   "quotes.form.addImageButton": "Image",
   "quotes.form.removeSection": "Remove section",
+  "quotes.form.markAsOptional": "Mark as optional",
   "quotes.form.productService": "Product / Service",
   "quotes.form.productServiceHint": "Visit the property to assess the job before you do the work",
   "quotes.form.addTextOnly": "Add text only",

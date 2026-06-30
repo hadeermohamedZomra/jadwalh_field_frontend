@@ -1,4 +1,8 @@
-import type { CreateQuoteItemPayload, CreateQuotePayload } from "@/modules/quotes/quote-create-payload";
+import type {
+  CreateQuoteItemPayload,
+  CreateQuotePayload,
+} from "@/modules/quotes/quote-create-payload";
+import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
 import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import {
@@ -47,6 +51,26 @@ function appendQuoteProductToFormData(
     `${base}[is_selected]`,
     product.is_selected === true ? "1" : "0",
   );
+}
+
+function appendTaxDetailsToFormData(
+  formData: FormData,
+  tax: InvoiceTaxDetails,
+): void {
+  formData.append("tax_details[is_group]", tax.is_group ? "1" : "0");
+  formData.append("tax_details[id]", String(tax.id));
+  formData.append("tax_details[name]", tax.name);
+  formData.append("tax_details[rate]", String(tax.rate));
+  formData.append("tax_details[value]", String(tax.value));
+  for (let i = 0; i < (tax.items?.length ?? 0); i++) {
+    const item = tax.items?.[i];
+    if (item == null) continue;
+    const base = `tax_details[items][${i}]`;
+    formData.append(`${base}[id]`, String(item.id));
+    formData.append(`${base}[name]`, item.name);
+    formData.append(`${base}[rate]`, String(item.rate));
+    formData.append(`${base}[value]`, String(item.value));
+  }
 }
 
 export interface BuildQuoteFormDataOptions {
@@ -105,9 +129,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   const formData = new FormData();
 
   formData.append("client_id", String(payload.client_id));
-  payload.address_ids.forEach((id, index) => {
-    formData.append(`address_ids[${index}]`, String(id));
-  });
+  formData.append("address_id", String(payload.address_id));
 
   if (quoteTemplateId != null && quoteTemplateId > 0) {
     formData.append("quote_template_id", String(quoteTemplateId));
@@ -136,6 +158,9 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   appendIfPresent(formData, "discount_value", payload.discount_value);
   appendIfPresent(formData, "total_discount", payload.total_discount);
   appendIfPresent(formData, "total_tax", payload.total_tax);
+  if (payload.tax_details) {
+    appendTaxDetailsToFormData(formData, payload.tax_details);
+  }
 
   if (payload.introduction) {
     appendIfPresent(

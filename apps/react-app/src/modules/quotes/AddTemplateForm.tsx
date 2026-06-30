@@ -183,13 +183,11 @@ export function AddTemplateForm() {
     null,
   );
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [addOptionalMode, setAddOptionalMode] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
   const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
     draft: AddServiceProductCreateDraft;
     editingItem: QuoteProductServiceItem | null;
-    isOptional: boolean;
   } | null>(null);
   const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
     useState(false);
@@ -334,17 +332,14 @@ export function AddTemplateForm() {
     (
       payload: AddServiceProductSavePayload,
       editingItem: QuoteProductServiceItem | null,
-      options?: { isOptional?: boolean },
     ) => {
-      const optional = editingItem
-        ? editingItem.is_optional === true
-        : options?.isOptional === true;
       const mapLine = (prev: QuoteProductServiceItem | null) => {
         const base = applyProductLinePayload(prev, payload);
         return {
           ...base,
-          is_optional: optional,
-          is_selected: optional ? (prev?.is_selected ?? true) : undefined,
+          is_optional: prev?.is_optional === true ? true : undefined,
+          is_selected:
+            prev?.is_optional === true ? prev.is_selected === true : undefined,
         } satisfies QuoteProductServiceItem;
       };
 
@@ -387,9 +382,7 @@ export function AddTemplateForm() {
         unitPrice:
           savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
       });
-      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem, {
-        isOptional: pendingFlow.isOptional,
-      });
+      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem);
       setCreateCatalogProductApiErrors(null);
       setPendingCreatedProductFlow(null);
       setIsCreateCatalogProductModalOpen(false);
@@ -618,7 +611,6 @@ export function AddTemplateForm() {
             editingServiceItem={editingServiceItem}
             setEditingServiceItem={setEditingServiceItem}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
-            setAddOptionalMode={setAddOptionalMode}
             formatCurrency={formatCurrency}
             getServiceLineHeadline={getServiceLineHeadline}
             sectionError={productSectionError ?? undefined}
@@ -634,7 +626,6 @@ export function AddTemplateForm() {
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
-          setAddOptionalMode(false);
         }}
         initialData={
           editingServiceItem
@@ -653,18 +644,14 @@ export function AddTemplateForm() {
         }
         closeModalOnSave={false}
         onSave={(payload) => {
-          applyServiceItemPayload(payload, editingServiceItem, {
-            isOptional: addOptionalMode,
-          });
+          applyServiceItemPayload(payload, editingServiceItem);
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
-          setAddOptionalMode(false);
         }}
         onCreateNewProduct={(draft) => {
           setPendingCreatedProductFlow({
             draft,
             editingItem: editingServiceItem,
-            isOptional: addOptionalMode,
           });
           createCatalogProductPayloadRef.current =
             lineDraftToSettingsProductPayload(draft) as ProductServiceSettingsPayload;
