@@ -38,6 +38,8 @@
   "calendar.filter.title": "تصفية",
   "calendar.filter.close": "إغلاق التصفية",
   "calendar.filter.assignedTo": "مُعيَّن إلى",
+  "calendar.filter.searchUsers": "ابحث عن أعضاء الفريق...",
+  "calendar.filter.noMatchingUsers": "لا يوجد أعضاء فريق مطابقون.",
   "calendar.filter.noAssignees": "لا يوجد أعضاء فريق متاحون.",
   "calendar.filter.typesToShow": "الأنواع المعروضة",
   "calendar.filter.statusToShow": "الحالات المعروضة",

@@ -134,19 +134,19 @@ export function CalendarHeader({
   }, [isCreateMenuOpen]);
 
   return (
-    <div className="mb-4 flex items-center justify-between gap-2">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <h1 className="shrink-0 text-[18px] font-semibold text-foreground">
         {formatMessage({ id: "calendar.title" })}
       </h1>
 
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
         <CalendarToolbarButton
           ref={filterButtonRef}
           variant={activeFilterCount > 0 ? "activeFilter" : "default"}
           aria-expanded={isFilterOpen}
           aria-haspopup="dialog"
           onClick={toggleFilter}
-          className="relative w-[88px]"
+          className="relative shrink-0 px-2.5 sm:px-3 md:min-w-[88px]"
         >
           <FiFilter className="h-[18px] w-[18px] shrink-0" aria-hidden />
           <span className="hidden md:inline">
@@ -175,7 +175,7 @@ export function CalendarHeader({
             aria-expanded={isCreateMenuOpen}
             aria-haspopup="menu"
             onClick={toggleCreateMenu}
-            className="w-[139px]"
+            className="shrink-0 px-2.5 sm:px-3 md:min-w-[139px]"
           >
             <FiMoreHorizontal className="h-[18px] w-[18px] shrink-0" aria-hidden />
             <span className="hidden md:inline">
@@ -183,7 +183,7 @@ export function CalendarHeader({
             </span>
           </CalendarToolbarButton>
         ) : (
-          <CalendarToolbarButton className="w-[139px]">
+          <CalendarToolbarButton className="shrink-0 px-2.5 sm:px-3 md:min-w-[139px]">
             <FiMoreHorizontal className="h-[18px] w-[18px] shrink-0" aria-hidden />
             <span className="hidden md:inline">
               {formatMessage({ id: "calendar.toolbar.moreActions" })}
@@ -224,7 +224,7 @@ export function CalendarHeader({
             )
           : null}
 
-        <CalendarToolbarButton onClick={toggleUnscheduled}>
+        <CalendarToolbarButton onClick={toggleUnscheduled} className="shrink-0">
           {showUnscheduled ? (
             <FiEyeOff className="h-[18px] w-[18px] shrink-0" aria-hidden />
           ) : (

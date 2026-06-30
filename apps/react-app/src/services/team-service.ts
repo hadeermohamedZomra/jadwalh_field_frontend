@@ -54,7 +54,7 @@ export const teamService = {
 
   async getAllTeamMembers(showVerifiedOnly: boolean = false) {
     const { data } = !showVerifiedOnly
-      ? await instance.get<unknown>(`${usersUrl()}/list?status=active`)
+      ? await instance.get<unknown>(`${usersUrl()}/list`)
       : await instance.get<unknown>(`${usersUrl()}/list?verified=1`);
     return parseUsersListResponse(data);
   },

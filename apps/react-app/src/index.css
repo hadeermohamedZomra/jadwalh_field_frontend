@@ -417,7 +417,52 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 
   /* When the schedule column shrinks (e.g. unscheduled panel open), stack toolbar rows
      instead of letting Syncfusion's absolute left/right groups overlap. */
-  @container calendar-schedule (max-width: 505px) {
+  .calendar-main-layout:has(.calendar-unscheduled-panel)
+    .calendar-schedule
+    .e-schedule-toolbar
+    .e-toolbar-items.e-tbar-pos {
+    position: relative !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    height: auto !important;
+    min-height: 42px !important;
+    row-gap: 4px !important;
+    padding-block: 4px !important;
+  }
+
+  .calendar-main-layout:has(.calendar-unscheduled-panel)
+    .calendar-schedule
+    .e-schedule-toolbar
+    .e-toolbar-items.e-tbar-pos
+    .e-toolbar-left,
+  .calendar-main-layout:has(.calendar-unscheduled-panel)
+    .calendar-schedule
+    .e-schedule-toolbar
+    .e-toolbar-items.e-tbar-pos
+    .e-toolbar-center,
+  .calendar-main-layout:has(.calendar-unscheduled-panel)
+    .calendar-schedule
+    .e-schedule-toolbar
+    .e-toolbar-items.e-tbar-pos
+    .e-toolbar-right {
+    position: static !important;
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .calendar-main-layout:has(.calendar-unscheduled-panel)
+    .calendar-schedule
+    .e-schedule-toolbar
+    .e-toolbar-items.e-tbar-pos
+    .e-toolbar-right {
+    justify-content: flex-end !important;
+  }
+
+  @container calendar-schedule (max-width: 768px) {
     .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos {
       position: relative !important;
       display: flex !important;
@@ -430,17 +475,29 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     }
 
     .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-left,
+    .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-center,
     .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-right {
       position: static !important;
       display: inline-flex !important;
       flex-wrap: wrap !important;
       align-items: center !important;
       width: 100% !important;
+      max-width: 100% !important;
     }
 
     .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-right {
       justify-content: flex-end !important;
     }
+  }
+
+  .calendar-schedule .e-schedule-toolbar,
+  .calendar-schedule .e-schedule-toolbar .e-toolbar-container {
+    overflow: visible !important;
+  }
+
+  .calendar-schedule .e-schedule-toolbar {
+    padding-inline: 8px;
+    box-sizing: border-box;
   }
 
   .calendar-schedule .e-schedule-toolbar .e-tbar-btn {
@@ -1341,14 +1398,30 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   }
 
   .calendar-unscheduled-panel {
-    /* Mobile: take half the calendar width. */
-    width: 50%;
+    /* Mobile: full width below the schedule so the toolbar is not squeezed. */
+    width: 100%;
     min-width: 0;
     animation: calendar-panel-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
     transition:
       box-shadow 160ms ease,
       outline-color 160ms ease,
       background-color 160ms ease;
+  }
+
+  @media (max-width: 767px) {
+    .calendar-main-layout:has(.calendar-unscheduled-panel) {
+      flex-direction: column;
+    }
+
+    .calendar-main-layout:has(.calendar-unscheduled-panel) .calendar-unscheduled-panel {
+      max-height: min(320px, 45vh);
+      flex-shrink: 0;
+    }
+
+    .calendar-main-layout:has(.calendar-unscheduled-panel) .calendar-schedule-host {
+      min-height: 420px;
+      flex: 1 1 auto;
+    }
   }
 
   /* Desktop / larger screens: restore the original fixed sidebar width. */

@@ -128,6 +128,7 @@ export function QuickCreateFormBody({
         schedule={state.schedule}
         onChange={onScheduleChange}
         onReset={onScheduleReset}
+        startDateError={scheduleErrors?.startDate}
         startTimeError={scheduleErrors?.startTime}
         endTimeError={scheduleErrors?.endTime}
       />

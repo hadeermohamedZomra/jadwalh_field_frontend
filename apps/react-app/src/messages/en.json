@@ -52,6 +52,8 @@
   "calendar.filter.title": "Filter",
   "calendar.filter.close": "Close filter",
   "calendar.filter.assignedTo": "Assigned to",
+  "calendar.filter.searchUsers": "Search team members...",
+  "calendar.filter.noMatchingUsers": "No matching team members.",
   "calendar.filter.noAssignees": "No team members available.",
   "calendar.filter.typesToShow": "Types to show",
   "calendar.filter.statusToShow": "Status to show",

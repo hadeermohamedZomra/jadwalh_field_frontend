@@ -16,7 +16,7 @@ import type { AddJobFormData } from "@/modules/jobs/components/addJob/constants"
 import {
   JOB_FORM_DEFAULT_VALUES,
 } from "@/modules/jobs/components/addJob/constants";
-import type { QuickCreateFormState } from "../types";
+import type { QuickCreateFormState, QuickCreateSchedule } from "../types";
 import {
   hasScheduleErrors,
   validateQuickCreateSchedule,
@@ -118,6 +118,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
   const [validationError, setValidationError] = useState(false);
   const [jobNumberError, setJobNumberError] = useState(false);
   const [scheduleErrors, setScheduleErrors] = useState<QuickCreateScheduleErrors>({});
+  const [scheduleFormSubmitted, setScheduleFormSubmitted] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const createRequestMutation = useCreateServiceRequest();
@@ -126,6 +127,21 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
     queryClient.invalidateQueries({ queryKey: ["calendar"] });
     queryClient.invalidateQueries({ queryKey: ["service-requests"] });
   }, [queryClient]);
+
+  const revalidateSchedule = useCallback(
+    (schedule: QuickCreateSchedule) => {
+      if (!scheduleFormSubmitted) return;
+      queueMicrotask(() => {
+        setScheduleErrors(validateQuickCreateSchedule(schedule, formatMessage));
+      });
+    },
+    [formatMessage, scheduleFormSubmitted],
+  );
+
+  const resetScheduleValidation = useCallback(() => {
+    setScheduleErrors({});
+    setScheduleFormSubmitted(false);
+  }, []);
 
   const handleSave = useCallback(
     async (state: QuickCreateFormState) => {
@@ -139,11 +155,15 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
         setValidationError(missingClientOrAddress);
         setJobNumberError(missingJobNumber);
         setScheduleErrors(nextScheduleErrors);
+        if (hasScheduleValidationErrors) {
+          setScheduleFormSubmitted(true);
+        }
         return;
       }
       setValidationError(false);
       setJobNumberError(false);
       setScheduleErrors({});
+      setScheduleFormSubmitted(false);
       setIsSaving(true);
 
       try {
@@ -191,11 +211,15 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
         setValidationError(missingClientOrAddress);
         setJobNumberError(missingJobNumber);
         setScheduleErrors(nextScheduleErrors);
+        if (hasScheduleValidationErrors) {
+          setScheduleFormSubmitted(true);
+        }
         return;
       }
       setValidationError(false);
       setJobNumberError(false);
       setScheduleErrors({});
+      setScheduleFormSubmitted(false);
 
       const prefillState: Record<string, unknown> = {
         clientId: state.clientId ? Number(state.clientId) : undefined,
@@ -226,8 +250,8 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
   );
 
   const clearScheduleErrors = useCallback(() => {
-    setScheduleErrors({});
-  }, []);
+    resetScheduleValidation();
+  }, [resetScheduleValidation]);
 
   return {
     isSaving,
@@ -235,6 +259,8 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
     jobNumberError,
     scheduleErrors,
     clearScheduleErrors,
+    resetScheduleValidation,
+    revalidateSchedule,
     jobNumberErrorMessage: jobNumberError
       ? formatMessage({ id: "jobs.form.validation.jobNumberRequired" })
       : undefined,
