@@ -68,6 +68,7 @@ export interface ScheduleHandlersConfig {
   setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
   onCellClickQuickCreate?: (date: Date, startTime: string | undefined, endTime: string | undefined, calendarView: string, left: number, top: number) => void;
   onInvoiceReminderClick?: (reminder: CalendarReminder, anchorLeft: number, anchorTop: number) => void;
+  onInvoiceReminderEditClick?: (reminder: CalendarReminder) => void;
   onEventDetailsClick?: (visit: ScheduleVisit) => void;
   onNavigateToDayView?: (date: Date) => void;
   unscheduledVisits: UnscheduledVisit[];
@@ -95,6 +96,7 @@ export function useScheduleHandlers({
   setContextMenu,
   onCellClickQuickCreate,
   onInvoiceReminderClick,
+  onInvoiceReminderEditClick,
   onEventDetailsClick,
   onNavigateToDayView,
   unscheduledVisits,
@@ -253,7 +255,11 @@ export function useScheduleHandlers({
       return;
     }
 
-    if (args.type === "QuickInfo") {
+    const isEventPreviewPopup =
+      args.type === "QuickInfo" || args.type === "ViewEventInfo";
+    const isEventEditPopup = args.type === "EditEventInfo";
+
+    if (isEventPreviewPopup || isEventEditPopup) {
       const visit = resolveScheduleVisitFromEventData(
         args.data as Record<string, unknown> | undefined,
         scheduledVisits,
@@ -261,6 +267,11 @@ export function useScheduleHandlers({
       if (visit && isInvoiceReminderVisit(visit) && visit.Reminder) {
         args.cancel = true;
         scheduleRef.current?.closeQuickInfoPopup();
+
+        if (isEventEditPopup) {
+          onInvoiceReminderEditClick?.(visit.Reminder);
+          return;
+        }
 
         const target = args.target as HTMLElement | undefined;
         const rect = target?.getBoundingClientRect();
@@ -293,7 +304,13 @@ export function useScheduleHandlers({
         window.setTimeout(positionArrow, 0);
       });
     });
-  }, [openCalendarEventDetails, onInvoiceReminderClick, scheduledVisits, scheduleRef]);
+  }, [
+    openCalendarEventDetails,
+    onInvoiceReminderClick,
+    onInvoiceReminderEditClick,
+    scheduledVisits,
+    scheduleRef,
+  ]);
 
   const handleEventRendered = useCallback(
     (args: EventRenderedArgs) => {

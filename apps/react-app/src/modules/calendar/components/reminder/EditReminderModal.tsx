@@ -291,9 +291,11 @@ export function EditReminderModal({
             {/* Job / Request */}
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-[#6B7280]">
-                {isServiceRequest
-                  ? formatMessage({ id: "calendar.reminder.request" })
-                  : formatMessage({ id: "calendar.reminder.job" })}{" #"}
+                {formatMessage({
+                  id: isServiceRequest
+                    ? "calendar.reminder.requestNumberLabel"
+                    : "calendar.reminder.jobNumberLabel",
+                })}
               </span>
               {jobNavId > 0 ? (
                 <button

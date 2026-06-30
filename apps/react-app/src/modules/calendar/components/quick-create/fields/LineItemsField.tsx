@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { HiXMark } from "react-icons/hi2";
+import { useAnchoredDropdownPosition } from "@jadwalh-field/ui";
 import { useGetProductServices } from "@/services/product-service";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import { getProfileData } from "@/store/profile.slice";
@@ -29,15 +30,7 @@ type CatalogItemType = "product" | "service";
 
 const LINE_ITEM_GROUP_ORDER: CatalogItemType[] = ["product", "service"];
 const DROPDOWN_Z_INDEX = 9100;
-const DROPDOWN_GAP = 4;
 const DROPDOWN_MAX_HEIGHT = 240;
-
-interface FloatingDropdownRect {
-  left: number;
-  top: number;
-  width: number;
-  maxHeight: number;
-}
 
 function resolveCatalogItemType(item: ProductServiceItemMapped): CatalogItemType {
   if (item.item_type === "product" || item.item_type === "service") {
@@ -64,7 +57,6 @@ export function LineItemsField({ lineItems, onAdd, onRemove }: LineItemsFieldPro
   const currencyCode = useSelector((state) => getProfileData(state).currency ?? "");
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [dropdownRect, setDropdownRect] = useState<FloatingDropdownRect | null>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownPortalRef = useRef<HTMLDivElement>(null);
@@ -85,54 +77,17 @@ export function LineItemsField({ lineItems, onAdd, onRemove }: LineItemsFieldPro
   const showNoResults = Boolean(search) && !hasDropdownResults;
   const showFloatingDropdown = isOpen && (hasDropdownResults || showNoResults);
 
-  const updateDropdownPosition = useCallback(() => {
-    if (!showFloatingDropdown || !anchorRef.current) {
-      setDropdownRect(null);
-      return;
-    }
-
-    const rect = anchorRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - rect.bottom - DROPDOWN_GAP - 8;
-    const maxHeight = Math.min(
-      DROPDOWN_MAX_HEIGHT,
-      Math.max(120, spaceBelow),
-    );
-
-    setDropdownRect({
-      left: rect.left,
-      top: rect.bottom + DROPDOWN_GAP,
-      width: rect.width,
-      maxHeight,
-    });
-  }, [showFloatingDropdown]);
-
-  useLayoutEffect(() => {
-    updateDropdownPosition();
-  }, [
-    updateDropdownPosition,
-    showFloatingDropdown,
-    search,
-    grouped.product.length,
-    grouped.service.length,
-  ]);
-
-  useEffect(() => {
-    if (!showFloatingDropdown) return;
-
-    const onReposition = () => updateDropdownPosition();
-    window.addEventListener("resize", onReposition);
-    window.addEventListener("scroll", onReposition, true);
-
-    return () => {
-      window.removeEventListener("resize", onReposition);
-      window.removeEventListener("scroll", onReposition, true);
-    };
-  }, [showFloatingDropdown, updateDropdownPosition]);
+  const dropdownRect = useAnchoredDropdownPosition({
+    enabled: showFloatingDropdown,
+    anchorRef,
+    preferredMaxHeight: DROPDOWN_MAX_HEIGHT,
+    deps: [search, grouped.product.length, grouped.service.length],
+  });
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const onDocumentMouseDown = (event: MouseEvent) => {
+    const onDocumentPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (anchorRef.current?.contains(target)) return;
       if (dropdownPortalRef.current?.contains(target)) return;
@@ -140,8 +95,9 @@ export function LineItemsField({ lineItems, onAdd, onRemove }: LineItemsFieldPro
       setSearch("");
     };
 
-    document.addEventListener("mousedown", onDocumentMouseDown);
-    return () => document.removeEventListener("mousedown", onDocumentMouseDown);
+    document.addEventListener("pointerdown", onDocumentPointerDown, true);
+    return () =>
+      document.removeEventListener("pointerdown", onDocumentPointerDown, true);
   }, [isOpen]);
 
   const handleOpen = () => {

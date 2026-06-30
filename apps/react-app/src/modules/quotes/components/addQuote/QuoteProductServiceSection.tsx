@@ -16,7 +16,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { CSSProperties } from "react";
+import type { CSSProperties, Dispatch, ReactNode, SetStateAction } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineTruck } from "react-icons/hi2";
 import { FiPlus } from "react-icons/fi";
@@ -30,22 +30,16 @@ import { ServiceItemCard } from "@/modules/requests/components/addRequest/Servic
 import {
   formatCurrency as defaultFormatCurrency,
 } from "@/modules/requests/components/addRequest/constants";
-import {
-  productLineTotal,
-  roundMoney2,
-} from "@/modules/requests/components/addRequest/moneyRounding";
+import { computeQuoteProductsSubtotal } from "@/modules/quotes/quote-create-payload";
 import type { QuoteProductServiceItem } from "./types";
 
 export interface QuoteProductServiceSectionProps {
   containerWidth: string;
   serviceItems: QuoteProductServiceItem[];
-  setServiceItems: React.Dispatch<
-    React.SetStateAction<QuoteProductServiceItem[]>
-  >;
+  setServiceItems: Dispatch<SetStateAction<QuoteProductServiceItem[]>>;
   editingServiceItem: QuoteProductServiceItem | null;
   setEditingServiceItem: (v: QuoteProductServiceItem | null) => void;
   setIsAddServiceModalOpen: (v: boolean) => void;
-  setAddOptionalMode: (v: boolean) => void;
   formatCurrency?: (value: number) => string;
   getServiceLineHeadline?: (item: QuoteProductServiceItem) => string;
   serviceItemErrors?: Record<string, string>;
@@ -53,6 +47,7 @@ export interface QuoteProductServiceSectionProps {
   isSubmitting?: boolean;
   onBeforeOpenAddModal?: () => void;
   onRemoveServiceItem?: (item: QuoteProductServiceItem) => void;
+  replaceFooter?: ReactNode;
 }
 
 function SortableQuoteLine({
@@ -63,6 +58,7 @@ function SortableQuoteLine({
   isSubmitting,
   onEdit,
   onDelete,
+  onToggleOptional,
   onToggleSelected,
 }: {
   item: QuoteProductServiceItem;
@@ -72,7 +68,8 @@ function SortableQuoteLine({
   isSubmitting?: boolean;
   onEdit: () => void;
   onDelete: () => void;
-  onToggleSelected?: (selected: boolean) => void;
+  onToggleOptional: (checked: boolean) => void;
+  onToggleSelected: (selected: boolean) => void;
 }) {
   const { formatMessage } = useIntl();
   const {
@@ -93,34 +90,47 @@ function SortableQuoteLine({
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex gap-2 ${isDragging ? "z-10 opacity-95" : ""}`}
+      className={`flex flex-col gap-3 ${isDragging ? "z-10 opacity-95" : ""}`}
     >
-      <span
-        className="mt-4 inline-flex min-h-10 min-w-8 shrink-0 cursor-grab items-start justify-center text-[#9CA3AF] touch-none active:cursor-grabbing"
-        aria-label={formatMessage({ id: "quotes.form.reorderLine" })}
-        {...attributes}
-        {...listeners}
-      >
-        <RxDragHandleDots2 className="h-5 w-5" />
-      </span>
-      <div className="min-w-0 flex-1">
-        {item.is_optional ? (
-          <div className="mb-2">
+      <div className="flex gap-3">
+        <div className="flex min-w-8 shrink-0 flex-col items-center gap-3 pt-3">
+          {item.is_optional ? (
             <SyncfusionCheckbox
               checked={item.is_selected === true}
-              change={(checked) => onToggleSelected?.(checked)}
-              label={formatMessage({ id: "quotes.form.optionalLine" })}
+              change={(checked) => onToggleSelected(checked)}
+              htmlAttributes={{
+                "aria-label": formatMessage({ id: "quotes.form.optionalLine" }),
+              }}
             />
-          </div>
-        ) : null}
-        <ServiceItemCard
-          item={item}
-          headline={headline}
-          formatCurrency={formatCurrency}
-          validationMessage={validationMessage}
-          isSubmitting={isSubmitting}
-          onEdit={onEdit}
-          onDelete={onDelete}
+          ) : (
+            <span className="h-4 w-4" aria-hidden />
+          )}
+          <span
+            className="inline-flex min-h-10 min-w-8 cursor-grab items-start justify-center text-[#9CA3AF] touch-none active:cursor-grabbing"
+            aria-label={formatMessage({ id: "quotes.form.reorderLine" })}
+            {...attributes}
+            {...listeners}
+          >
+            <RxDragHandleDots2 className="h-5 w-5" />
+          </span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <ServiceItemCard
+            item={item}
+            headline={headline}
+            formatCurrency={formatCurrency}
+            validationMessage={validationMessage}
+            isSubmitting={isSubmitting}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
+        </div>
+      </div>
+      <div className="ps-11">
+        <SyncfusionCheckbox
+          checked={item.is_optional === true}
+          change={(checked) => onToggleOptional(checked)}
+          label={formatMessage({ id: "quotes.form.markAsOptional" })}
         />
       </div>
     </div>
@@ -133,7 +143,6 @@ export function QuoteProductServiceSection({
   setServiceItems,
   setEditingServiceItem,
   setIsAddServiceModalOpen,
-  setAddOptionalMode,
   formatCurrency = defaultFormatCurrency,
   getServiceLineHeadline,
   serviceItemErrors,
@@ -141,6 +150,7 @@ export function QuoteProductServiceSection({
   isSubmitting = false,
   onBeforeOpenAddModal,
   onRemoveServiceItem,
+  replaceFooter,
 }: QuoteProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -151,12 +161,7 @@ export function QuoteProductServiceSection({
     }),
   );
 
-  const serviceSubtotal = roundMoney2(
-    serviceItems.reduce((sum, i) => {
-      if (i.is_text_only) return sum;
-      return sum + productLineTotal(i.qty, i.unitPrice);
-    }, 0),
-  );
+  const serviceSubtotal = computeQuoteProductsSubtotal(serviceItems);
 
   const removeItem = (item: QuoteProductServiceItem) => {
     if (onRemoveServiceItem) {
@@ -175,20 +180,6 @@ export function QuoteProductServiceSection({
       if (oldIndex < 0 || newIndex < 0) return items;
       return arrayMove(items, oldIndex, newIndex);
     });
-  };
-
-  const openStandardModal = () => {
-    onBeforeOpenAddModal?.();
-    setAddOptionalMode(false);
-    setEditingServiceItem(null);
-    setIsAddServiceModalOpen(true);
-  };
-
-  const openOptionalModal = () => {
-    onBeforeOpenAddModal?.();
-    setAddOptionalMode(true);
-    setEditingServiceItem(null);
-    setIsAddServiceModalOpen(true);
   };
 
   return (
@@ -217,7 +208,11 @@ export function QuoteProductServiceSection({
             variant="primary"
             className="min-w-[168px] rounded-lg"
             disabled={isSubmitting}
-            onClick={openStandardModal}
+            onClick={() => {
+              onBeforeOpenAddModal?.();
+              setEditingServiceItem(null);
+              setIsAddServiceModalOpen(true);
+            }}
           >
             <span className="flex items-center justify-center gap-[8px]">
               <FiPlus size={20} className="block shrink-0 text-current" />
@@ -248,11 +243,29 @@ export function QuoteProductServiceSection({
                     isSubmitting={isSubmitting}
                     onEdit={() => {
                       onBeforeOpenAddModal?.();
-                      setAddOptionalMode(item.is_optional === true);
                       setEditingServiceItem(item);
                       setIsAddServiceModalOpen(true);
                     }}
                     onDelete={() => removeItem(item)}
+                    onToggleOptional={(checked) => {
+                      setServiceItems((prev) =>
+                        prev.map((row) =>
+                          row.id === item.id
+                            ? checked
+                              ? {
+                                  ...row,
+                                  is_optional: true,
+                                  is_selected: false,
+                                }
+                              : {
+                                  ...row,
+                                  is_optional: undefined,
+                                  is_selected: undefined,
+                                }
+                            : row,
+                        ),
+                      );
+                    }}
                     onToggleSelected={(selected) => {
                       setServiceItems((prev) =>
                         prev.map((row) =>
@@ -266,50 +279,44 @@ export function QuoteProductServiceSection({
                 ))}
               </SortableContext>
             </DndContext>
-            <div className="flex flex-wrap gap-2">
-              <SyncfusionButton
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={openStandardModal}
-                className="inline-block w-max"
-              >
-                <span className="flex items-center gap-[8px]">
-                  <FiPlus size={20} className="block shrink-0 text-current" />
-                  {formatMessage({ id: "addRequest.addNewService" })}
-                </span>
-              </SyncfusionButton>
-              <SyncfusionButton
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={openOptionalModal}
-                className="inline-block w-max"
-              >
-                <span className="flex items-center gap-[8px]">
-                  <FiPlus size={20} className="block shrink-0 text-current" />
-                  {formatMessage({ id: "quotes.form.addOptional" })}
-                </span>
-              </SyncfusionButton>
-            </div>
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => {
+                onBeforeOpenAddModal?.();
+                setEditingServiceItem(null);
+                setIsAddServiceModalOpen(true);
+              }}
+              className="inline-block w-max"
+            >
+              <span className="flex items-center gap-[8px]">
+                <FiPlus size={20} className="block shrink-0 text-current" />
+                {formatMessage({ id: "addRequest.addNewService" })}
+              </span>
+            </SyncfusionButton>
           </div>
           <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] p-6">
-            <div className="flex items-center justify-between text-[16px]">
-              <span className="font-light text-[#374151]">
-                {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}
-              </span>
-              <span className="font-medium text-[var(--color-text-primary)]">
-                {formatCurrency(serviceSubtotal)}
-              </span>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
-              <span className="font-semibold text-[#374151]">
-                {formatMessage({ id: "addRequest.addServiceProduct.total" })}
-              </span>
-              <span className="font-semibold text-[var(--color-text-primary)]">
-                {formatCurrency(serviceSubtotal)}
-              </span>
-            </div>
+            {replaceFooter ?? (
+              <>
+                <div className="flex items-center justify-between text-[16px]">
+                  <span className="font-light text-[#374151]">
+                    {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}
+                  </span>
+                  <span className="font-medium text-[var(--color-text-primary)]">
+                    {formatCurrency(serviceSubtotal)}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
+                  <span className="font-semibold text-[#374151]">
+                    {formatMessage({ id: "addRequest.addServiceProduct.total" })}
+                  </span>
+                  <span className="font-semibold text-[var(--color-text-primary)]">
+                    {formatCurrency(serviceSubtotal)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

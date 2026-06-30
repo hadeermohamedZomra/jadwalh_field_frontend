@@ -57,6 +57,8 @@ export interface QuickCreateTriggerState {
   /** Viewport position to anchor the initial popover placement */
   anchorLeft: number;
   anchorTop: number;
+  /** Pre-select assignees from the calendar user filter when opening */
+  prefillAssignedUserIds?: string[];
 }
 
 /** Default for toolbar open: both Schedule Later and Anytime are checked, no date. */

@@ -25,6 +25,8 @@ export interface ReminderClient {
   last_name?: string | null;
   email?: string | null;
   phone?: string | null;
+  phone_country_code?: string | null;
+  phone_national_number?: string | null;
   addresses: ReminderAddress[];
 }
 

@@ -15,7 +15,7 @@ import type { QuickCreateTriggerState } from "./types";
 import { slotScheduleFromDragDrop } from "./hooks/useQuickCreateState";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "usehooks-ts";
-import { useModalKeyboardScroll } from "@jadwalh-field/ui";
+import { useModalKeyboardScroll, useVisualViewportKeyboardInset } from "@jadwalh-field/ui";
 import { fetchNextJobNumber } from "@/services/jobs-service";
 
 const POPOVER_WIDTH = 420;
@@ -66,6 +66,10 @@ export function QuickCreatePopover({
 }: QuickCreatePopoverProps) {
   const { formatMessage } = useIntl();
   const isMobile = useMediaQuery(MOBILE_BREAKPOINT_QUERY);
+  // On mobile the popover is a bottom sheet anchored to `bottom: 0`. iOS keeps
+  // `position: fixed` against the layout viewport, so the sheet would hide
+  // behind the virtual keyboard. Lift it by the keyboard overlap instead.
+  const keyboardInset = useVisualViewportKeyboardInset(isMobile);
 
   // ── Modal states ────────────────────────────────────────────────────────────
   const [chooserOpen, setChooserOpen] = useState(false);
@@ -189,28 +193,38 @@ export function QuickCreatePopover({
     setSchedule,
     resetSchedule,
     reset,
-  } = useQuickCreateState(trigger.slot, trigger.initialMode ?? "request");
+  } = useQuickCreateState(
+    trigger.slot,
+    trigger.initialMode ?? "request",
+    trigger.prefillAssignedUserIds ?? [],
+  );
 
   const handleSaveSuccess = () => {
     reset(null);
     onClose();
   };
 
-  const { isSaving, validationError, jobNumberError, jobNumberErrorMessage, scheduleErrors, clearScheduleErrors, handleSave, handleMoreOptions } =
+  const { isSaving, validationError, jobNumberError, jobNumberErrorMessage, scheduleErrors, resetScheduleValidation, revalidateSchedule, handleSave, handleMoreOptions } =
     useQuickCreateSubmit(handleSaveSuccess);
 
   const handleScheduleChange = useCallback(
     (patch: Partial<typeof state.schedule>) => {
-      clearScheduleErrors();
+      const nextSchedule = { ...state.schedule, ...patch };
       setSchedule(patch);
+      revalidateSchedule(nextSchedule);
     },
-    [clearScheduleErrors, setSchedule],
+    [revalidateSchedule, setSchedule, state.schedule],
   );
 
   const handleScheduleReset = useCallback(() => {
-    clearScheduleErrors();
+    resetScheduleValidation();
     resetSchedule();
-  }, [clearScheduleErrors, resetSchedule]);
+  }, [resetScheduleValidation, resetSchedule]);
+
+  const handleClose = useCallback(() => {
+    resetScheduleValidation();
+    onClose();
+  }, [onClose, resetScheduleValidation]);
 
   useEffect(() => {
     if (state.mode !== "job" || state.jobNumber.trim() !== "") return;
@@ -358,10 +372,11 @@ export function QuickCreatePopover({
         position: "fixed",
         left: 0,
         right: 0,
-        bottom: 0,
+        bottom: keyboardInset,
         width: "100%",
-        maxHeight: "92dvh",
+        maxHeight: `calc(92dvh - ${keyboardInset}px)`,
         zIndex: 9000,
+        transition: "bottom 0.15s ease-out",
       }
     : {
         position: "fixed",
@@ -379,7 +394,7 @@ export function QuickCreatePopover({
       {isMobile && (
         <div
           className="fixed inset-0 z-[8999] bg-black/30"
-          onClick={onClose}
+          onClick={handleClose}
           aria-hidden
         />
       )}
@@ -423,7 +438,7 @@ export function QuickCreatePopover({
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={handleClose}
           aria-label={formatMessage({ id: "calendar.quickCreate.close" })}
           className="rounded-md p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-foreground transition-colors"
         >

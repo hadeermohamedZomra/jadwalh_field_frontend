@@ -29,9 +29,12 @@ export function formatTimeKey(date: Date): string {
   return `${hours}:${minutes}`;
 }
 
-function buildWallClockDate(dateStr: string, timeStr: string): Date {
-  const [yearRaw, monthRaw, dayRaw] = dateStr.split("-");
-  const [hourRaw, minuteRaw] = timeStr.split(":");
+function buildWallClockDate(
+  dateStr: string | null | undefined,
+  timeStr: string | null | undefined,
+): Date {
+  const [yearRaw, monthRaw, dayRaw] = String(dateStr ?? "").split("-");
+  const [hourRaw, minuteRaw] = String(timeStr ?? "").split(":");
   const year = Number(yearRaw);
   const month = Number(monthRaw);
   const day = Number(dayRaw);
@@ -206,11 +209,13 @@ export function resolveUnscheduledDropDurationMinutes(
 export function apiReminderToCalendarReminder(api: CalendarReminderApi): CalendarReminder {
   const clientName = buildCalendarClientDisplayName(api.client);
   const { assigneeIds, assigneeNames } = resolveAssignees(api);
+  const reminderTitle = String(api.title ?? "").trim() || null;
 
   return {
     id: api.id ?? api.module_id,
     jobId: api.job_id,
     jobNumber: String(api.job_number ?? "").replace(/^#/, ""),
+    title: reminderTitle,
     clientId: api.client?.id ?? 0,
     clientName,
     description: api.description ?? undefined,

@@ -36,7 +36,7 @@ function scheduleFromSlot(slot: QuickCreateSlot | null): QuickCreateSchedule {
     };
   }
 
-  // Month (or any view without time): fill date, default to "anytime" + duration
+  // Month (or any view without time): fill date, schedule later off, anytime on
   return {
     isUnscheduled: false,
     isAnytime: true,
@@ -81,10 +81,12 @@ export function slotScheduleFromDragDrop(
 export function useQuickCreateState(
   initialSlot: QuickCreateSlot | null,
   initialMode: QuickCreateMode = "request",
+  prefillAssignedUserIds: string[] = [],
 ) {
   const [state, setState] = useState<QuickCreateFormState>(() => ({
     ...DEFAULT_FORM_STATE,
     mode: initialMode,
+    assignedUserIds: [...prefillAssignedUserIds],
     schedule: scheduleFromSlot(initialSlot),
   }));
 
@@ -152,10 +154,15 @@ export function useQuickCreateState(
   }, []);
 
   const reset = useCallback(
-    (slot: QuickCreateSlot | null = null, mode: QuickCreateMode = "request") => {
+    (
+      slot: QuickCreateSlot | null = null,
+      mode: QuickCreateMode = "request",
+      assignedUserIds: string[] = [],
+    ) => {
       setState({
         ...DEFAULT_FORM_STATE,
         mode,
+        assignedUserIds: [...assignedUserIds],
         schedule: scheduleFromSlot(slot),
       });
     },

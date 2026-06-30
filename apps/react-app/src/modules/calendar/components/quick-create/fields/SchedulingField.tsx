@@ -5,12 +5,14 @@ import {
   SyncfusionTimePicker,
   SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
+import { getLocalTodayYmd } from "@/modules/jobs/components/addJob/schedule/date";
 import type { QuickCreateSchedule } from "../types";
 
 interface SchedulingFieldProps {
   schedule: QuickCreateSchedule;
   onChange: (patch: Partial<QuickCreateSchedule>) => void;
   onReset: () => void;
+  startDateError?: string;
   startTimeError?: string;
   endTimeError?: string;
 }
@@ -19,6 +21,7 @@ export function SchedulingField({
   schedule,
   onChange,
   onReset,
+  startDateError,
   startTimeError,
   endTimeError,
 }: SchedulingFieldProps) {
@@ -36,7 +39,15 @@ export function SchedulingField({
         durationHours: 1,
       });
     } else {
-      onChange({ isUnscheduled: false });
+      const today = getLocalTodayYmd();
+      onChange({
+        isUnscheduled: false,
+        isAnytime: true,
+        startDate: today,
+        endDate: today,
+        startTime: "",
+        endTime: "",
+      });
     }
   };
 
@@ -76,6 +87,7 @@ export function SchedulingField({
           id="qc-anytime"
           checked={schedule.isAnytime}
           change={handleAnytimeChange}
+          disabled={schedule.isUnscheduled}
           label={formatMessage({ id: "calendar.quickCreate.anytime" })}
         />
       </div>
@@ -83,7 +95,7 @@ export function SchedulingField({
       {/* Row 2: Date picker (single) — always shown when not "schedule later" */}
       {!schedule.isUnscheduled && (
         <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col">
             <SyncfusionDatePicker
               id="qc-start-date"
               placeholder={formatMessage({ id: "addRequest.startDate" })}
@@ -95,7 +107,11 @@ export function SchedulingField({
                   endDate: value ?? "",
                 })
               }
+              error={Boolean(startDateError)}
             />
+            {startDateError ? (
+              <p className="mt-1 text-xs text-red-600">{startDateError}</p>
+            ) : null}
           </div>
           {/* Clear button — only when a date is chosen */}
           {hasDate && (
@@ -103,7 +119,7 @@ export function SchedulingField({
               type="button"
               onClick={onReset}
               aria-label={formatMessage({ id: "calendar.quickCreate.clearSchedule" })}
-              className="shrink-0 rounded p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-foreground transition-colors"
+              className="shrink-0 self-start rounded p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] hover:text-foreground transition-colors"
             >
               <HiXMark className="h-4 w-4" />
             </button>

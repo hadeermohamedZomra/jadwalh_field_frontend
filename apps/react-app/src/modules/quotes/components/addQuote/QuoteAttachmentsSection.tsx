@@ -4,14 +4,14 @@ import { HiOutlineTrash } from "react-icons/hi2";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
-const MAX_ATTACHMENTS = 10;
-const MAX_IMAGES = 10;
+const MAX_ATTACHMENTS = 3;
+const MAX_IMAGES = 3;
 
-function SectionUploadBlock({
+function RemovableUploadCard({
   title,
   files,
   onChange,
-  onRemoveSection,
+  onRemove,
   allowedTypes,
   browseLabel,
   dropLabel,
@@ -19,7 +19,7 @@ function SectionUploadBlock({
   title: string;
   files: UploadedFile[];
   onChange: (files: UploadedFile[]) => void;
-  onRemoveSection: () => void;
+  onRemove: () => void;
   allowedTypes: ("image" | "pdf" | "excel")[];
   browseLabel: string;
   dropLabel: string;
@@ -27,21 +27,27 @@ function SectionUploadBlock({
   const { formatMessage } = useIntl();
 
   return (
-    <div className="overflow-hidden rounded-lg border border-[#E5E7EB] bg-white">
-      <div className="flex items-center justify-between gap-3 border-b border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
-        <span className="text-sm font-semibold text-[#111827]">{title}</span>
+    <div className="overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
+      <div className="flex items-center justify-between gap-3 border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 py-3 md:px-6">
+        <h2 className="m-0 text-lg font-semibold leading-7 text-[var(--color-text-primary)]">
+          {title}
+        </h2>
         <button
           type="button"
           className="flex shrink-0 items-center justify-center rounded p-1.5 text-[#6B7280] hover:bg-[#E5E7EB] hover:text-[#111827]"
           aria-label={formatMessage({ id: "quotes.form.removeSection" })}
-          onClick={onRemoveSection}
+          onClick={onRemove}
         >
-          <HiOutlineTrash className="h-4 w-4" />
+          <HiOutlineTrash className="h-5 w-5" />
         </button>
       </div>
-      <div className="p-4 md:p-5">
+      <div className="p-6">
         <FileUpload
-          maxFiles={allowedTypes.length === 1 && allowedTypes[0] === "image" ? MAX_IMAGES : MAX_ATTACHMENTS}
+          maxFiles={
+            allowedTypes.length === 1 && allowedTypes[0] === "image"
+              ? MAX_IMAGES
+              : MAX_ATTACHMENTS
+          }
           maxFileSize={MAX_FILE_SIZE}
           allowedTypes={allowedTypes}
           value={files}
@@ -87,67 +93,64 @@ export function QuoteAttachmentsSection({
   const showAttachmentsBlock =
     attachmentsExpanded || attachmentFiles.length > 0;
   const showImagesBlock = imagesExpanded || imageFiles.length > 0;
+  const showAddSectionBar = !showAttachmentsBlock || !showImagesBlock;
 
-  const headerButtonClassName =
-    "inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 text-sm font-medium text-[#374151] shadow-sm transition-colors hover:bg-[#F9FAFB]";
+  const pillClassName =
+    "inline-flex cursor-pointer items-center justify-center rounded-full border border-[#E5E7EB] bg-white px-4 py-1.5 text-sm font-medium text-[var(--color-text-primary)] shadow-sm transition-colors hover:bg-[#F9FAFB]";
 
   return (
-    <div
-      className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 py-3 md:px-6">
-        <h2 className="m-0 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
-          {formatMessage({ id: "quotes.form.attachments" })}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {!showAttachmentsBlock ? (
-            <button
-              type="button"
-              className={headerButtonClassName}
-              onClick={onExpandAttachments}
-            >
-              <FiPlus size={16} aria-hidden />
-              {formatMessage({ id: "quotes.form.addFile" })}
-            </button>
-          ) : null}
-          {!showImagesBlock ? (
-            <button
-              type="button"
-              className={headerButtonClassName}
-              onClick={onExpandImages}
-            >
-              <FiPlus size={16} aria-hidden />
-              {formatMessage({ id: "quotes.form.addImageButton" })}
-            </button>
-          ) : null}
+    <div className={`${containerWidth} flex flex-col gap-4`}>
+      {showAddSectionBar ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F3F4F6] px-4 py-3 md:gap-4 md:px-5">
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-[var(--color-text-primary)]">
+            <FiPlus className="h-4 w-4 text-[#374151]" aria-hidden />
+            {formatMessage({ id: "invoices.form.addSection" })}
+          </span>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 rounded-lg bg-[#E5E7EB]/70 p-1.5 sm:flex-initial">
+            {!showAttachmentsBlock ? (
+              <button
+                type="button"
+                className={pillClassName}
+                onClick={onExpandAttachments}
+              >
+                {formatMessage({ id: "quotes.form.addFile" })}
+              </button>
+            ) : null}
+            {!showImagesBlock ? (
+              <button
+                type="button"
+                className={pillClassName}
+                onClick={onExpandImages}
+              >
+                {formatMessage({ id: "quotes.form.addImageButton" })}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      {showAttachmentsBlock || showImagesBlock ? (
-        <div className="flex flex-col gap-4 p-4 md:p-6">
-          {showAttachmentsBlock ? (
-            <SectionUploadBlock
-              title={formatMessage({ id: "quotes.form.attachmentsList" })}
-              files={attachmentFiles}
-              onChange={onAttachmentFilesChange}
-              onRemoveSection={onCollapseAttachments}
-              allowedTypes={["pdf", "excel", "image"]}
-              browseLabel={formatMessage({ id: "fileUpload.browse" })}
-              dropLabel={formatMessage({ id: "fileUpload.dropLabel" })}
-            />
-          ) : null}
-          {showImagesBlock ? (
-            <SectionUploadBlock
-              title={formatMessage({ id: "quotes.form.imagesList" })}
-              files={imageFiles}
-              onChange={onImageFilesChange}
-              onRemoveSection={onCollapseImages}
-              allowedTypes={["image"]}
-              browseLabel={formatMessage({ id: "fileUpload.browse" })}
-              dropLabel={formatMessage({ id: "fileUpload.dropLabel" })}
-            />
-          ) : null}
-        </div>
+      {showAttachmentsBlock ? (
+        <RemovableUploadCard
+          title={formatMessage({ id: "quotes.form.attachmentsList" })}
+          files={attachmentFiles}
+          onChange={onAttachmentFilesChange}
+          onRemove={onCollapseAttachments}
+          allowedTypes={["pdf", "excel", "image"]}
+          browseLabel={formatMessage({ id: "fileUpload.browse" })}
+          dropLabel={formatMessage({ id: "fileUpload.dropLabel" })}
+        />
+      ) : null}
+
+      {showImagesBlock ? (
+        <RemovableUploadCard
+          title={formatMessage({ id: "quotes.form.imagesList" })}
+          files={imageFiles}
+          onChange={onImageFilesChange}
+          onRemove={onCollapseImages}
+          allowedTypes={["image"]}
+          browseLabel={formatMessage({ id: "fileUpload.browse" })}
+          dropLabel={formatMessage({ id: "fileUpload.dropLabel" })}
+        />
       ) : null}
     </div>
   );

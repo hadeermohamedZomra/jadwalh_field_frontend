@@ -80,12 +80,14 @@ export function CalendarFilterPopover({
     cloneFilters(appliedFilters),
   );
   const [position, setPosition] = useState({ top: 0, left: 0 });
+  const [userSearch, setUserSearch] = useState("");
 
   const { data: teamMembers = [] } = useGetAllTeamMembers();
 
   useEffect(() => {
     if (!isOpen) return;
     setDraft(cloneFilters(appliedFilters));
+    setUserSearch("");
   }, [appliedFilters, isOpen]);
 
   useEffect(() => {
@@ -147,6 +149,22 @@ export function CalendarFilterPopover({
       ),
     [teamMembers],
   );
+
+  const filteredMembers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    if (!query) return sortedMembers;
+
+    return sortedMembers.filter((member) => {
+      const haystack = [
+        getUserDisplayName(member),
+        member.email ?? "",
+        member.name ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [sortedMembers, userSearch]);
 
   const toggleUser = (userId: number) => {
     setDraft((prev) => ({
@@ -217,26 +235,42 @@ export function CalendarFilterPopover({
             {formatMessage({ id: "calendar.filter.assignedTo" })}
           </h3>
           {sortedMembers.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {sortedMembers.map((member) => {
-                const selected = draft.userIds.includes(member.id);
-                return (
-                  <button
-                    key={member.id}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => toggleUser(member.id)}
-                    className={`rounded px-3 py-1.5 text-xs font-medium transition ${
-                      selected
-                        ? "bg-[#E0E7FF] text-[#4F46E5]"
-                        : "bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]"
-                    }`}
-                  >
-                    {getUserDisplayName(member)}
-                  </button>
-                );
-              })}
-            </div>
+            <>
+              <input
+                type="search"
+                value={userSearch}
+                onChange={(event) => setUserSearch(event.target.value)}
+                placeholder={formatMessage({ id: "calendar.filter.searchUsers" })}
+                aria-label={formatMessage({ id: "calendar.filter.searchUsers" })}
+                className="mt-3 w-full rounded border border-[#D1D5DB] bg-white px-3 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
+              />
+              {filteredMembers.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {filteredMembers.map((member) => {
+                    const selected = draft.userIds.includes(member.id);
+                    return (
+                      <button
+                        key={member.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => toggleUser(member.id)}
+                        className={`rounded px-3 py-1.5 text-xs font-medium transition ${
+                          selected
+                            ? "bg-[#E0E7FF] text-[#4F46E5]"
+                            : "bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]"
+                        }`}
+                      >
+                        {getUserDisplayName(member)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-[#6B7280]">
+                  {formatMessage({ id: "calendar.filter.noMatchingUsers" })}
+                </p>
+              )}
+            </>
           ) : (
             <p className="mt-2 text-sm text-[#6B7280]">
               {formatMessage({ id: "calendar.filter.noAssignees" })}

@@ -13,6 +13,12 @@ export { SearchableSelect } from './SearchableSelect'
 export { Modal } from './Modal'
 export type { ModalProps } from './Modal'
 export { useModalKeyboardScroll } from './useModalKeyboardScroll'
+export { useVisualViewportKeyboardInset } from './useVisualViewportKeyboardInset'
+export { useAnchoredDropdownPosition } from './useAnchoredDropdownPosition'
+export type {
+  AnchoredDropdownRect,
+  DropdownPlacement,
+} from './useAnchoredDropdownPosition'
 export { DeleteConfirmationModal } from './DeleteConfirmationModal'
 export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
 export { SyncfusionButton } from './SyncfusionButton'

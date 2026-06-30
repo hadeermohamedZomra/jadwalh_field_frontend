@@ -2,6 +2,7 @@ import { useIntl } from "react-intl";
 import { useState } from "react";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
+import type { EmailTemplateType } from "@/services/email-templates-service";
 import { EditEmailTemplateModal } from "./EditEmailTemplateModal";
 
 function EmailsTextMessagesCard({ children }: { children: React.ReactNode }) {
@@ -58,8 +59,8 @@ function EmailTemplateRow({
 
 export default function EmailsTextMessagesTab() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const [isInvoiceTemplateModalOpen, setIsInvoiceTemplateModalOpen] =
-    useState(false);
+  const [openTemplateType, setOpenTemplateType] =
+    useState<EmailTemplateType | null>(null);
 
   return (
     <>
@@ -71,11 +72,13 @@ export default function EmailsTextMessagesTab() {
           <EmailTemplateRow
             titleId="settings.emailsTextMessages.newQuote"
             descriptionId="settings.emailsTextMessages.newQuoteDescription"
+            onEdit={() => setOpenTemplateType("new-quote")}
           />
           <EmailTemplateRow
             titleId="settings.emailsTextMessages.quoteApproval"
             descriptionId="settings.emailsTextMessages.quoteApprovalDescription"
             isLast
+            onEdit={() => setOpenTemplateType("quote-approval")}
           />
         </EmailsTextMessagesCard>
 
@@ -85,15 +88,15 @@ export default function EmailsTextMessagesTab() {
             titleId="settings.emailsTextMessages.newInvoice"
             descriptionId="settings.emailsTextMessages.newInvoiceDescription"
             isLast
-            onEdit={() => setIsInvoiceTemplateModalOpen(true)}
+            onEdit={() => setOpenTemplateType("new-invoice")}
           />
         </EmailsTextMessagesCard>
       </div>
 
       <EditEmailTemplateModal
-        isOpen={isInvoiceTemplateModalOpen}
-        onClose={() => setIsInvoiceTemplateModalOpen(false)}
-        type="new-invoice"
+        isOpen={openTemplateType != null}
+        onClose={() => setOpenTemplateType(null)}
+        type={openTemplateType ?? "new-invoice"}
       />
     </>
   );

@@ -1,0 +1,142 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type RefObject,
+} from "react";
+
+export type DropdownPlacement = "below" | "above";
+
+export interface AnchoredDropdownRect {
+  left: number;
+  top: number;
+  width: number;
+  maxHeight: number;
+  placement: DropdownPlacement;
+}
+
+interface UseAnchoredDropdownPositionOptions {
+  /** Whether the dropdown is currently open. When false the rect is cleared. */
+  enabled: boolean;
+  /** The element the dropdown is anchored to (usually the input wrapper). */
+  anchorRef: RefObject<HTMLElement | null>;
+  /** Gap between the anchor and the dropdown. */
+  gap?: number;
+  /** Margin kept between the dropdown and the viewport edge / keyboard. */
+  viewportMargin?: number;
+  /** Preferred maximum height before clamping to available space. */
+  preferredMaxHeight?: number;
+  /** Smallest usable height; below this we flip to the other side. */
+  minHeight?: number;
+  /**
+   * Recompute the position whenever any of these values change (e.g. result
+   * count or search text), so the dropdown stays anchored as its size changes.
+   */
+  deps?: ReadonlyArray<unknown>;
+}
+
+/**
+ * Computes a `position: fixed` rect for a portaled dropdown that stays inside
+ * the **visual viewport** — the area not covered by the iOS/Android virtual
+ * keyboard.
+ *
+ * Key behaviours:
+ *  - Measures available space against `window.visualViewport` (falls back to
+ *    `window.innerHeight`), so the dropdown never hides behind the keyboard.
+ *  - Auto-flips above the anchor when there isn't enough room below (typical
+ *    when the keyboard is open and the field sits low in a bottom sheet).
+ *  - Clamps `maxHeight` to the available space so the list scrolls internally
+ *    and every option stays reachable.
+ *  - Repositions live on viewport resize/scroll.
+ *
+ * Returns `null` while closed or before the anchor has been measured.
+ */
+export function useAnchoredDropdownPosition({
+  enabled,
+  anchorRef,
+  gap = 4,
+  viewportMargin = 8,
+  preferredMaxHeight = 280,
+  minHeight = 140,
+  deps = [],
+}: UseAnchoredDropdownPositionOptions): AnchoredDropdownRect | null {
+  const [rect, setRect] = useState<AnchoredDropdownRect | null>(null);
+
+  const updatePosition = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (!enabled || !anchor) {
+      setRect(null);
+      return;
+    }
+
+    const anchorRect = anchor.getBoundingClientRect();
+
+    const vv = window.visualViewport;
+    const visibleTop = vv ? vv.offsetTop : 0;
+    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+
+    const spaceBelow = visibleBottom - anchorRect.bottom - gap - viewportMargin;
+    const spaceAbove = anchorRect.top - visibleTop - gap - viewportMargin;
+
+    // Prefer opening downward unless it's too cramped and there's more room up.
+    const openBelow = spaceBelow >= minHeight || spaceBelow >= spaceAbove;
+
+    const available = Math.max(0, openBelow ? spaceBelow : spaceAbove);
+    const maxHeight = Math.min(preferredMaxHeight, available);
+
+    const next: AnchoredDropdownRect = openBelow
+      ? {
+          left: anchorRect.left,
+          top: anchorRect.bottom + gap,
+          width: anchorRect.width,
+          maxHeight,
+          placement: "below",
+        }
+      : {
+          left: anchorRect.left,
+          top: anchorRect.top - gap - maxHeight,
+          width: anchorRect.width,
+          maxHeight,
+          placement: "above",
+        };
+
+    setRect((prev) =>
+      prev &&
+      prev.left === next.left &&
+      prev.top === next.top &&
+      prev.width === next.width &&
+      prev.maxHeight === next.maxHeight &&
+      prev.placement === next.placement
+        ? prev
+        : next,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, anchorRef, gap, viewportMargin, preferredMaxHeight, minHeight]);
+
+  useLayoutEffect(() => {
+    updatePosition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updatePosition, ...deps]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const onReposition = () => updatePosition();
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
+    window.visualViewport?.addEventListener("resize", onReposition);
+    window.visualViewport?.addEventListener("scroll", onReposition);
+    window.addEventListener("orientationchange", onReposition);
+
+    return () => {
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
+      window.visualViewport?.removeEventListener("resize", onReposition);
+      window.visualViewport?.removeEventListener("scroll", onReposition);
+      window.removeEventListener("orientationchange", onReposition);
+    };
+  }, [enabled, updatePosition]);
+
+  return rect;
+}

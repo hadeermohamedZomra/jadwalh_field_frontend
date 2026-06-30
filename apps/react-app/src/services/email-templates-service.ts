@@ -5,7 +5,7 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 
-export type EmailTemplateType = "new-invoice";
+export type EmailTemplateType = "new-invoice" | "new-quote" | "quote-approval";
 
 export interface EmailTemplatePayload {
   subject_en: string;

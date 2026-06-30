@@ -360,9 +360,10 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         slot: { date, startTime, endTime, calendarView },
         anchorLeft: left,
         anchorTop: top,
+        prefillAssignedUserIds: appliedFilters.userIds.map(String),
       });
     },
-    [openQuickCreate],
+    [appliedFilters.userIds, openQuickCreate],
   );
 
   const navigateToDayView = useCallback(
@@ -398,9 +399,10 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         initialMode: mode,
         anchorLeft,
         anchorTop,
+        prefillAssignedUserIds: appliedFilters.userIds.map(String),
       });
     },
-    [openQuickCreate],
+    [appliedFilters.userIds, openQuickCreate],
   );
 
   const handleInvoiceReminderClick = useCallback(
@@ -413,6 +415,17 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         anchorLeft,
         anchorTop,
       });
+    },
+    [closeQuickCreate],
+  );
+
+  const handleInvoiceReminderEditClick = useCallback(
+    (reminder: CalendarReminder) => {
+      closeQuickCreate();
+      setActiveReminder(reminder);
+      setInvoiceReminderPopover(CLOSED_INVOICE_REMINDER_POPOVER);
+      setDetailsModalOpen(false);
+      setEditModalOpen(true);
     },
     [closeQuickCreate],
   );
@@ -490,6 +503,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setContextMenu,
     onCellClickQuickCreate: handleCellClickQuickCreate,
     onInvoiceReminderClick: handleInvoiceReminderClick,
+    onInvoiceReminderEditClick: handleInvoiceReminderEditClick,
     onEventDetailsClick: handleEventDetailsClick,
     onNavigateToDayView: navigateToDayView,
     unscheduledVisits,
@@ -626,7 +640,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
       />
 
       <div className="min-h-0 flex-1 rounded-2xl bg-[#EEEEEE]">
-        <div className="flex h-full min-h-[760px] gap-3">
+        <div className="calendar-main-layout flex h-full min-h-[760px] gap-3">
           <CalendarScheduleSurface
             scheduleRef={scheduleRef}
             scheduleCssClass={scheduleCssClass}

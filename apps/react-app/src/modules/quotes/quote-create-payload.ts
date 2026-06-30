@@ -1,6 +1,14 @@
 import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
-import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
+import type {
+  InvoiceTaxDetails,
+  InvoiceTaxJson,
+} from "@/modules/invoices/invoice-create-payload";
+import {
+  buildInvoiceTaxJson,
+  type InvoiceTaxCatalog,
+} from "@/modules/invoices/invoice-tax-details";
+import { computeInvoiceFinancialSummary } from "@/modules/invoices/invoice-financial-summary";
 import {
   productLineTotal,
   roundMoney2,
@@ -26,7 +34,7 @@ export interface CreateQuotePayload {
   name?: string;
   quote_number?: string;
   client_id: number;
-  address_ids: number[];
+  address_id: number;
   user_id?: number;
   opportunity_rating?: number;
   introduction?: {
@@ -44,6 +52,19 @@ export interface CreateQuotePayload {
   total_tax?: number;
   tax_details?: InvoiceTaxDetails | null;
   products: CreateQuoteItemPayload[];
+}
+
+function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | null {
+  if (tax == null) return null;
+  const isGroup = tax.is_group === 1;
+  return {
+    is_group: isGroup,
+    id: tax.id,
+    name: tax.name,
+    rate: tax.rate,
+    value: tax.value,
+    items: isGroup ? (tax.items ?? []) : [],
+  };
 }
 
 function parsePositiveInt(raw: string | undefined): number | null {
@@ -112,16 +133,28 @@ export function computeQuoteProductsSubtotal(
 ): number {
   return roundMoney2(
     products.reduce((sum, item) => {
-      if (item.is_text_only) return sum;
+      if (!quoteLineCountsTowardSubtotal(item)) return sum;
       return sum + productLineTotal(item.qty, item.unitPrice);
     }, 0),
   );
+}
+
+export function quoteLineCountsTowardSubtotal(
+  item: QuoteProductServiceItem,
+): boolean {
+  if (item.is_text_only) return false;
+  if (item.is_optional && item.is_selected !== true) return false;
+  return true;
 }
 
 export interface BuildCreateQuoteInput {
   form: AddQuoteFormData;
   products: QuoteProductServiceItem[];
   showIntroduction: boolean;
+  taxRatePercent?: number;
+  taxRateName?: string;
+  savedTaxJson?: InvoiceTaxJson | null;
+  taxCatalog?: InvoiceTaxCatalog;
   forUpdate?: boolean;
 }
 
@@ -153,20 +186,42 @@ export function buildCreateQuotePayload(
     throw new Error("property_id is required");
   }
 
-  const subtotal = computeQuoteProductsSubtotal(input.products);
+  const financials = computeQuoteFinancials(input);
 
   const payload: CreateQuotePayload = {
     client_id: clientId,
-    address_ids: [propertyId],
+    address_id: propertyId,
     products: input.products.map((item, index) =>
       mapQuoteServiceItemToPayload(item, index, {
         forUpdate: input.forUpdate,
       }),
     ),
-    sub_total: subtotal,
-    total: subtotal,
-    balance: subtotal,
+    sub_total: financials.subtotal,
+    total: financials.totalAmount,
+    balance: financials.balance,
   };
+
+  if (financials.totalDiscount > 0) {
+    payload.total_discount = financials.totalDiscount;
+  }
+
+  if (
+    input.form.show_discount &&
+    input.form.discount_amount > 0 &&
+    (input.form.discount_type === "1" || input.form.discount_type === "2")
+  ) {
+    payload.discount_type = Number.parseInt(input.form.discount_type, 10);
+    payload.discount_value = input.form.discount_amount;
+  }
+
+  if (
+    input.form.show_tax &&
+    Math.trunc(input.form.tax_amount) > 0 &&
+    financials.taxDetails != null
+  ) {
+    payload.tax_details = financials.taxDetails;
+    payload.total_tax = financials.taxAmount;
+  }
 
   const name = (input.form.name ?? "").trim();
   if (name) payload.name = name;
@@ -198,4 +253,49 @@ export function buildCreateQuotePayload(
   if (contractDisclaimer) payload.contract_disclaimer = contractDisclaimer;
 
   return payload;
+}
+
+function computeQuoteFinancials(input: BuildCreateQuoteInput): {
+  subtotal: number;
+  totalDiscount: number;
+  taxAmount: number;
+  totalAmount: number;
+  balance: number;
+  taxDetails: InvoiceTaxDetails | null;
+} {
+  const summary = computeInvoiceFinancialSummary({
+    subtotal: computeQuoteProductsSubtotal(input.products),
+    showDiscount: input.form.show_discount,
+    discountType: input.form.discount_type,
+    discountAmount: input.form.discount_amount,
+    showTax: input.form.show_tax && input.form.tax_amount > 0,
+    taxRatePercent: input.taxRatePercent ?? 0,
+  });
+
+  const taxId = Math.trunc(input.form.tax_amount);
+  const taxJson =
+    input.form.show_tax && taxId > 0 && input.taxCatalog
+      ? buildInvoiceTaxJson({
+          selectedTaxId: taxId,
+          catalog: input.taxCatalog,
+          savedTaxJson: input.savedTaxJson ?? null,
+          taxRatePercent: input.taxRatePercent ?? 0,
+          taxRateName: input.taxRateName,
+          totalTaxAmount: summary.taxAmount,
+        })
+      : null;
+  const taxDetails = taxJsonToApiDetails(taxJson);
+
+  if (input.form.show_tax && taxId > 0 && taxDetails == null) {
+    throw new Error("tax_details is required when tax is enabled");
+  }
+
+  return {
+    subtotal: summary.subtotal,
+    totalDiscount: summary.discountValue,
+    taxAmount: summary.taxAmount,
+    totalAmount: summary.total,
+    balance: summary.total,
+    taxDetails,
+  };
 }
