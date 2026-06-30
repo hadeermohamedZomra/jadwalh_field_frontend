@@ -105,10 +105,6 @@ export function QuoteProductServiceDisplayCard({
       ? totalAmount
       : subtotal;
 
-  const invoiceBalance =
-    balanceAmount != null && Number.isFinite(balanceAmount)
-      ? balanceAmount
-      : total;
 
   const moneyCell = (n: number | null | undefined) => {
     if (n == null || !Number.isFinite(n)) return EM_DASH;
@@ -129,9 +125,8 @@ export function QuoteProductServiceDisplayCard({
         ? moneyCell(0)
         : EM_DASH;
 
-  const hasPaymentInfo =
-    (deposit != null && deposit > 0) ||
-    (invoiceBalance != null && invoiceBalance > 0);
+  const hasPaymentInfo = false;
+
 
   const hasItems = serviceItems.length > 0;
 
@@ -310,7 +305,8 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
-              <SummaryRow
+              
+              {/* <SummaryRow
                 label={intl.formatMessage({
                   id: "invoices.detail.invoiceBalance",
                 })}
@@ -319,7 +315,7 @@ export function QuoteProductServiceDisplayCard({
                 }
                 labelClassName="text-[14px] font-medium text-[#374151]"
                 valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
-              />
+              /> */}
             </div>
           </div>
         )}
@@ -332,26 +328,6 @@ export function QuoteProductServiceDisplayCard({
                 <p className="text-sm font-medium text-[#111827]">
                   {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
                 </p>
-                {deposit != null && deposit > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#6B7280]">
-                      {intl.formatMessage({ id: "quotes.detail.deposit" })}
-                    </span>
-                    <span className="text-xs font-semibold tabular-nums text-[#111827]">
-                      {moneyCell(deposit)}
-                    </span>
-                  </div>
-                )}
-                {invoiceBalance != null && invoiceBalance > 0 && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#6B7280]">
-                      {intl.formatMessage({ id: "invoices.detail.invoiceBalance" })}
-                    </span>
-                    <span className="text-xs font-semibold tabular-nums text-[#111827]">
-                      {moneyCell(invoiceBalance)}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
           </div>

@@ -451,11 +451,11 @@ export function QuoteDetailsPage() {
           }}
           onSubmit={handleSendEmailConfirm}
           isSubmitting={sendEmailMutation.isPending}
-          quoteNumber={quote.quoteTitle ?? String(numericId)}
+          quoteNumber={`${quote.quoteNumber}`}
           modalTitle={intl.formatMessage(
             { id: "quotes.sendEmail.modalTitle" },
             {
-              quoteNumber: quote.quoteTitle?.replace(/^#+\s*/, "") || String(numericId),
+              quoteNumber: quote.quoteNumber,
               clientName: quote.clientName?.trim() || "—",
             },
           )}

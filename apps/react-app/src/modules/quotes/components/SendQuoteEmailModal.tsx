@@ -18,6 +18,7 @@ import {
   SEND_QUOTE_EMAIL_SETTINGS_PATH,
   buildSendQuoteEmailTemplateVariables,
   buildSendQuoteEmailTemplateContextFromProfile,
+  buildSendQuoteEmailContentByLanguage,
   extractFilesFromUploadedFiles,
   filesToUploadedFiles,
   isValidEmailAddress,
@@ -32,6 +33,7 @@ import {
   buildSendQuoteEmailContactOptions,
   mapSendQuoteContactOptionsFromList,
   serializeSendQuoteEmailLanguage,
+  resolveSendQuoteEmailDefaultLanguage,
   type SendQuoteEmailTemplateVariables,
   type SendQuoteEmailContactOption,
   type SendQuoteEmailLanguage,
@@ -87,6 +89,13 @@ function buildInitialContentByLanguage(
   templateVariables: SendQuoteEmailTemplateVariables | undefined,
   intl: IntlShape,
 ): QuoteEmailTemplatesByLanguage {
+  if (quote) {
+    return buildSendQuoteEmailContentByLanguage(
+      { defaultValues, templatesByLanguage, quote, templateContext },
+      intl,
+    );
+  }
+
   const resolvedTemplates = templateVariables
     ? resolveSendQuoteEmailTemplates(templatesByLanguage, templateVariables)
     : templatesByLanguage;
@@ -1001,6 +1010,71 @@ export function SendQuoteEmailModal({
       });
     };
   }, []);
+
+  const mainClientLanguageKey = useMemo(() => {
+    const primaryContact = contactOptions.find((contact) => contact.isPrimary);
+    return clientLanguageKey ?? primaryContact?.languageKey;
+  }, [clientLanguageKey, contactOptions]);
+
+  const applyLanguageFromToRecipients = useCallback(
+    (toEmails: string[]) => {
+      const language = resolveSendQuoteEmailDefaultLanguage(intl.locale);
+      if (language) {
+        setActiveLanguage(language);
+      }
+    },
+    [intl.locale],
+  );
+
+  useEffect(() => {
+    if (!isOpen || isContactsLoading) return;
+    applyLanguageFromToRecipients(to);
+  }, [applyLanguageFromToRecipients, isContactsLoading, isOpen, to]);
+
+  useEffect(() => {
+    if (!isOpen || isContactsLoading) return;
+    if (primaryToAppliedRef.current) return;
+
+    const primaryContact = contactOptions.find((contact) => contact.isPrimary);
+    const primaryEmail = primaryContact?.email;
+    if (!primaryEmail || !isValidEmailAddress(primaryEmail)) return;
+
+    primaryToAppliedRef.current = true;
+    const trimmedClientEmail = clientEmail?.trim() ?? "";
+    const primaryEmailLower = primaryEmail.toLowerCase();
+
+    setTo((current) => {
+      if (current.length === 0) return [primaryEmail];
+      if (current.some((email) => email.toLowerCase() === primaryEmailLower)) {
+        return current;
+      }
+      if (
+        current.length === 1 &&
+        trimmedClientEmail &&
+        current[0].toLowerCase() === trimmedClientEmail.toLowerCase()
+      ) {
+        return [primaryEmail];
+      }
+      return current;
+    });
+  }, [clientEmail, contactOptions, isContactsLoading, isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || isUsersLoading || replyToOptions.length === 0) return;
+    if (!showReplyToField) return;
+    setReplyTo((current) => {
+      const trimmed = current.trim();
+      if (
+        trimmed &&
+        replyToOptions.some(
+          (option) => option.email.toLowerCase() === trimmed.toLowerCase(),
+        )
+      ) {
+        return trimmed;
+      }
+      return resolvedDefaultReplyTo;
+    });
+  }, [isOpen, isUsersLoading, replyToOptions, resolvedDefaultReplyTo, showReplyToField]);
 
   useEffect(() => {
     if (!isOpen) {

@@ -9,6 +9,7 @@ export interface QuoteListItem {
   statusKey: number;
   statusLabel: string;
   quoteTitle?: string;
+  quoteNumber?: string;
   clientName: string;
   clientTitle?: string;
   clientTitleKey?: number;

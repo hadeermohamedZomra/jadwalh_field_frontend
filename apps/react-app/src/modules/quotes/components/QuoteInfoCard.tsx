@@ -43,9 +43,26 @@ export function QuoteInfoCard({
   const intl = useIntl();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const allImages = useMemo(
-    () => imageFiles.map((f) => ({ url: f.url, id: f.id, name: f.name })),
-    [imageFiles],
+  const allImages = useMemo(() => {
+    const fromImageFiles = imageFiles.map((f) => ({
+      url: f.url,
+      id: f.id,
+      name: f.name,
+    }));
+    const fromAttachments = attachmentFiles
+      .filter((f) => isAttachmentImage(f.name, f.url))
+      .map((f) => ({ url: f.url, id: f.id, name: f.name }));
+    return [...fromImageFiles, ...fromAttachments];
+  }, [imageFiles, attachmentFiles]);
+
+  const imageAttachmentIds = useMemo(
+    () =>
+      new Set(
+        attachmentFiles
+          .filter((f) => isAttachmentImage(f.name, f.url))
+          .map((f) => f.id),
+      ),
+    [attachmentFiles],
   );
 
   const hasIntroduction = Boolean(introductionTitle || introductionDescription);
@@ -93,6 +110,24 @@ export function QuoteInfoCard({
             <div className="flex flex-wrap gap-2 mt-1">
               {attachmentFiles.map((file) => {
                 const title = file.name?.trim() || undefined;
+                if (imageAttachmentIds.has(file.id)) {
+                  const idx = allImages.findIndex((img) => img.id === file.id);
+                  return (
+                    <button
+                      key={file.id}
+                      type="button"
+                      title={title}
+                      onClick={() => setLightboxIndex(idx)}
+                      className="p-0 border-none bg-transparent cursor-zoom-in rounded-lg overflow-hidden shrink-0"
+                    >
+                      <img
+                        src={file.url}
+                        alt={file.name || ""}
+                        className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
+                      />
+                    </button>
+                  );
+                }
                 return (
                   <a
                     key={file.id}

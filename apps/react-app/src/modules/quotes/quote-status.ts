@@ -3,29 +3,35 @@ import type { IntlShape } from "react-intl";
 
 /**
  * Quote `status_key` enum from the API:
- * 1 مسودة · 2 بانتظار الرد · 3 التغييرات المطلوبة · 4 Approved · 5 تم التحويل · 6 مؤرشف
+ * 1 Draft · 2 Awaiting Response · 3 Changes Requested · 4 Approved · 5 Converted · 6 Archived
  */
 export const QUOTE_STATUS_ENUM = {
+  Draft: "مسودة",
+  "Awaiting Response": "بانتظار الرد",
+  "Changes Requested": "التغييرات المطلوبة",
+  Approved: "موافقة",
+  Converted: "تم التحويل",
+  Archived: "مؤرشف",
+} as const;
+
+export const QUOTE_RECORD_STATUS_KEY = {
+  Draft: QUOTE_STATUS_ENUM.Draft,
+  AwaitingResponse: QUOTE_STATUS_ENUM["Awaiting Response"],
+  ChangesRequested: QUOTE_STATUS_ENUM["Changes Requested"],
+  Approved: QUOTE_STATUS_ENUM.Approved,
+  Converted: QUOTE_STATUS_ENUM.Converted,
+  Archived: QUOTE_STATUS_ENUM.Archived,
+} as const;
+
+/** Backend enum labels (Arabic / English) → `status_key`. */
+export const QUOTE_STATUS_ARABIC_LABEL_TO_KEY: Record<string, number> = {
   مسودة: 1,
   "بانتظار الرد": 2,
   "التغييرات المطلوبة": 3,
   Approved: 4,
   "تم التحويل": 5,
-  مؤرشف: 6,
-} as const;
-
-export const QUOTE_RECORD_STATUS_KEY = {
-  Draft: QUOTE_STATUS_ENUM["مسودة"],
-  AwaitingResponse: QUOTE_STATUS_ENUM["بانتظار الرد"],
-  ChangesRequested: QUOTE_STATUS_ENUM["التغييرات المطلوبة"],
-  Approved: QUOTE_STATUS_ENUM.Approved,
-  Converted: QUOTE_STATUS_ENUM["تم التحويل"],
-  Archived: QUOTE_STATUS_ENUM["مؤرشف"],
-} as const;
-
-/** Backend enum labels (Arabic / English) → `status_key`. */
-export const QUOTE_STATUS_ARABIC_LABEL_TO_KEY: Record<string, number> =
-  QUOTE_STATUS_ENUM;
+  Archived: 6,
+};
 
 export const QUOTE_STATUS_MESSAGE_ID_BY_KEY: Record<number, string> = {
   [QUOTE_RECORD_STATUS_KEY.Draft]: "quotes.filter.status.draft",
@@ -41,7 +47,7 @@ export const QUOTE_STATUS_MESSAGE_ID_BY_KEY: Record<number, string> = {
 export function getQuoteStatusMessageId(statusKey: number): string {
   return (
     QUOTE_STATUS_MESSAGE_ID_BY_KEY[statusKey] ??
-    QUOTE_STATUS_MESSAGE_ID_BY_KEY[QUOTE_RECORD_STATUS_KEY.Draft]!
+    QUOTE_STATUS_MESSAGE_ID_BY_KEY[QUOTE_RECORD_STATUS_KEY.Draft]! as string
   );
 }
 
@@ -134,9 +140,14 @@ export function resolveQuoteStatus(input: {
 }): { status: StatusBadgeStatus; statusKey: number; statusLabel: string } {
   const statusKey = resolveStatusKeyFromApi(input);
 
+  const rawLabel =
+    typeof input.status_value === "string" && input.status_value.trim() !== ""
+      ? input.status_value.trim()
+      : "";
+
   return {
     status: BADGE_BY_RECORD_KEY[statusKey] ?? "pending",
     statusKey,
-    statusLabel: "",
+    statusLabel: rawLabel,
   };
 }

@@ -260,6 +260,8 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   const quoteTitle =
     quoteTitleRaw ??
     (quoteNumberRaw ? `#${quoteNumberRaw.replace(/^#+\s*/, "")}` : undefined);
+  const quoteNumber =
+    quoteNumberRaw ? `#${quoteNumberRaw}` : undefined;
 
   const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
   const clientIdNum = Number(clientIdRaw);
@@ -345,6 +347,7 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     statusKey: quoteStatus.statusKey,
     statusLabel: quoteStatus.statusLabel,
     ...(quoteTitle ? { quoteTitle } : {}),
+    ...(quoteNumber ? { quoteNumber } : {}),
     clientName,
     clientTitle,
     clientTitleKey: title_key,

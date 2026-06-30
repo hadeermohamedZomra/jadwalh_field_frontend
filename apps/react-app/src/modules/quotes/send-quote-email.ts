@@ -15,7 +15,7 @@ export const SEND_QUOTE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
 
 export const SEND_QUOTE_EMAIL_SETTINGS_PATH = "/settings/emails-text-messages";
 
-export const SEND_QUOTE_EMAIL_TEMPLATE_TYPE = "quote";
+export const SEND_QUOTE_EMAIL_TEMPLATE_TYPE = "new-quote";
 
 export const SEND_QUOTE_BLOCKED_ATTACHMENT_EXTENSIONS = [".exe", ".app"];
 
@@ -68,17 +68,31 @@ export interface SendQuoteEmailTemplateContext {
 export type SendQuoteEmailTemplateVariableKey =
   | "CURRENT_DATE"
   | "CLIENT_ACCOUNT_BALANCE"
+  | "ACCOUNT_BALANCE"
   | "CLIENT_COMPANY_NAME"
   | "CLIENT_NAME"
+  | "NAME"
   | "CLIENT_FIRST_NAME"
+  | "FIRST_NAME"
   | "CLIENT_LAST_NAME"
+  | "LAST_NAME"
   | "CLIENT_TITLE"
+  | "TITLE"
   | "COMPANY_NAME"
   | "DEFAULT_EMAIL"
   | "COMPANY_PHONE"
-  | "QUOTE_NUMBER"
+  | "PHONE_NUMBER"
+  | "NUMBER"
   | "QUOTE_TOTAL"
-  | "JOB_NUMBER";
+  | "QUOTE_SENT_DATE"
+  | "DAYS_AGO_QUOTE_SENT"
+  | "QUOTE_LABEL"
+  | "DEPOSIT_AMOUNT"
+  | "DISCOUNT_AMOUNT"
+  | "ADDRESS"
+  | "JOB_TITLE"
+  | "JOB_NUMBER"
+  | "QUOTE_CONSUMER_FINANCING";
 
 export type SendQuoteEmailTemplateVariableGroupKey =
   | "general"
@@ -108,17 +122,32 @@ export const SEND_QUOTE_EMAIL_TEMPLATE_VARIABLES: readonly SendQuoteEmailTemplat
   [
     { key: "CURRENT_DATE", labelKey: "invoices.sendEmail.variables.currentDate", groupKey: "general" },
     { key: "CLIENT_ACCOUNT_BALANCE", labelKey: "invoices.sendEmail.variables.clientAccountBalance", groupKey: "client" },
+    { key: "ACCOUNT_BALANCE", labelKey: "invoices.sendEmail.variables.clientAccountBalance", groupKey: "client" },
     { key: "CLIENT_COMPANY_NAME", labelKey: "invoices.sendEmail.variables.clientCompanyName", groupKey: "client" },
     { key: "CLIENT_NAME", labelKey: "invoices.sendEmail.variables.clientName", groupKey: "client" },
+    { key: "NAME", labelKey: "invoices.sendEmail.variables.clientName", groupKey: "client" },
     { key: "CLIENT_FIRST_NAME", labelKey: "invoices.sendEmail.variables.clientFirstName", groupKey: "client" },
+    { key: "FIRST_NAME", labelKey: "invoices.sendEmail.variables.clientFirstName", groupKey: "client" },
     { key: "CLIENT_LAST_NAME", labelKey: "invoices.sendEmail.variables.clientLastName", groupKey: "client" },
+    { key: "LAST_NAME", labelKey: "invoices.sendEmail.variables.clientLastName", groupKey: "client" },
     { key: "CLIENT_TITLE", labelKey: "invoices.sendEmail.variables.clientTitle", groupKey: "client" },
+    { key: "TITLE", labelKey: "invoices.sendEmail.variables.clientTitle", groupKey: "client" },
     { key: "COMPANY_NAME", labelKey: "invoices.sendEmail.variables.companyName", groupKey: "branding" },
     { key: "DEFAULT_EMAIL", labelKey: "invoices.sendEmail.variables.defaultEmail", groupKey: "branding" },
     { key: "COMPANY_PHONE", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
+    { key: "PHONE_NUMBER", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
     { key: "QUOTE_NUMBER", labelKey: "quotes.sendEmail.variables.quoteNumber", groupKey: "quote" },
+    { key: "NUMBER", labelKey: "quotes.sendEmail.variables.quoteNumber", groupKey: "quote" },
     { key: "QUOTE_TOTAL", labelKey: "quotes.sendEmail.variables.quoteTotal", groupKey: "quote" },
+    { key: "QUOTE_SENT_DATE", labelKey: "quotes.sendEmail.variables.quoteSentDate", groupKey: "quote" },
+    { key: "DAYS_AGO_QUOTE_SENT", labelKey: "quotes.sendEmail.variables.daysAgoQuoteSent", groupKey: "quote" },
+    { key: "QUOTE_LABEL", labelKey: "quotes.sendEmail.variables.quoteLabel", groupKey: "quote" },
+    { key: "DEPOSIT_AMOUNT", labelKey: "quotes.sendEmail.variables.depositAmount", groupKey: "quote" },
+    { key: "DISCOUNT_AMOUNT", labelKey: "quotes.sendEmail.variables.discountAmount", groupKey: "quote" },
+    { key: "ADDRESS", labelKey: "invoices.sendEmail.variables.clientAddress", groupKey: "client" },
+    { key: "JOB_TITLE", labelKey: "invoices.sendEmail.variables.jobTitle", groupKey: "job" },
     { key: "JOB_NUMBER", labelKey: "invoices.sendEmail.variables.jobNumber", groupKey: "job" },
+    { key: "QUOTE_CONSUMER_FINANCING", labelKey: "quotes.sendEmail.variables.quoteConsumerFinancing", groupKey: "quote" },
   ];
 
 export function formatSendQuoteEmailTemplatePlaceholder(
@@ -503,20 +532,55 @@ export function buildSendQuoteEmailTemplateVariables(
   const companyName = options?.companyName?.trim() || "";
   const defaultEmail = options?.companyEmail?.trim() ?? "";
 
+  const quoteNumber = formatSendQuoteTemplateQuoteNumber(quote.quoteNumber);
+  const quoteTotal = formatSendQuoteTemplateMoney(quote.totalAmount, intl, currencyCode);
+  const depositAmount = formatSendQuoteTemplateMoney(quote.depositAmount, intl, currencyCode);
+  const discountAmount = formatSendQuoteTemplateMoney(quote.discountAmount, intl, currencyCode);
+  const accountBalance = formatSendQuoteTemplateMoney(quote.balanceAmount, intl, currencyCode);
+
+  const sentDate = formatSendQuoteTemplateDate(quote.createdDate, dateFormat, language);
+
+  const daysAgo = (() => {
+    if (!quote.createdDate) return "";
+    const iso = apiDateStringToIsoDate(quote.createdDate);
+    if (!iso) return "";
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    if (days < 0) return "";
+    return String(days);
+  })();
+
+  const quoteLabel = quote.quoteTitle?.trim() || "";
+
   return {
     CURRENT_DATE: formatSendQuoteTemplateCurrentDate(dateFormat, language),
-    CLIENT_ACCOUNT_BALANCE: "",
+    CLIENT_ACCOUNT_BALANCE: accountBalance,
+    ACCOUNT_BALANCE: accountBalance,
     CLIENT_COMPANY_NAME: "",
     CLIENT_NAME: quote.clientName,
+    NAME: quote.clientName,
     CLIENT_FIRST_NAME: clientFirstName,
+    FIRST_NAME: clientFirstName,
     CLIENT_LAST_NAME: clientLastName,
+    LAST_NAME: clientLastName,
     CLIENT_TITLE: quote.clientTitle ?? "",
+    TITLE: quote.clientTitle ?? "",
     COMPANY_NAME: companyName,
     DEFAULT_EMAIL: defaultEmail,
     COMPANY_PHONE: businessPhone,
-    QUOTE_NUMBER: formatSendQuoteTemplateQuoteNumber(quote.quoteTitle),
-    QUOTE_TOTAL: formatSendQuoteTemplateMoney(quote.totalAmount, intl, currencyCode),
+    PHONE_NUMBER: businessPhone,
+    QUOTE_NUMBER: quoteNumber,
+    NUMBER: quoteNumber,
+    QUOTE_TOTAL: quoteTotal,
+    QUOTE_SENT_DATE: sentDate,
+    DAYS_AGO_QUOTE_SENT: daysAgo,
+    QUOTE_LABEL: quoteLabel,
+    DEPOSIT_AMOUNT: depositAmount,
+    DISCOUNT_AMOUNT: discountAmount,
+    ADDRESS: "",
+    JOB_TITLE: "",
     JOB_NUMBER: formatSendQuoteTemplateJobNumber(""),
+    QUOTE_CONSUMER_FINANCING: "",
   };
 }
 
@@ -699,4 +763,65 @@ export function mapSendQuoteContactOptionsFromList(
   }
 
   return options;
+}
+
+export function resolveSendQuoteEmailTemplatePair(
+  template: { subject: string; message: string },
+  variables: SendQuoteEmailTemplateVariables,
+): { subject: string; message: string } {
+  return {
+    subject: replaceSendQuoteEmailTemplateVariables(template.subject, variables),
+    message: replaceSendQuoteEmailTemplateVariables(template.message, variables),
+  };
+}
+
+export function buildSendQuoteEmailContentByLanguage(
+  input: {
+    defaultValues: SendQuoteEmailPayload;
+    templatesByLanguage: QuoteEmailTemplatesByLanguage;
+    quote: QuoteListItem;
+    templateContext?: SendQuoteEmailTemplateContext;
+  },
+  intl: IntlShape,
+): QuoteEmailTemplatesByLanguage {
+  const languages: SendQuoteEmailLanguage[] = ["en", "ar"];
+  const content = {} as QuoteEmailTemplatesByLanguage;
+
+  for (const language of languages) {
+    const variables = buildSendQuoteEmailTemplateVariables(input.quote, intl, {
+      language,
+      dateFormat: input.templateContext?.dateFormat,
+      currencyCode: input.templateContext?.currencyCode,
+      companyName: input.templateContext?.companyName,
+      companyEmail: input.templateContext?.companyEmail,
+      companyPhoneCountryCode: input.templateContext?.companyPhoneCountryCode,
+      companyPhoneNationalNumber:
+        input.templateContext?.companyPhoneNationalNumber,
+    });
+    const resolved = resolveSendQuoteEmailTemplatePair(
+      input.templatesByLanguage[language],
+      variables,
+    );
+    const fallbackSubject =
+      serializeSendQuoteEmailLanguage(language) === input.defaultValues.language
+        ? replaceSendQuoteEmailTemplateVariables(
+            input.defaultValues.subject,
+            variables,
+          )
+        : "";
+    const fallbackMessage =
+      serializeSendQuoteEmailLanguage(language) === input.defaultValues.language
+        ? replaceSendQuoteEmailTemplateVariables(
+            input.defaultValues.message,
+            variables,
+          )
+        : "";
+
+    content[language] = {
+      subject: resolved.subject || fallbackSubject,
+      message: resolved.message || fallbackMessage,
+    };
+  }
+
+  return content;
 }

@@ -49,7 +49,7 @@ export function QuoteOverviewCard({
           </BlackTooltip>
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "quotes.detail.quoteNumber" })}>
-          {quote.quoteTitle || EM_DASH}
+          {quote.quoteNumber || EM_DASH}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "requests.details.tab.assessment" })}>
           {EM_DASH}
