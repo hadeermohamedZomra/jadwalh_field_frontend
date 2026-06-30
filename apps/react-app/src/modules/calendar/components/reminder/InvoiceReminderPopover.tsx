@@ -317,6 +317,15 @@ export function InvoiceReminderPopover({
         (jobNavId > 0 ? String(jobNavId) : ""),
     },
   );
+  const reminderTitle =
+    reminder.title?.trim() ||
+    formatMessage(
+      { id: "calendar.reminder.title" },
+      {
+        clientName: reminder.clientName,
+        jobNumber: reminder.moduleTitle || reminder.jobNumber || String(reminder.jobId),
+      },
+    );
 
   const popover = (
     <div
@@ -371,13 +380,7 @@ export function InvoiceReminderPopover({
               id="invoice-reminder-popover-title"
               className="text-base font-semibold leading-snug text-foreground"
             >
-              {formatMessage(
-                { id: "calendar.reminder.title" },
-                {
-                  clientName: reminder.clientName,
-                  jobNumber: reminder.moduleTitle || reminder.jobNumber || String(reminder.jobId),
-                },
-              )}
+              {reminderTitle}
             </h2>
             <p className="mt-0.5 text-sm text-[#6B7280]">
               {formatMessage({ id: "calendar.reminder.subtitle" })}

@@ -64,6 +64,7 @@ export interface CalendarReminder {
   id: number;
   jobId: number;
   jobNumber: string;
+  title?: string | null;
   clientId: number;
   clientName: string;
   description?: string;

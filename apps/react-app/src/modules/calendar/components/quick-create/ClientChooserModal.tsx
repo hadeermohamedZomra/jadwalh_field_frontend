@@ -26,6 +26,7 @@ interface ClientRowProps {
 }
 
 function ClientRow({ client, onSelect }: ClientRowProps) {
+  const { formatMessage } = useIntl();
   const name = getClientDisplayName(client);
   const status = clientBadgeStatus(client.status_key, client.status_value);
   const addressCount = client.number_of_addresses ?? client.addresses?.length ?? 0;
@@ -48,7 +49,7 @@ function ClientRow({ client, onSelect }: ClientRowProps) {
 
   const addressLine =
     addressCount > 1
-      ? `${addressCount} properties`
+      ? formatMessage({ id: "clients.addresses" }, { count: addressCount })
       : addressCount === 1
       ? singleAddressText   // show actual address name; omit row if text unavailable
       : undefined;

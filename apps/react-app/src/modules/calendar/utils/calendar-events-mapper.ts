@@ -209,11 +209,13 @@ export function resolveUnscheduledDropDurationMinutes(
 export function apiReminderToCalendarReminder(api: CalendarReminderApi): CalendarReminder {
   const clientName = buildCalendarClientDisplayName(api.client);
   const { assigneeIds, assigneeNames } = resolveAssignees(api);
+  const reminderTitle = String(api.title ?? "").trim() || null;
 
   return {
     id: api.id ?? api.module_id,
     jobId: api.job_id,
     jobNumber: String(api.job_number ?? "").replace(/^#/, ""),
+    title: reminderTitle,
     clientId: api.client?.id ?? 0,
     clientName,
     description: api.description ?? undefined,
