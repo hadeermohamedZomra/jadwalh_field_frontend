@@ -548,15 +548,38 @@ export interface QuoteEditHydrateState {
   selectedPropertyText: string | null;
 }
 
+function readQuoteAddressRecordFromShowRaw(
+  raw: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const directAddress = asRecord(raw.address);
+  if (directAddress) return directAddress;
+
+  const addresses = Array.isArray(raw.addresses) ? raw.addresses : [];
+  const firstAddress = asRecord(addresses[0]);
+  if (firstAddress) return firstAddress;
+
+  return null;
+}
+
+function readQuoteAddressIdFromShowRaw(
+  raw: Record<string, unknown>,
+  addressRecord: Record<string, unknown> | null,
+): number | null {
+  return (
+    positiveInt(raw.address_id) ??
+    positiveInt(raw.addressId) ??
+    (addressRecord ? positiveInt(addressRecord.id) : null)
+  );
+}
+
 export function buildQuoteEditHydrateState(
   raw: Record<string, unknown>,
 ): QuoteEditHydrateState {
   const client = asRecord(raw.client);
   const clientId =
     positiveInt(raw.client_id) ?? (client ? positiveInt(client.id) : null);
-  const addresses = Array.isArray(raw.addresses) ? raw.addresses : [];
-  const firstAddress = asRecord(addresses[0]);
-  const propertyId = firstAddress ? positiveInt(firstAddress.id) : null;
+  const addressRecord = readQuoteAddressRecordFromShowRaw(raw);
+  const propertyId = readQuoteAddressIdFromShowRaw(raw, addressRecord);
 
   const intro = readIntroductionFromRaw(raw);
   const attachmentFiles = (Array.isArray(raw.attachments) ? raw.attachments : [])
@@ -576,15 +599,15 @@ export function buildQuoteEditHydrateState(
       null
     : null;
 
-  const propertyText = firstAddress
+  const propertyText = addressRecord
     ? formatPropertyAddressCardLine({
-        city: String(firstAddress.city ?? ""),
-        province: String(firstAddress.province ?? ""),
-        street: String(firstAddress.street ?? ""),
-        short_address: String(firstAddress.short_address ?? ""),
-        title: String(firstAddress.title ?? ""),
+        city: String(addressRecord.city ?? ""),
+        province: String(addressRecord.province ?? ""),
+        street: String(addressRecord.street ?? ""),
+        short_address: String(addressRecord.short_address ?? ""),
+        title: String(addressRecord.title ?? ""),
       }) ||
-      String(firstAddress.title ?? firstAddress.short_address ?? "").trim() ||
+      String(addressRecord.title ?? addressRecord.short_address ?? "").trim() ||
       null
     : null;
 
