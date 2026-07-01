@@ -176,33 +176,18 @@ function isJobSourcedInvoiceLine(item: ProductServiceItem): boolean {
 }
 
 /**
- * Invoice products subtotal.
- * - One-off / fixed-price recurring: backend job `total` (not qty × unit price).
- * - Visit-based recurring: sum of selected visit totals from the backend.
- * - Manual lines (no job prefix): qty × unit price.
+ * Invoice products subtotal — computed from the actual product line items shown in the form.
+ * When job-sourced products are removed, the total updates immediately since each product's
+ * qty × unit price is summed regardless of whether it originated from a job or was added manually.
  */
 export function computeInvoiceProductsSubtotal(
   products: ProductServiceItem[],
-  jobSelections: InvoiceClientJobSelection[] = [],
-  jobCatalog: InvoiceClientJob[] = [],
 ): number {
-  const manualTotal = roundMoney2(
-    products
-      .filter((item) => !isJobSourcedInvoiceLine(item))
-      .reduce((sum, item) => sum + productLineTotal(item.qty, item.unitPrice), 0),
-  );
-
-  if (jobSelections.length === 0) {
-    return roundMoney2(
-      products.reduce(
-        (sum, item) => sum + productLineTotal(item.qty, item.unitPrice),
-        0,
-      ),
-    );
-  }
-
   return roundMoney2(
-    manualTotal + sumInvoiceJobSelectionsSubtotal(jobSelections, jobCatalog),
+    products.reduce(
+      (sum, item) => sum + productLineTotal(item.qty, item.unitPrice),
+      0,
+    ),
   );
 }
 

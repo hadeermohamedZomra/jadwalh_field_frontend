@@ -278,11 +278,7 @@ export interface BuildCreateInvoiceInput {
 }
 
 function resolveInvoiceProductsSubtotal(input: BuildCreateInvoiceInput): number {
-  return computeInvoiceProductsSubtotal(
-    input.products,
-    input.invoiceJobSelections ?? [],
-    input.clientJobsCatalog ?? [],
-  );
+  return computeInvoiceProductsSubtotal(input.products);
 }
 
 /** True when the tax input is visible (not the “Add tax” link). */

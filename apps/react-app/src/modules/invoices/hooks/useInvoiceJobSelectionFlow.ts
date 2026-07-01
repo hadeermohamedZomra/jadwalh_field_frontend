@@ -215,6 +215,15 @@ export function useInvoiceJobSelectionFlow({
     [setServiceItems],
   );
 
+  const removeJobSelection = useCallback((productId: string) => {
+    if (!productId.startsWith("invoice-job-")) return;
+    const parts = productId.split("-");
+    const jobId = Number(parts[2]);
+    if (!Number.isFinite(jobId)) return;
+    setInvoiceJobSelections((prev) => prev.filter((s) => s.id !== jobId));
+    setLinkedJobs((prev) => prev.filter((j) => j.id !== jobId));
+  }, []);
+
   const resolveLinkedJobsFromJobIds = useCallback((jobIds: number[]) => {
     return resolveLinkedJobsFromCatalog(jobIds, clientJobsCatalogRef.current);
   }, []);
@@ -542,5 +551,6 @@ export function useInvoiceJobSelectionFlow({
     clearLinkedJobs,
     resolveLinkedJobsFromJobIds,
     cancelJobsModal,
+    removeJobSelection,
   };
 }
