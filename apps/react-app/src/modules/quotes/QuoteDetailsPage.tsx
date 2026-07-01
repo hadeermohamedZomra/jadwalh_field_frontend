@@ -69,8 +69,7 @@ export function QuoteDetailsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
-  const numericId =
-    quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
+  const numericId = quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
   const fromState = (location.state as QuoteLocationState | null)?.quote;
 
   const viewQuoteId =
@@ -108,7 +107,8 @@ export function QuoteDetailsPage() {
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [sendEmailBundle, setSendEmailBundle] =
     useState<SendQuoteEmailDefaultsBundle | null>(null);
-  const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
+  const { data: profileData, refetch: refetchProfileData } =
+    useGetProfileData();
   const pendingSendEmailAfterVerifyRef = useRef(false);
 
   const closeSendEmailModal = useCallback(() => {
@@ -205,9 +205,7 @@ export function QuoteDetailsPage() {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
     convertMutation.mutate(numericId, {
       onSuccess: (result) => {
-        toast.success(
-          intl.formatMessage({ id: "quotes.form.convertSuccess" }),
-        );
+        toast.success(intl.formatMessage({ id: "quotes.form.convertSuccess" }));
         if (result.jobId) {
           navigate(`/jobs/${result.jobId}`);
         } else {
@@ -231,9 +229,7 @@ export function QuoteDetailsPage() {
         { quoteId: numericId, statusKey },
         {
           onSuccess: () => {
-            toast.success(
-              intl.formatMessage({ id: "changedSuccessfully" }),
-            );
+            toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
           },
           onError: (err) => {
             toast.error(
@@ -253,9 +249,7 @@ export function QuoteDetailsPage() {
   }, [navigate]);
 
   const handlePreview = useCallback(() => {
-    toast.info(
-      intl.formatMessage({ id: "quotes.detail.previewComingSoon" }),
-    );
+    toast.info(intl.formatMessage({ id: "quotes.detail.previewComingSoon" }));
   }, [intl]);
 
   const handlePrint = useCallback(() => {
@@ -313,7 +307,8 @@ export function QuoteDetailsPage() {
     );
   }
 
-  const pageTitle = quote.quoteTitle?.trim() ||
+  const pageTitle =
+    quote.quoteTitle?.trim() ||
     intl.formatMessage(
       { id: "quotes.detail.pageTitle" },
       { id: quote.quoteTitle || `#${quote.id}` },
@@ -370,7 +365,9 @@ export function QuoteDetailsPage() {
               onChangeStatus={handleChangeStatus}
               onPreview={handlePreview}
               onPrint={handlePrint}
-              isSendPending={sendMutation.isPending || sendEmailMutation.isPending}
+              isSendPending={
+                sendMutation.isPending || sendEmailMutation.isPending
+              }
               isConvertPending={convertMutation.isPending}
               isStatusChangePending={changeStatusMutation.isPending}
             />
@@ -392,11 +389,21 @@ export function QuoteDetailsPage() {
                   locationLines: quoteDetailAddressLines(quote),
                 }}
               />
+
               <QuoteInfoCard
-                introductionTitle={hydrateState?.formValues.introduction_title ?? ""}
+                introductionTitle={
+                  hydrateState?.formValues.introduction_title ?? ""
+                }
                 introductionDescription={
                   hydrateState?.formValues.introduction_description ?? ""
                 }
+                imageFiles={
+                  hydrateState?.formValues.introduction_image ?? []
+                }
+                sectionTitle={intl.formatMessage({ id: "quotes.detail.introduction" })}
+              />
+              <QuoteInfoCard
+                sectionTitle={intl.formatMessage({ id: "quotes.detail.quotationInfo" })}
                 clientMessage={hydrateState?.formValues.client_message ?? ""}
                 contractDisclaimer={
                   hydrateState?.formValues.contract_disclaimer ?? ""

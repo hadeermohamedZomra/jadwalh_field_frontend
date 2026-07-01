@@ -5,12 +5,13 @@ import { ImageLightbox } from "@/modules/requests/components/note/ImageLightbox"
 import type { UploadedFile } from "@/components/shared";
 
 export interface QuoteInfoCardProps {
-  introductionTitle: string;
+  introductionTitle?: string;
   introductionDescription: string;
-  clientMessage: string;
-  contractDisclaimer: string;
-  attachmentFiles: UploadedFile[];
-  imageFiles: UploadedFile[];
+  clientMessage?: string;
+  contractDisclaimer?: string;
+  attachmentFiles?: UploadedFile[];
+  imageFiles?: UploadedFile[];
+  sectionTitle?: string;
 }
 
 const EM_DASH = "—";
@@ -33,12 +34,13 @@ function SectionBlock({
 }
 
 export function QuoteInfoCard({
-  introductionTitle,
-  introductionDescription,
-  clientMessage,
-  contractDisclaimer,
-  attachmentFiles,
-  imageFiles,
+  introductionTitle = "",
+  introductionDescription = "",
+  clientMessage = "",
+  contractDisclaimer = "",
+  attachmentFiles = [],
+  imageFiles = [],
+  sectionTitle = "",
 }: QuoteInfoCardProps) {
   const intl = useIntl();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -78,7 +80,7 @@ export function QuoteInfoCard({
     <div className="w-full overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
       <div className="min-h-[48px] border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3">
         <h3 className="m-0 text-sm font-semibold text-[#111827]">
-          {intl.formatMessage({ id: "quotes.detail.quotationInfo" })}
+          {sectionTitle}
         </h3>
       </div>
       <div className="flex flex-col gap-4 p-4">
