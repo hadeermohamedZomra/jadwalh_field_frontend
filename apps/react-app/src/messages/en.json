@@ -799,7 +799,6 @@
   "invoices.selectJobs.colSubtotal": "Subtotal",
   "invoices.selectJobs.completedVisitsZero": "0 Completed Visits",
   "invoices.selectJobs.notInvoicedVisitsCount": "{count} Completed Visits",
-  "invoices.selectJobs.completedAndUninvoicedCount": "{completedCount} Completed, {uninvoicedCount} Uninvoiced",
   "invoices.selectJobs.visitPickerTitle": "Select visit to invoice",
   "invoices.selectJobs.visitPickerIntro": "All completed visits for this job are already invoiced. Select the next visit to include on this invoice.",
   "invoices.selectJobs.visitRowTitle": "Visit · {date}",

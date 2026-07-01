@@ -17,14 +17,6 @@ import {
   normalizeInvoiceAddressIds,
 } from "@/modules/invoices/utils/invoiceAddressIds";
 
-const JOB_STATUS_SORT_RANK: Record<number, number> = {
-  [JobsStatusEnum["Requires Invoices"]]: 0,
-  [JobsStatusEnum.Late]: 1,
-  [JobsStatusEnum.Today]: 2,
-  [JobsStatusEnum.Upcoming]: 3,
-  [JobsStatusEnum.Unscheduled]: 4,
-  [JobsStatusEnum["Action Required"]]: 4,
-};
 
 export function formatClientJobNumber(job: InvoiceClientJob): string {
   const raw = job.number;
@@ -111,29 +103,14 @@ export function isJobArchived(job: InvoiceClientJob): boolean {
   return job.status_key === JobsStatusEnum.Archived;
 }
 
-export function shouldShowJobInInvoiceSelectionModal(job: InvoiceClientJob): boolean {
-  return !isJobArchived(job);
-}
-
-export function sortJobsForInvoiceSelectionModal(
-  jobs: InvoiceClientJob[],
-): InvoiceClientJob[] {
-  return [...jobs].sort((a, b) => {
-    const rankA = JOB_STATUS_SORT_RANK[a.status_key] ?? 99;
-    const rankB = JOB_STATUS_SORT_RANK[b.status_key] ?? 99;
-    if (rankA !== rankB) return rankA - rankB;
-    const numA = Number.parseInt(formatClientJobNumber(a).replace(/\D/g, ""), 10) || 0;
-    const numB = Number.parseInt(formatClientJobNumber(b).replace(/\D/g, ""), 10) || 0;
-    return numA - numB;
-  });
-}
+// export function shouldShowJobInInvoiceSelectionModal(job: InvoiceClientJob): boolean {
+//   return !isJobArchived(job);
+// }
 
 export function filterJobsForInvoiceSelectionModal(
   jobs: InvoiceClientJob[],
 ): InvoiceClientJob[] {
-  return sortJobsForInvoiceSelectionModal(
-    jobs.filter(shouldShowJobInInvoiceSelectionModal),
-  );
+  return jobs;
 }
 
 export function uninvoicedColumnLabelKey(
@@ -141,14 +118,10 @@ export function uninvoicedColumnLabelKey(
 ):
   | "invoices.selectJobs.completedVisitsZero"
   | "invoices.selectJobs.notInvoicedVisitsCount"
-  | "invoices.selectJobs.completedAndUninvoicedCount"
   | null {
   if (!isVisitBasedRecurringJob(job)) return null;
   const visits = getRecurringJobSelectableVisits(job);
-  const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
-  const uninvoicedVisits = visits.filter(v => visitHasLineItems(v)).length;
-  if (completedVisits <= 0 && uninvoicedVisits <= 0) return "invoices.selectJobs.completedVisitsZero";
-  if (uninvoicedVisits > 0 && completedVisits > 0) return "invoices.selectJobs.completedAndUninvoicedCount";
+  if (visits.length <= 0) return "invoices.selectJobs.notInvoicedVisitsCount";
   return "invoices.selectJobs.notInvoicedVisitsCount";
 }
 
@@ -161,20 +134,7 @@ export function getRecurringJobSelectableVisits(
   job: InvoiceClientJob,
 ): InvoiceClientJobVisit[] {
   if (!recurringJobCanExpandVisits(job)) return [];
-  const visits = job.visits ?? [];
-  return [...visits].sort((a, b) => {
-    const dateA = parseVisitSortDate(a.start_date);
-    const dateB = parseVisitSortDate(b.start_date);
-    if (dateA !== dateB) return dateA - dateB;
-    return a.id - b.id;
-  });
-}
-
-function parseVisitSortDate(value?: string | null): number {
-  const raw = value?.trim();
-  if (!raw) return Number.MAX_SAFE_INTEGER;
-  const parsed = Date.parse(raw.includes("T") ? raw : `${raw}T00:00:00`);
-  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+  return job.visits ?? [];
 }
 
 /** Visit row subtotal — products/services total for this visit from the API. */

@@ -801,7 +801,6 @@
   "invoices.selectJobs.colSubtotal": "الإجمالي الفرعي",
   "invoices.selectJobs.completedVisitsZero": "0 زيارات مكتملة",
   "invoices.selectJobs.notInvoicedVisitsCount": "{count} زيارات مكتملة",
-  "invoices.selectJobs.completedAndUninvoicedCount": "{completedCount} مكتملة, {uninvoicedCount} غير مفوترة",
   "invoices.selectJobs.visitPickerTitle": "اختر زيارة للفوترة",
   "invoices.selectJobs.visitPickerIntro": "تم فوترة جميع الزيارات المكتملة لهذا العمل. اختر الزيارة التالية لتضمينها في هذه الفاتورة.",
   "invoices.selectJobs.visitRowTitle": "زيارة · {date}",

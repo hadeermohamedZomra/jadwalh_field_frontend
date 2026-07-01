@@ -22,7 +22,6 @@ import {
   recurringJobRowSubtotal,
   recurringJobUsesVisitPicker,
   uninvoicedColumnLabelKey,
-  visitHasLineItems,
 } from "@/modules/invoices/utils/invoiceJobSelection";
 import { resolveJobStatus } from "@/modules/requests/service-request-status";
 import { formatCurrency } from "@/modules/requests/components/addRequest";
@@ -229,18 +228,9 @@ export function SelectJobsToInvoiceModal({
         return intl.formatMessage({ id: labelKey });
       }
       const visits = getRecurringJobSelectableVisits(job);
-      if (labelKey === "invoices.selectJobs.completedAndUninvoicedCount") {
-        const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
-        const uninvoicedVisits = visits.filter(v => visitHasLineItems(v)).length;
-        return intl.formatMessage(
-          { id: labelKey },
-          { completedCount: completedVisits, uninvoicedCount: uninvoicedVisits },
-        );
-      }
-      const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
       return intl.formatMessage(
         { id: labelKey },
-        { count: completedVisits },
+        { count: visits.length },
       );
     }
     return formatCurrency(job.un_invoiced ?? 0);
