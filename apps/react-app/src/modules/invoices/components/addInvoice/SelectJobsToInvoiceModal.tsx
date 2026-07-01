@@ -22,6 +22,7 @@ import {
   recurringJobRowSubtotal,
   recurringJobUsesVisitPicker,
   uninvoicedColumnLabelKey,
+  visitHasLineItems,
 } from "@/modules/invoices/utils/invoiceJobSelection";
 import { resolveJobStatus } from "@/modules/requests/service-request-status";
 import { formatCurrency } from "@/modules/requests/components/addRequest";
@@ -227,9 +228,19 @@ export function SelectJobsToInvoiceModal({
       if (labelKey === "invoices.selectJobs.completedVisitsZero") {
         return intl.formatMessage({ id: labelKey });
       }
+      const visits = getRecurringJobSelectableVisits(job);
+      if (labelKey === "invoices.selectJobs.completedAndUninvoicedCount") {
+        const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
+        const uninvoicedVisits = visits.filter(v => visitHasLineItems(v)).length;
+        return intl.formatMessage(
+          { id: labelKey },
+          { completedCount: completedVisits, uninvoicedCount: uninvoicedVisits },
+        );
+      }
+      const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
       return intl.formatMessage(
         { id: labelKey },
-        { count: job.un_invoiced ?? job.visits?.length ?? 0 },
+        { count: completedVisits },
       );
     }
     return formatCurrency(job.un_invoiced ?? 0);
@@ -371,7 +382,7 @@ export function SelectJobsToInvoiceModal({
                             <StatusBadge
                               status={jobStatus.status}
                               label={jobStatus.statusLabel}
-                              className="shrink-0"
+                              className="shrink-0 truncate"
                             />
                           </td>
                           <td className="max-w-[200px] py-3 pe-3 font-medium text-[#111827]">

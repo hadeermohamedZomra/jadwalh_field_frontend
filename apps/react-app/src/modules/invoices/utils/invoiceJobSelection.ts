@@ -141,13 +141,14 @@ export function uninvoicedColumnLabelKey(
 ):
   | "invoices.selectJobs.completedVisitsZero"
   | "invoices.selectJobs.notInvoicedVisitsCount"
+  | "invoices.selectJobs.completedAndUninvoicedCount"
   | null {
   if (!isVisitBasedRecurringJob(job)) return null;
-  const invoiceableVisits = getRecurringJobSelectableVisits(job).filter(
-    visitHasLineItems,
-  ).length;
-  const count = job.un_invoiced ?? invoiceableVisits;
-  if (count <= 0) return "invoices.selectJobs.completedVisitsZero";
+  const visits = getRecurringJobSelectableVisits(job);
+  const completedVisits = visits.filter(v => !visitHasLineItems(v)).length;
+  const uninvoicedVisits = visits.filter(v => visitHasLineItems(v)).length;
+  if (completedVisits <= 0 && uninvoicedVisits <= 0) return "invoices.selectJobs.completedVisitsZero";
+  if (uninvoicedVisits > 0 && completedVisits > 0) return "invoices.selectJobs.completedAndUninvoicedCount";
   return "invoices.selectJobs.notInvoicedVisitsCount";
 }
 
