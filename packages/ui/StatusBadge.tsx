@@ -16,7 +16,11 @@ export type StatusBadgeStatus =
   | "overdue"
   | "today"
   | "unscheduled"
-  | "upcoming";
+  | "upcoming"
+  | "awaiting_response"
+  | "changes_requested"
+  | "approved"
+  | "draft";
 
 export interface StatusBadgeProps {
   /** The status of the badge. */
@@ -54,6 +58,10 @@ const statusConfig: Record<
   },
   archived: THIRD_BADGE,
   inactive: THIRD_BADGE,
+  draft: {
+    backgroundColor: BADGE_BACKGROUNDS[0],
+    color: BADGE_FOREGROUNDS[0],
+  },
   active: {
     backgroundColor: BADGE_BACKGROUNDS[3],
     color: BADGE_FOREGROUNDS[3],
@@ -87,6 +95,18 @@ const statusConfig: Record<
     backgroundColor: "#FEF3C7",
     color: "#D97706",
   },
+  awaiting_response: {
+    backgroundColor: "#FEF3C7",
+    color: "#D97706",
+  },
+  changes_requested: {
+    backgroundColor: "#FEE2E2",
+    color: "#DC2626",
+  },
+  approved: {
+    backgroundColor: "#DCFCE7",
+    color: "#15803D",
+  },
   unscheduled: {
     backgroundColor: "#F3F4F6",
     color: "#6B7280",
@@ -112,6 +132,10 @@ const defaultLabels: Record<StatusBadgeStatus, string> = {
   today: "Today",
   unscheduled: "Unscheduled",
   upcoming: "Upcoming",
+  awaiting_response: "Awaiting Response",
+  changes_requested: "Changes Requested",
+  approved: "Approved",
+  draft: "Draft",
 };
 
 const FALLBACK_STATUS: StatusBadgeStatus = "new";

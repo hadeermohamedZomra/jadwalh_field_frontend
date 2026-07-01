@@ -11,7 +11,6 @@ export interface QuoteListCardMenuProps {
   canConvert: boolean;
   canDelete: boolean;
   canOpen: boolean;
-  onEdit: (quote: QuoteListItem) => void;
   onSend: (quote: QuoteListItem) => void;
   onConvert: (quote: QuoteListItem) => void;
   onDelete: (quote: QuoteListItem) => void;
@@ -28,7 +27,6 @@ export function QuoteListCardMenu({
   canConvert,
   canDelete,
   canOpen,
-  onEdit,
   onSend,
   onConvert,
   onDelete,
@@ -57,19 +55,6 @@ export function QuoteListCardMenu({
     >
       {(close) => (
         <div className="py-1">
-          {canEdit ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(quote);
-                close();
-              }}
-              className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
-            >
-              {intl.formatMessage({ id: "quotes.list.edit" })}
-            </button>
-          ) : null}
           {canSend ? (
             <button
               type="button"

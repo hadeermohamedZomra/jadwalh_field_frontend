@@ -669,6 +669,8 @@
   "quotes.detail.previewComingSoon": "Preview is not available yet.",
   "quotes.detail.paymentSummary": "Payment Schedule",
   "quotes.detail.deposit": "Deposit",
+  "quotes.detail.introductionTitle": "Title",
+  "quotes.detail.introductionDescription": "Description",
   "quotes.sendEmail.modalTitle": "Send quote #{quoteNumber} to {clientName}",
   "quotes.sendEmail.subject": "Quotation #{quoteNumber}",
   "quotes.sendEmail.message": "Dear {clientName},\n\nPlease find attached quotation #{quoteNumber} for your review.\n\nTotal: {quoteTotal}\n\nBest regards,\n{companyName}",

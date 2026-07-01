@@ -88,6 +88,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.Draft]: {
     primaryAction: SEND_AS_PRIMARY,
     moreActions: [
+      EDIT,
       CONVERT_TO_JOB,
       CREATE_SIMILAR,
       MARK_AWAITING,
@@ -98,6 +99,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.AwaitingResponse]: {
     primaryAction: SEND_AS_PRIMARY,
     moreActions: [
+      EDIT,
       CONVERT_TO_JOB,
       CREATE_SIMILAR,
       MARK_APPROVED,
@@ -108,6 +110,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.ChangesRequested]: {
     primaryAction: SEND_AS_PRIMARY,
     moreActions: [
+      EDIT,
       CONVERT_TO_JOB,
       CREATE_SIMILAR,
       MARK_AWAITING,
@@ -119,6 +122,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.Approved]: {
     primaryAction: CONVERT_AS_PRIMARY,
     moreActions: [
+      EDIT,
       SEND_EMAIL,
       CREATE_SIMILAR,
       MARK_AWAITING,
@@ -129,6 +133,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.Converted]: {
     primaryAction: CREATE_SIMILAR_AS_PRIMARY,
     moreActions: [
+      EDIT,
       CONVERT_TO_JOB,
       SEND_EMAIL,
       ...COMMON_MORE,
@@ -137,6 +142,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
   [QUOTE_RECORD_STATUS_KEY.Archived]: {
     primaryAction: UNARCHIVE_AS_PRIMARY,
     moreActions: [
+      EDIT,
       CONVERT_TO_JOB,
       CREATE_SIMILAR,
       SEND_EMAIL,

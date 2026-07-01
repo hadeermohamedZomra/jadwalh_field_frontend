@@ -859,7 +859,6 @@ export function SendQuoteEmailModal({
   onSubmit,
   isSubmitting = false,
   modalTitle,
-  quoteNumber,
   defaultValues,
   templatesByLanguage,
   clientId,

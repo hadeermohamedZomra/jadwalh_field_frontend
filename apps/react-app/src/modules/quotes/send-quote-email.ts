@@ -522,8 +522,8 @@ export function buildSendQuoteEmailTemplateVariables(
   const dateFormat = options?.dateFormat;
   const currencyCode = options?.currencyCode;
 
-  const clientFirstName = "";
-  const clientLastName = "";
+  const clientFirstName = quote.clientFirstName ?? "";
+  const clientLastName = quote.clientLastName ?? "";
 
   const businessPhone = formatSendQuoteTemplatePhone(
     options?.companyPhoneCountryCode,
@@ -551,14 +551,14 @@ export function buildSendQuoteEmailTemplateVariables(
   })();
 
   const quoteLabel = quote.quoteTitle?.trim() || "";
-
   return {
     CURRENT_DATE: formatSendQuoteTemplateCurrentDate(dateFormat, language),
     CLIENT_ACCOUNT_BALANCE: accountBalance,
     ACCOUNT_BALANCE: accountBalance,
-    CLIENT_COMPANY_NAME: "",
+    CLIENT_COMPANY_NAME: quote.clientCompanyName ?? "",
     CLIENT_NAME: quote.clientName,
     NAME: quote.clientName,
+    QUOTE_ADDRESS: quote.addressLines?.join(", ") ?? "",
     CLIENT_FIRST_NAME: clientFirstName,
     FIRST_NAME: clientFirstName,
     CLIENT_LAST_NAME: clientLastName,
@@ -573,13 +573,11 @@ export function buildSendQuoteEmailTemplateVariables(
     NUMBER: quoteNumber,
     QUOTE_TOTAL: quoteTotal,
     QUOTE_SENT_DATE: sentDate,
-    DAYS_AGO_QUOTE_SENT: daysAgo,
-    QUOTE_LABEL: quoteLabel,
-    DEPOSIT_AMOUNT: depositAmount,
-    DISCOUNT_AMOUNT: discountAmount,
-    ADDRESS: "",
-    JOB_TITLE: "",
-    JOB_NUMBER: formatSendQuoteTemplateJobNumber(""),
+    QUOTE_DAYS_AGO_SENT: daysAgo,
+    QUOTE_LABEL: `-${quoteLabel}- quoteLabel`,
+    QUOTE_DEPOSIT_AMOUNT: `-${depositAmount}- depositAmount`,
+    QUOTE_DISCOUNT_AMOUNT: `-${discountAmount}- discountAmount`,
+    QUOTE_JOB_TITLE: "",
     QUOTE_CONSUMER_FINANCING: "",
   };
 }

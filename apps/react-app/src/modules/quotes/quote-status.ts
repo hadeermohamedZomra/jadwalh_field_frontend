@@ -15,12 +15,12 @@ export const QUOTE_STATUS_ENUM = {
 } as const;
 
 export const QUOTE_RECORD_STATUS_KEY = {
-  Draft: QUOTE_STATUS_ENUM.Draft,
-  AwaitingResponse: QUOTE_STATUS_ENUM["Awaiting Response"],
-  ChangesRequested: QUOTE_STATUS_ENUM["Changes Requested"],
-  Approved: QUOTE_STATUS_ENUM.Approved,
-  Converted: QUOTE_STATUS_ENUM.Converted,
-  Archived: QUOTE_STATUS_ENUM.Archived,
+  Draft: 1,
+  AwaitingResponse: 2,
+  ChangesRequested: 3,
+  Approved: 4,
+  Converted: 5,
+  Archived: 6,
 } as const;
 
 /** Backend enum labels (Arabic / English) → `status_key`. */
@@ -47,7 +47,7 @@ export const QUOTE_STATUS_MESSAGE_ID_BY_KEY: Record<number, string> = {
 export function getQuoteStatusMessageId(statusKey: number): string {
   return (
     QUOTE_STATUS_MESSAGE_ID_BY_KEY[statusKey] ??
-    QUOTE_STATUS_MESSAGE_ID_BY_KEY[QUOTE_RECORD_STATUS_KEY.Draft]! as string
+    (QUOTE_STATUS_MESSAGE_ID_BY_KEY[QUOTE_RECORD_STATUS_KEY.Draft]! as string)
   );
 }
 
@@ -74,10 +74,10 @@ export const QUOTE_STATUS_STRING_TO_KEY: Record<string, number> = {
 };
 
 const BADGE_BY_RECORD_KEY: Record<number, StatusBadgeStatus> = {
-  [QUOTE_RECORD_STATUS_KEY.Draft]: "pending",
-  [QUOTE_RECORD_STATUS_KEY.AwaitingResponse]: "new",
-  [QUOTE_RECORD_STATUS_KEY.ChangesRequested]: "assessment_complete",
-  [QUOTE_RECORD_STATUS_KEY.Approved]: "converted",
+  [QUOTE_RECORD_STATUS_KEY.Draft]: "draft",
+  [QUOTE_RECORD_STATUS_KEY.AwaitingResponse]: "awaiting_response",
+  [QUOTE_RECORD_STATUS_KEY.ChangesRequested]: "changes_requested",
+  [QUOTE_RECORD_STATUS_KEY.Approved]: "approved",
   [QUOTE_RECORD_STATUS_KEY.Converted]: "converted",
   [QUOTE_RECORD_STATUS_KEY.Archived]: "archived",
 };
@@ -126,7 +126,7 @@ function resolveStatusKeyFromApi(input: {
   }
 
   const fromNumeric = pickFiniteInt(rawStatus);
-  if (fromNumeric != null && isKnownQuoteStatusKey(fromNumeric)) {
+  if (fromNumeric != null) {
     return fromNumeric;
   }
 
@@ -146,7 +146,7 @@ export function resolveQuoteStatus(input: {
       : "";
 
   return {
-    status: BADGE_BY_RECORD_KEY[statusKey] ?? "pending",
+    status: BADGE_BY_RECORD_KEY[statusKey],
     statusKey,
     statusLabel: rawLabel,
   };

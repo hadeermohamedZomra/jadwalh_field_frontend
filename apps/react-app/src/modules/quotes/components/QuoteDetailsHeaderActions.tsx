@@ -91,7 +91,7 @@ export function QuoteDetailsHeaderActions({
           onCreateSimilar();
           break;
         case "unarchive":
-          onChangeStatus(1);
+          onChangeStatus(4);
           break;
       }
     },
@@ -123,13 +123,13 @@ export function QuoteDetailsHeaderActions({
           onPrint();
           break;
         case "mark_awaiting_response":
-          onChangeStatus(2);
+          onChangeStatus(1);
           break;
         case "mark_approved":
-          onChangeStatus(4);
+          onChangeStatus(3);
           break;
         case "mark_archived":
-          onChangeStatus(6);
+          onChangeStatus(2);
           break;
       }
     },

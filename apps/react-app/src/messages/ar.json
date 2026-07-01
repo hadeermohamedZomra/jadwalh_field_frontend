@@ -673,6 +673,8 @@
   "quotes.detail.previewComingSoon": "المعاينة غير متاحة حالياً.",
   "quotes.detail.paymentSummary": "جدول الدفع",
   "quotes.detail.deposit": "دفعة أولى",
+  "quotes.detail.introductionTitle": "العنوان",
+  "quotes.detail.introductionDescription": "الوصف",
   "quotes.sendEmail.modalTitle": "إرسال عرض السعر رقم {quoteNumber} إلى {clientName}",
   "quotes.sendEmail.subject": "عرض السعر رقم #{quoteNumber}",
   "quotes.sendEmail.message": "عزيزي {clientName}،\n\nيرجى الاطلاع على عرض السعر رقم #{quoteNumber}.\n\nالإجمالي: {quoteTotal}\n\nمع تحيات،\n{companyName}",

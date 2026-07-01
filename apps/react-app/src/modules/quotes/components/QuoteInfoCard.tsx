@@ -1,20 +1,21 @@
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { isAttachmentImage, AttachmentTypeBadge } from "@/components/shared/AttachmentTypeBadge";
+import {
+  isAttachmentImage,
+  AttachmentTypeBadge,
+} from "@/components/shared/AttachmentTypeBadge";
 import { ImageLightbox } from "@/modules/requests/components/note/ImageLightbox";
 import type { UploadedFile } from "@/components/shared";
 
 export interface QuoteInfoCardProps {
   introductionTitle?: string;
-  introductionDescription: string;
+  introductionDescription?: string;
   clientMessage?: string;
   contractDisclaimer?: string;
   attachmentFiles?: UploadedFile[];
   imageFiles?: UploadedFile[];
   sectionTitle?: string;
 }
-
-const EM_DASH = "—";
 
 function SectionBlock({
   title,
@@ -73,7 +74,12 @@ export function QuoteInfoCard({
   const hasAttachments = attachmentFiles.length > 0;
   const hasImages = imageFiles.length > 0;
 
-  const showCard = hasIntroduction || hasClientMessage || hasContract || hasAttachments || hasImages;
+  const showCard =
+    hasIntroduction ||
+    hasClientMessage ||
+    hasContract ||
+    hasAttachments ||
+    hasImages;
   if (!showCard) return null;
 
   return (
@@ -85,30 +91,54 @@ export function QuoteInfoCard({
       </div>
       <div className="flex flex-col gap-4 p-4">
         {hasIntroduction && (
-          <SectionBlock title={intl.formatMessage({ id: "quotes.detail.introduction" })}>
+          <SectionBlock
+            title={intl.formatMessage({
+              id: "quotes.detail.introductionTitle",
+            })}
+          >
             {introductionTitle && (
-              <p className="m-0 text-sm font-medium text-[#111827]">{introductionTitle}</p>
+              <p className="m-0 text-sm text-[#374151] whitespace-pre-wrap break-words">
+                {introductionTitle}
+              </p>
             )}
-            {introductionDescription && (
-              <p className="m-0 mt-1 text-sm text-[#374151]">{introductionDescription}</p>
-            )}
+            
+          </SectionBlock>
+        )}
+
+        {introductionDescription && (
+          <SectionBlock
+            title={intl.formatMessage({
+              id: "quotes.detail.introductionDescription",
+            })}
+          >
+            <p className="m-0 mt-1 text-sm text-[#374151] whitespace-pre-wrap break-words">
+              {introductionDescription}
+            </p>
           </SectionBlock>
         )}
 
         {hasClientMessage && (
-          <SectionBlock title={intl.formatMessage({ id: "quotes.detail.clientMessage" })}>
+          <SectionBlock
+            title={intl.formatMessage({ id: "quotes.detail.clientMessage" })}
+          >
             {clientMessage}
           </SectionBlock>
         )}
 
         {hasContract && (
-          <SectionBlock title={intl.formatMessage({ id: "quotes.detail.contractDisclaimer" })}>
+          <SectionBlock
+            title={intl.formatMessage({
+              id: "quotes.detail.contractDisclaimer",
+            })}
+          >
             {contractDisclaimer}
           </SectionBlock>
         )}
 
         {hasAttachments && (
-          <SectionBlock title={intl.formatMessage({ id: "quotes.detail.attachments" })}>
+          <SectionBlock
+            title={intl.formatMessage({ id: "quotes.detail.attachments" })}
+          >
             <div className="flex flex-wrap gap-2 mt-1">
               {attachmentFiles.map((file) => {
                 const title = file.name?.trim() || undefined;
@@ -151,7 +181,9 @@ export function QuoteInfoCard({
         )}
 
         {hasImages && (
-          <SectionBlock title={intl.formatMessage({ id: "quotes.detail.images" })}>
+          <SectionBlock
+            title={intl.formatMessage({ id: "quotes.detail.images" })}
+          >
             <div className="flex flex-wrap gap-2 mt-1">
               {imageFiles.map((img, idx) => (
                 <button

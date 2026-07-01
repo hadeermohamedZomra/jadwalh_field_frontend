@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { StatusBadge, BlackTooltip } from "@jadwalh-field/ui";
+import { StatusBadge, BlackTooltip, type StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { QuoteListItem } from "../types";
 
 function OverviewRow({
@@ -42,7 +42,7 @@ export function QuoteOverviewCard({
         <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
           <BlackTooltip text={statusLabel} className="block max-w-full min-w-0">
             <StatusBadge
-              status={quote.status}
+              status={quote.status.toLowerCase() as StatusBadgeStatus}
               label={statusLabel}
               className="max-w-full min-w-0 overflow-hidden [&>span:last-child]:block [&>span:last-child]:min-w-0 [&>span:last-child]:truncate"
             />
@@ -51,9 +51,9 @@ export function QuoteOverviewCard({
         <OverviewRow label={intl.formatMessage({ id: "quotes.detail.quoteNumber" })}>
           {quote.quoteNumber || EM_DASH}
         </OverviewRow>
-        <OverviewRow label={intl.formatMessage({ id: "requests.details.tab.assessment" })}>
+        {/* <OverviewRow label={intl.formatMessage({ id: "requests.details.tab.assessment" })}>
           {EM_DASH}
-        </OverviewRow>
+        </OverviewRow> */}
         <OverviewRow label={intl.formatMessage({ id: "requests.details.date" })}>
           {quote.createdDate?.trim() || quote.createdAt?.trim() || EM_DASH}
         </OverviewRow>

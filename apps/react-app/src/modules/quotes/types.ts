@@ -11,6 +11,9 @@ export interface QuoteListItem {
   quoteTitle?: string;
   quoteNumber?: string;
   clientName: string;
+  clientCompanyName?: string;
+  clientFirstName?: string;
+  clientLastName?: string;
   clientTitle?: string;
   clientTitleKey?: number;
   clientId?: number;

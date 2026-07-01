@@ -92,6 +92,8 @@ export function QuoteDetailsPage() {
     quoteFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
 
+  console.log("quoteFromApi", quoteFromApi);
+
   const hasUpdate = useHasPermission("quotes.update");
   const hasDestroy = useHasPermission("quotes.delete");
   const hasStore = useHasPermission("quotes.store");
@@ -311,7 +313,7 @@ export function QuoteDetailsPage() {
     quote.quoteTitle?.trim() ||
     intl.formatMessage(
       { id: "quotes.detail.pageTitle" },
-      { id: quote.quoteTitle || `#${quote.id}` },
+      { id: quote.quoteTitle },
     );
 
   return (
@@ -397,13 +399,15 @@ export function QuoteDetailsPage() {
                 introductionDescription={
                   hydrateState?.formValues.introduction_description ?? ""
                 }
-                imageFiles={
-                  hydrateState?.formValues.introduction_image ?? []
-                }
-                sectionTitle={intl.formatMessage({ id: "quotes.detail.introduction" })}
+                imageFiles={hydrateState?.introductionImage ?? []}
+                sectionTitle={intl.formatMessage({
+                  id: "quotes.detail.introduction",
+                })}
               />
               <QuoteInfoCard
-                sectionTitle={intl.formatMessage({ id: "quotes.detail.quotationInfo" })}
+                sectionTitle={intl.formatMessage({
+                  id: "quotes.detail.quotationInfo",
+                })}
                 clientMessage={hydrateState?.formValues.client_message ?? ""}
                 contractDisclaimer={
                   hydrateState?.formValues.contract_disclaimer ?? ""
