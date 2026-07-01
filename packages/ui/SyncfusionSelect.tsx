@@ -7,7 +7,7 @@ import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 const VIEWPORT_MARGIN = 8
 const POPUP_GAP = 0
 const DEFAULT_MAX_POPUP_HEIGHT = 240
-const MODAL_POPUP_Z_INDEX = 2147483000
+const MODAL_POPUP_Z_INDEX = 2147483001
 
 function isScrollableElement(element: HTMLElement) {
   const style = getComputedStyle(element)
@@ -302,7 +302,6 @@ export function SyncfusionSelect({
 
   const schedulePopupLayerFix = useCallback(() => {
     cleanupPopupPositioning()
-    if (!repositionPopupOnOpen) return
 
     const run = () => {
       const inst = ddlRef.current as unknown as SelectPopupInstance | null
@@ -310,6 +309,13 @@ export function SyncfusionSelect({
       const popup = inst?.popupObj
       if (!anchor || !popup?.element) return false
       const popupZIndex = Math.max(zIndexRef.current, MODAL_POPUP_Z_INDEX)
+
+      popup.element.style.setProperty('z-index', String(popupZIndex), 'important')
+      if (!repositionPopupOnOpen) {
+        popup.refreshPosition?.(anchor)
+        popup.resolveCollision?.()
+        return true
+      }
 
       inst.refreshPopup?.()
       positionPopupFixed(

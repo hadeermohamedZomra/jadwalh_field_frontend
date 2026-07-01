@@ -148,7 +148,8 @@ export function AddTemplateForm() {
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     enabled: true,
   });
-  useGetProductsAndServicesSettings();
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const showCosts = productsServicesSettings?.show_costs ?? true;
 
   const defaultQuoteContractDisclaimer =
     workSettings?.quotes?.contract_disclaimer?.trim() ?? "";
@@ -339,7 +340,7 @@ export function AddTemplateForm() {
           ...base,
           is_optional: prev?.is_optional === true ? true : undefined,
           is_selected:
-            prev?.is_optional === true ? prev.is_selected === true : undefined,
+            prev?.is_optional === true ? prev.is_selected === true : true,
         } satisfies QuoteProductServiceItem;
       };
 
@@ -623,6 +624,7 @@ export function AddTemplateForm() {
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
+        showCosts={showCosts}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
@@ -662,6 +664,7 @@ export function AddTemplateForm() {
 
       <AddProductServiceModal
         isOpen={isCreateCatalogProductModalOpen}
+        showCosts={showCosts}
         onClose={() => {
           setIsCreateCatalogProductModalOpen(false);
           setPendingCreatedProductFlow(null);

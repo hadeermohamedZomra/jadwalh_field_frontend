@@ -4,6 +4,7 @@ import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financi
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import type { ProductAttachment } from "@/modules/requests/components/types";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import {
   formatServiceRequestClientDisplayName,
@@ -479,6 +480,28 @@ export function readQuoteServiceItemsFromShowRaw(
         unitCostRaw != null && String(unitCostRaw).trim() !== ""
           ? Number(unitCostRaw) || 0
           : undefined;
+      const markupRaw = row.markup ?? row.mark_up ?? row.markupPercent;
+      const markupPercent =
+        markupRaw != null && String(markupRaw).trim() !== ""
+          ? Number(markupRaw) || 0
+          : undefined;
+      const attachmentsRaw = row.product_attachments ?? row.attachments;
+      const attachments: ProductAttachment[] | undefined = Array.isArray(attachmentsRaw)
+        ? attachmentsRaw
+            .map((a: unknown) => {
+              const att = asRecord(a);
+              if (!att) return null;
+              const url = String(att.url ?? "").trim();
+              if (!url) return null;
+              return {
+                id: att.id != null ? String(att.id) : undefined,
+                url,
+                name: String(att.name ?? ""),
+                size: att.size as string | number | undefined,
+              };
+            })
+            .filter((v): v is NonNullable<typeof v> => v != null)
+        : undefined;
       const isOptional =
         row.is_optional === true ||
         row.is_optional === 1 ||
@@ -499,9 +522,13 @@ export function readQuoteServiceItemsFromShowRaw(
           qty,
           unitPrice,
           unitCost,
+          markupPercent,
+          ...(attachments != null && attachments.length > 0
+            ? { attachments }
+            : {}),
           ...(isOptional
             ? { is_optional: true, is_selected: isSelected }
-            : {}),
+            : { is_selected: true }),
         } satisfies QuoteProductServiceItem,
       };
     })

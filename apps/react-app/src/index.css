@@ -366,12 +366,11 @@ textarea:focus,
 /*
  * Syncfusion dropdown popups are portaled to `body`. In modals, the default popup
  * layer can end up under the dialog/backdrop, making the menu appear "invisible".
- * Scope the boost to modal sessions so normal page dropdowns keep their default
- * stacking behavior outside dialogs.
+ * The modal-session boost lives inside `@layer components` (search
+ * "modal-session popup boost") so its `!important` z-index is not the lowest-priority
+ * important declaration — an unlayered `!important` here would lose the cascade to any
+ * layered Syncfusion `!important` z-index on `.e-popup.e-ddl`.
  */
-body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
-  z-index: 2147483000 !important;
-}
 
 /*
  * DDL list is portaled under `body`. Theme uses `text-indent` on rows; our flex overrides
@@ -2635,12 +2634,34 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   }
 
   /*
-   * Add Service/Product modal (requests/jobs): catalog ComboBox popup is portaled to `body`.
+   * modal-session popup boost: while any custom modal dialog is open, lift every
+   * Syncfusion dropdown popup (portaled to `body`) above the dialog (z-index 999999).
+   * Kept inside this layer so its `!important` wins the cascade deterministically.
+   */
+  body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
+    z-index: 2147483001 !important;
+    visibility: visible !important;
+  }
+
+  /*
+   * Syncfusion dynamically recomputes the dialog WRAPPER (`.e-dlg-container`) to
+   * `maxZIndexOnPage + 1` to keep the dialog on top. Once we boost dropdown popups to
+   * 2147483001, Syncfusion bumps the wrapper to 2147483002 and re-buries the popup.
+   * Reset the wrapper's injected z-index so it no longer forms a stacking context above
+   * the popups; the inner `.e-dialog` (z-index 999999) still governs the dialog itself.
+   */
+  .e-dlg-container.custom-modal-dialog {
+    z-index: auto !important;
+  }
+
+  /*
+   * Add Service/Product modal (requests/jobs/quotes): catalog ComboBox popup is portaled to `body`.
    * Long names + RTL could widen the popup past the dialog; cap to viewport and modal width and wrap text.
    */
   .e-popup.e-ddl.add-service-catalog-combo {
     /* Above Syncfusion modal (999999) and iOS stacking quirks inside WKWebView */
-    z-index: 2147483000 !important;
+    z-index: 2147483001 !important;
+    visibility: visible !important;
     max-width: min(100vw - 32px, 520px) !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
@@ -2993,6 +3014,16 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 
   .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content:has(.unit-price-details[open]) {
     z-index: 40 !important;
+  }
+
+  /*
+   * Unit-cost/markup popover is portaled to `body` (createPortal) with a Tailwind z-[9999999]
+   * utility. Re-assert the stacking here (layered, same as the modal-session popup boost) so it
+   * paints above the dialog (999999) regardless of utility-layer ordering.
+   */
+  .unit-price-details {
+    z-index: 2147483001 !important;
+    visibility: visible !important;
   }
 
   /*

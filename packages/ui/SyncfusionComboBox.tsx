@@ -37,7 +37,7 @@ type ComboPopupInstance = {
 const VIEWPORT_MARGIN = 8
 const POPUP_GAP = 0
 const DEFAULT_MAX_POPUP_HEIGHT = 240
-const MODAL_POPUP_Z_INDEX = 2147483000
+const MODAL_POPUP_Z_INDEX = 2147483001
 
 function isScrollableElement(element: HTMLElement) {
   const style = getComputedStyle(element)

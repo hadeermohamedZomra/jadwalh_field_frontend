@@ -260,7 +260,7 @@ export function QuoteProductServiceSection({
                               : {
                                   ...row,
                                   is_optional: undefined,
-                                  is_selected: undefined,
+                                  is_selected: true,
                                 }
                             : row,
                         ),
