@@ -111,6 +111,7 @@ import type {
   QuoteProductServiceItem,
   QuoteSaveMenuAction,
 } from "@/modules/quotes/components/addQuote/types";
+import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   getTaxRatePercentForInvoiceCatalog,
@@ -368,6 +369,8 @@ export function AddQuoteForm() {
   const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
   const [staleTaxSnapshot, setStaleTaxSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
+  const [depositPaymentConfig, setDepositPaymentConfig] =
+    useState<DepositPaymentConfig | null>(null);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
@@ -647,6 +650,7 @@ export function AddQuoteForm() {
     setIsTaxSectionOpen(hydrated.isTaxSectionOpen);
     setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
     setServiceItems(hydrated.serviceItems);
+    setDepositPaymentConfig(hydrated.depositPaymentConfig);
     setNotes(hydrated.notes);
     setSelectedClientName(hydrated.selectedClientName);
     setSelectedPropertyText(hydrated.selectedPropertyText);
@@ -927,6 +931,7 @@ export function AddQuoteForm() {
         savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
         taxCatalog,
         forUpdate: isEditMode,
+        depositPaymentConfig,
       });
 
       const introFile = introductionImage.find((f) => f.file)?.file ?? null;
@@ -1069,6 +1074,8 @@ export function AddQuoteForm() {
         setValue("tax_amount", 0, { shouldDirty: true });
       }}
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
+      depositPaymentConfig={depositPaymentConfig}
+      onDepositPaymentConfigChange={setDepositPaymentConfig}
     />
   );
 

@@ -4,6 +4,8 @@ import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financi
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import { readDepositConfigFromQuoteShow } from "@/modules/quotes/deposit-payment-schedule/api-mapper";
 import type { ProductAttachment } from "@/modules/requests/components/types";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import {
@@ -573,6 +575,7 @@ export interface QuoteEditHydrateState {
   notes: RequestNote[];
   selectedClientName: string | null;
   selectedPropertyText: string | null;
+  depositPaymentConfig: DepositPaymentConfig | null;
 }
 
 function readQuoteAddressRecordFromShowRaw(
@@ -673,5 +676,6 @@ export function buildQuoteEditHydrateState(
     notes: readQuoteNotesFromShowRaw(raw),
     selectedClientName: clientName,
     selectedPropertyText: propertyText,
+    depositPaymentConfig: readDepositConfigFromQuoteShow(raw, null),
   };
 }

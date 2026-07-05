@@ -1,5 +1,7 @@
 import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import { configToApiPayload } from "@/modules/quotes/deposit-payment-schedule/api-mapper";
 import type {
   InvoiceTaxDetails,
   InvoiceTaxJson,
@@ -53,6 +55,15 @@ export interface CreateQuotePayload {
   total_tax?: number;
   tax_details?: InvoiceTaxDetails | null;
   products: CreateQuoteItemPayload[];
+  payment_schedule_mode?: number;
+  payment_schedule_value_type?: number;
+  payment_schedule_value?: number;
+  payment_schedule_description?: string;
+  is_deposit_required?: number;
+  payment_schedule_rows?: Array<{
+    description?: string;
+    value: number;
+  }>;
 }
 
 function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | null {
@@ -163,6 +174,7 @@ export interface BuildCreateQuoteInput {
   savedTaxJson?: InvoiceTaxJson | null;
   taxCatalog?: InvoiceTaxCatalog;
   forUpdate?: boolean;
+  depositPaymentConfig?: DepositPaymentConfig | null;
 }
 
 export function validateQuoteProducts(
@@ -258,6 +270,23 @@ export function buildCreateQuotePayload(
 
   const contractDisclaimer = (input.form.contract_disclaimer ?? "").trim();
   if (contractDisclaimer) payload.contract_disclaimer = contractDisclaimer;
+
+  if (input.depositPaymentConfig) {
+    const depositFields = configToApiPayload(input.depositPaymentConfig);
+    payload.payment_schedule_mode = depositFields.payment_schedule_mode;
+    payload.payment_schedule_value_type = depositFields.payment_schedule_value_type;
+    payload.payment_schedule_value = depositFields.payment_schedule_value;
+    if (depositFields.payment_schedule_description) {
+      payload.payment_schedule_description =
+        depositFields.payment_schedule_description;
+    }
+    if (depositFields.is_deposit_required != null) {
+      payload.is_deposit_required = depositFields.is_deposit_required;
+    }
+    if (depositFields.payment_schedule_rows?.length) {
+      payload.payment_schedule_rows = depositFields.payment_schedule_rows;
+    }
+  }
 
   return payload;
 }

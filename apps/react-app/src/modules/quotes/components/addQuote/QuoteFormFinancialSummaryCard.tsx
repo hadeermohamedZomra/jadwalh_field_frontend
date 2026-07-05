@@ -31,7 +31,16 @@ import { combinedTaxGroupRatePercent } from "@/modules/settings/components/compa
 import { AddInvoiceTaxModal } from "@/modules/invoices/components/addInvoice/AddInvoiceTaxModal";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import { getProfileData } from "@/store/profile.slice";
+import { getEnumsData } from "@/store/enums.slice";
 import { resolveProfileCurrencyDisplay } from "@/utils/profile-currency";
+import { computeRequiredDepositAmount } from "@/modules/quotes/deposit-payment-schedule/calculations";
+import {
+  isDepositOnlyMode,
+  isPaymentScheduleMode,
+} from "@/modules/quotes/deposit-payment-schedule/deposit-payment-schedule-enums";
+import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import { DepositPaymentScheduleModal } from "./DepositPaymentScheduleModal";
+import { PaymentScheduleSummaryCard } from "./PaymentScheduleSummaryCard";
 import type { AddQuoteFormData } from "./constants";
 
 export interface QuoteFormFinancialSummaryCardProps {
@@ -44,6 +53,8 @@ export interface QuoteFormFinancialSummaryCardProps {
   onTaxSelectionFromList?: () => void;
   onOpenTaxSection: () => void;
   onCloseTaxSection: () => void;
+  depositPaymentConfig: DepositPaymentConfig | null;
+  onDepositPaymentConfigChange: (config: DepositPaymentConfig | null) => void;
 }
 
 function round2(n: number): number {
@@ -83,12 +94,17 @@ export function QuoteFormFinancialSummaryCard({
   onTaxSelectionFromList,
   onOpenTaxSection,
   onCloseTaxSection,
+  depositPaymentConfig,
+  onDepositPaymentConfigChange,
 }: QuoteFormFinancialSummaryCardProps) {
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const { formatMessage, formatNumber, locale } = useIntl();
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const [taxModalKey, setTaxModalKey] = useState(0);
+  const [depositModalOpen, setDepositModalOpen] = useState(false);
   const profileData = useSelector(getProfileData);
+  const enumsState = useSelector(getEnumsData);
+  const enums = enumsState?.enums as Record<string, unknown> | undefined;
   const currency = resolveProfileCurrencyDisplay(profileData?.currency, locale);
   const isRTL = locale === "ar";
 
@@ -195,6 +211,41 @@ export function QuoteFormFinancialSummaryCard({
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+
+  const formatMoneyWithCurrency = (amount: number) =>
+    `${formatMoney(amount)} ${currency}`;
+
+  const requiredDepositAmount = useMemo(() => {
+    if (!depositPaymentConfig) return null;
+    const amount = computeRequiredDepositAmount(
+      depositPaymentConfig,
+      financials.total,
+      enums,
+    );
+    if (amount <= 0) return null;
+    return amount;
+  }, [depositPaymentConfig, financials.total, enums]);
+
+  const showRequiredDepositRow = useMemo(() => {
+    if (!depositPaymentConfig) return false;
+    if (isDepositOnlyMode(depositPaymentConfig.mode, enums)) return true;
+    if (
+      isPaymentScheduleMode(depositPaymentConfig.mode, enums) &&
+      depositPaymentConfig.isDepositRequired
+    ) {
+      return requiredDepositAmount != null && requiredDepositAmount > 0;
+    }
+    return false;
+  }, [depositPaymentConfig, enums, requiredDepositAmount]);
+
+  const showPaymentScheduleCard = useMemo(() => {
+    if (!depositPaymentConfig) return false;
+    return isPaymentScheduleMode(depositPaymentConfig.mode, enums);
+  }, [depositPaymentConfig, enums]);
+
+  const handleDeleteDeposit = () => {
+    onDepositPaymentConfigChange(null);
+  };
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -462,6 +513,64 @@ export function QuoteFormFinancialSummaryCard({
         formatMoney={formatMoney}
         labelClassName="text-base font-semibold text-[#111827]"
         amountClassName="text-base font-bold text-[#111827]"
+      />
+
+      {!depositPaymentConfig ? (
+        <button
+          type="button"
+          className="w-fit border-none bg-transparent p-0 text-start text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
+          onClick={() => setDepositModalOpen(true)}
+        >
+          {formatMessage({ id: "quotes.form.depositSchedule.addLink" })}
+        </button>
+      ) : null}
+
+      {showRequiredDepositRow && requiredDepositAmount != null ? (
+        <>
+          <div className="my-1 border-t border-[#E5E7EB]" />
+          <div className="flex w-full items-center justify-between gap-4">
+            <button
+              type="button"
+              className="border-none bg-transparent p-0 text-start text-base font-normal text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
+              onClick={() => setDepositModalOpen(true)}
+            >
+              {formatMessage({ id: "quotes.form.depositSchedule.requiredDeposit" })}
+            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="text-base font-semibold tabular-nums text-[#111827]">
+                {formatMoneyWithCurrency(requiredDepositAmount)}
+              </span>
+              <button
+                type="button"
+                className="flex size-8 items-center justify-center border-none bg-transparent p-0 text-[#DC2626] hover:opacity-80"
+                onClick={handleDeleteDeposit}
+                aria-label={formatMessage({ id: "quotes.form.depositSchedule.delete" })}
+              >
+                <HiOutlineTrash className="size-4" />
+              </button>
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      {showPaymentScheduleCard && depositPaymentConfig ? (
+        <PaymentScheduleSummaryCard
+          config={depositPaymentConfig}
+          jobTotal={financials.total}
+          onEdit={() => setDepositModalOpen(true)}
+        />
+      ) : null}
+
+      <DepositPaymentScheduleModal
+        isOpen={depositModalOpen}
+        savedConfig={depositPaymentConfig}
+        jobTotal={financials.total}
+        onClose={() => setDepositModalOpen(false)}
+        onSave={(config) => {
+          onDepositPaymentConfigChange(config);
+          setDepositModalOpen(false);
+        }}
+        onDelete={handleDeleteDeposit}
       />
 
       <AddInvoiceTaxModal

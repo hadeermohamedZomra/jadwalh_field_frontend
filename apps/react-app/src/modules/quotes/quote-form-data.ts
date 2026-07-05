@@ -4,6 +4,7 @@ import type {
 } from "@/modules/quotes/quote-create-payload";
 import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
 import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
+import type { DepositPaymentScheduleApiPayload } from "@/modules/quotes/deposit-payment-schedule/types";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import {
   appendCustomFieldsToFormData,
@@ -74,6 +75,30 @@ function appendTaxDetailsToFormData(
     formData.append(`${base}[rate]`, String(item.rate));
     formData.append(`${base}[value]`, String(item.value));
   }
+}
+
+function appendDepositPaymentScheduleToFormData(
+  formData: FormData,
+  fields: DepositPaymentScheduleApiPayload,
+): void {
+  appendIfPresent(formData, "payment_schedule_mode", fields.payment_schedule_mode);
+  appendIfPresent(
+    formData,
+    "payment_schedule_value_type",
+    fields.payment_schedule_value_type,
+  );
+  appendIfPresent(formData, "payment_schedule_value", fields.payment_schedule_value);
+  appendIfPresent(
+    formData,
+    "payment_schedule_description",
+    fields.payment_schedule_description,
+  );
+  appendIfPresent(formData, "is_deposit_required", fields.is_deposit_required);
+  fields.payment_schedule_rows?.forEach((row, index) => {
+    const base = `payment_schedule_rows[${index}]`;
+    appendIfPresent(formData, `${base}[description]`, row.description);
+    appendIfPresent(formData, `${base}[value]`, row.value);
+  });
 }
 
 export interface BuildQuoteFormDataOptions {
@@ -163,6 +188,27 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   appendIfPresent(formData, "total_tax", payload.total_tax);
   if (payload.tax_details) {
     appendTaxDetailsToFormData(formData, payload.tax_details);
+  }
+
+  if (
+    payload.payment_schedule_mode != null &&
+    payload.payment_schedule_value_type != null &&
+    payload.payment_schedule_value != null
+  ) {
+    appendDepositPaymentScheduleToFormData(formData, {
+      payment_schedule_mode: payload.payment_schedule_mode,
+      payment_schedule_value_type: payload.payment_schedule_value_type,
+      payment_schedule_value: payload.payment_schedule_value,
+      ...(payload.payment_schedule_description
+        ? { payment_schedule_description: payload.payment_schedule_description }
+        : {}),
+      ...(payload.is_deposit_required != null
+        ? { is_deposit_required: payload.is_deposit_required }
+        : {}),
+      ...(payload.payment_schedule_rows?.length
+        ? { payment_schedule_rows: payload.payment_schedule_rows }
+        : {}),
+    });
   }
 
   if (payload.introduction) {
