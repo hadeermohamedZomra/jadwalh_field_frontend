@@ -508,7 +508,7 @@ export function ClientForm() {
             onSuccess: () => {
               setContactErrors(new Map());
               setAddressErrors(new Map());
-              navigate("/clients");
+              navigate(`/clients/${parsedClientId}`);
             },
             onError: handleApiFieldErrors,
           },
@@ -520,10 +520,10 @@ export function ClientForm() {
             addressCustomFieldDefinitions,
           }),
           {
-          onSuccess: () => {
+          onSuccess: (response: any) => {
             setContactErrors(new Map());
             setAddressErrors(new Map());
-            navigate("/clients");
+            navigate(`/clients/${response.data.id}`);
           },
           onError: handleApiFieldErrors,
           },

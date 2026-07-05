@@ -9,7 +9,11 @@ export interface QuoteListItem {
   statusKey: number;
   statusLabel: string;
   quoteTitle?: string;
+  quoteNumber?: string;
   clientName: string;
+  clientCompanyName?: string;
+  clientFirstName?: string;
+  clientLastName?: string;
   clientTitle?: string;
   clientTitleKey?: number;
   clientId?: number;
@@ -25,6 +29,10 @@ export interface QuoteListItem {
   /** Pre-formatted balance from list API (e.g. `174.87 SAR`). */
   balanceDisplay?: string;
   balanceAmount?: number | null;
+  subtotalAmount?: number | null;
+  discountAmount?: number | null;
+  vatAmount?: number | null;
+  depositAmount?: number | null;
   clientEmail?: string;
   salesPersonId?: number;
   salesPerson?: string | null;

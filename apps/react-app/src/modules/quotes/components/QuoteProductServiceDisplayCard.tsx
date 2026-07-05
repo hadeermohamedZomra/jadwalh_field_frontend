@@ -1,0 +1,338 @@
+import { useMemo } from "react";
+import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
+import { HiOutlineBanknotes, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu, SyncfusionCheckbox } from "@jadwalh-field/ui";
+import { getProfileData } from "@/store/profile.slice";
+import { getProfileCurrencyCode } from "@/utils/profile-currency";
+import type { QuoteProductServiceItem } from "../components/addQuote/types";
+
+const EM_DASH = "—";
+
+function formatMoney(
+  intl: ReturnType<typeof useIntl>,
+  amount: number | null | undefined,
+): string {
+  if (amount == null || !Number.isFinite(amount)) return EM_DASH;
+  return intl.formatNumber(amount, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function SummaryRow({
+  label,
+  value,
+  labelClassName = "text-[16px] font-normal text-[#374151]",
+  valueClassName = "text-[16px] font-semibold tabular-nums tracking-tight text-[#111827]",
+}: {
+  label: string;
+  value: string;
+  valueClassName?: string;
+  labelClassName?: string;
+}) {
+  return (
+    <div className="flex w-full items-baseline justify-between gap-8">
+      <span className={`min-w-0 shrink ${labelClassName}`}>{label}</span>
+      <span className={`shrink-0 text-end ${valueClassName}`}>{value}</span>
+    </div>
+  );
+}
+
+export interface QuoteProductServiceDisplayCardProps {
+  serviceItems: QuoteProductServiceItem[];
+  totalAmount?: number | null;
+  subtotalAmount?: number | null;
+  discountAmount?: number | null;
+  vatAmount?: number | null;
+  balanceAmount?: number | null;
+  depositAmount?: number | null;
+  onEdit?: () => void;
+  onDelete?: (itemId: string) => void;
+  onAdd?: () => void;
+  canUpdate?: boolean;
+  quoteId?: number;
+}
+
+export function QuoteProductServiceDisplayCard({
+  serviceItems,
+  totalAmount,
+  subtotalAmount,
+  discountAmount,
+  vatAmount,
+  balanceAmount,
+  depositAmount,
+  onEdit,
+  onDelete,
+  onAdd,
+  canUpdate = false,
+}: QuoteProductServiceDisplayCardProps) {
+  const intl = useIntl();
+  const profileData = useSelector(getProfileData);
+  const currency = getProfileCurrencyCode(
+    profileData?.currency ?? "",
+    intl.locale,
+  );
+  const currencySuffix = currency ? ` ${currency}` : "";
+
+  const subtotal = useMemo(() => {
+    if (subtotalAmount != null && Number.isFinite(subtotalAmount)) {
+      return subtotalAmount;
+    }
+    if (serviceItems.length === 0) return null;
+    const sum = serviceItems.reduce((acc, item) => {
+      const lineTotal = item.qty * item.unitPrice;
+      return acc + (Number.isFinite(lineTotal) ? lineTotal : 0);
+    }, 0);
+    return Number.isFinite(sum) ? sum : null;
+  }, [serviceItems, subtotalAmount]);
+
+  const discount =
+    discountAmount != null && Number.isFinite(discountAmount)
+      ? discountAmount
+      : null;
+
+  const vat =
+    vatAmount != null && Number.isFinite(vatAmount) ? vatAmount : null;
+
+  const deposit =
+    depositAmount != null && Number.isFinite(depositAmount)
+      ? depositAmount
+      : null;
+
+  const total =
+    totalAmount != null && Number.isFinite(totalAmount)
+      ? totalAmount
+      : subtotal;
+
+
+  const moneyCell = (n: number | null | undefined) => {
+    if (n == null || !Number.isFinite(n)) return EM_DASH;
+    return `${formatMoney(intl, n)}${currencySuffix}`;
+  };
+
+  const discountCell =
+    discount != null && discount !== 0
+      ? moneyCell(discount)
+      : discount === 0
+        ? moneyCell(0)
+        : EM_DASH;
+
+  const vatCell =
+    vat != null && vat !== 0
+      ? moneyCell(vat)
+      : vat === 0
+        ? moneyCell(0)
+        : EM_DASH;
+
+  const hasPaymentInfo = false;
+
+
+  const hasItems = serviceItems.length > 0;
+
+  return (
+    <div className="w-full overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 md:px-6">
+        <h3 className="m-0 text-sm font-medium leading-7 text-[#111827]">
+          {intl.formatMessage({ id: "quotes.form.productService" })}
+        </h3>
+        {canUpdate && onAdd && (
+          <button
+            type="button"
+            onClick={onAdd}
+            className="m-0 flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
+          >
+            {intl.formatMessage({ id: "quotes.form.add" })}
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col">
+        {!hasItems ? (
+          <div className="px-4 py-12 text-center md:px-6">
+            <p className="m-0 text-sm text-[#6B7280]">
+              {intl.formatMessage({ id: "quotes.detail.noServiceItems" })}
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3 p-3 bg-[#F9FAFB]">
+            {serviceItems.map((item) => {
+              const lineTotal = item.qty * item.unitPrice;
+              const hasPricing =
+                Number.isFinite(item.unitPrice) && item.unitPrice > 0;
+              const isOptional = item.is_optional;
+              const isTextOnly = item.is_text_only;
+              const hasSelectedFlag = item.is_selected !== undefined;
+
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-[#E5E7EB] bg-white p-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <SyncfusionCheckbox
+                          checked={hasSelectedFlag}
+                          disabled={true}
+                        />
+                        <p className="m-0 text-sm font-medium leading-[20px] text-[#111827]">
+                          {item.title || item.name || EM_DASH}
+                        </p>
+                      </div>
+                      {item.description?.trim() ? (
+                        <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
+                          {item.description.trim()}
+                        </p>
+                      ) : null}
+                      {(isOptional || hasSelectedFlag) && (
+                        <p className="mt-1 text-xs text-[#6B7280]">
+                          {intl.formatMessage({
+                            id: isTextOnly
+                              ? "quotes.form.textOnlyLine"
+                              : "quotes.form.optionalLine",
+                          })}
+                        </p>
+                      )}
+                    </div>
+
+                    {canUpdate && (onEdit || onDelete) && (
+                      <DropdownMenu
+                        width={160}
+                        trigger={
+                          <button
+                            type="button"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
+                            aria-label="More options"
+                          >
+                            <HiOutlineEllipsisHorizontal className="h-4 w-4" />
+                          </button>
+                        }
+                      >
+                        {(close) => (
+                          <>
+                            {onEdit && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onEdit();
+                                  close();
+                                }}
+                                className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                              >
+                                {intl.formatMessage({ id: "quotes.list.edit" })}
+                              </button>
+                            )}
+                            {onDelete && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onDelete(item.id);
+                                  close();
+                                }}
+                                className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                              >
+                                {intl.formatMessage({
+                                  id: "quotes.detail.delete",
+                                })}
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </DropdownMenu>
+                    )}
+                  </div>
+
+                  {!isTextOnly && hasPricing ? (
+                    <p
+                      className="mt-3 text-base tabular-nums text-[#374151]"
+                      dir="ltr"
+                    >
+                      <span className="inline-flex flex-wrap items-baseline gap-x-1">
+                        <span className="text-[16px] font-normal text-[#374151]">
+                          {intl.formatNumber(item.qty, {
+                            maximumFractionDigits: 0,
+                          })}
+                        </span>
+                        <span
+                          className="text-[16px] font-normal text-[#374151]"
+                          aria-hidden
+                        >
+                          x
+                        </span>
+                        <span className="text-[16px] font-normal text-[#374151]">
+                          {formatMoney(intl, item.unitPrice)}
+                          {Number.isFinite(item.unitPrice)
+                            ? currencySuffix
+                            : ""}
+                        </span>
+                        <span
+                          className="text-[16px] font-normal text-[#374151]"
+                          aria-hidden
+                        >
+                          =
+                        </span>
+                        <span className="text-[16px] font-semibold text-[#111827]">
+                          {formatMoney(intl, lineTotal)}
+                          {Number.isFinite(lineTotal) ? currencySuffix : ""}
+                        </span>
+                      </span>
+                    </p>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {hasItems && (
+          <div className="border-t-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] p-6">
+            <div className="flex w-full flex-col gap-3">
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.subtotal" })}
+                value={subtotal != null ? moneyCell(subtotal) : EM_DASH}
+              />
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.discount" })}
+                value={discountCell}
+              />
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.tax" })}
+                value={vatCell}
+              />
+              <div className="my-1 border-t border-[#E5E7EB]" />
+              <SummaryRow
+                label={intl.formatMessage({ id: "invoices.detail.total" })}
+                value={total != null ? moneyCell(total) : EM_DASH}
+              />
+              
+              {/* <SummaryRow
+                label={intl.formatMessage({
+                  id: "invoices.detail.invoiceBalance",
+                })}
+                value={
+                  invoiceBalance != null ? moneyCell(invoiceBalance) : EM_DASH
+                }
+                labelClassName="text-[14px] font-medium text-[#374151]"
+                valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
+              /> */}
+            </div>
+          </div>
+        )}
+
+        {hasPaymentInfo && (
+          <div className="border-t-[0.5px] border-[#3C3C434A] bg-white px-6 py-4">
+            <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+              <HiOutlineBanknotes className="mt-0.5 h-5 w-5 shrink-0 text-[#4F46E5]" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <p className="text-sm font-medium text-[#111827]">
+                  {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

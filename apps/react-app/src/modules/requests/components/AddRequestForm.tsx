@@ -350,8 +350,8 @@ export function AddRequestForm() {
 
   const { data: usersResponse } = useGetAllTeamMembers();
   const teamMembers = usersResponse?.map((user) => ({
-    id: String(user.id),
-    name: user.name,
+    id: String((user as any).id),
+    name: (user as any).name,
   }));
 
   const catalogById = useMemo(
@@ -1574,7 +1574,7 @@ export function AddRequestForm() {
             toast.success(
               formatMessage({ id: "addRequest.savedSuccessfully" }),
             );
-            navigate("/requests");
+            navigate(`/requests/${requestId}`);
           },
           onError: handleApiFieldErrors,
         },
@@ -1583,12 +1583,12 @@ export function AddRequestForm() {
       createRequestMutation.mutate(
         { payload, onUploadProgress },
         {
-          onSuccess: () => {
+          onSuccess: (response: any) => {
             multipartFileSlotsRef.current = [];
             toast.success(
               formatMessage({ id: "addRequest.savedSuccessfully" }),
             );
-            navigate("/requests");
+            navigate(`/requests/${response.service_request_id}`);
           },
           onError: handleApiFieldErrors,
         },

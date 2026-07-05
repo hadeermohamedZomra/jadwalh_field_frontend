@@ -1,22 +1,505 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { useNavigate, useParams } from "react-router-dom";
-import { SyncfusionButton } from "@jadwalh-field/ui";
-import { useViewQuoteById } from "@/services/quote-service";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useMediaQuery } from "usehooks-ts";
+import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
+import { SidePanel } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
+import { useHasPermission } from "@/hooks/usePermission";
+import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
+import {
+  useQuoteShow,
+  useViewQuoteById,
+  useSendQuoteMutation,
+  useSendQuoteEmailMutation,
+  useConvertQuoteToJobMutation,
+  useChangeQuoteStatusMutation,
+  useDeleteQuoteMutation,
+} from "@/services/quote-service";
+import { useGetProfileData } from "@/services/client-service";
+import { settingsService } from "@/services/settings-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
+import {
+  isProfileEmailVerificationPending,
+  resolveProfileEmailAddress,
+} from "@/utils/profile-email-verification";
+import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
+import { buildQuoteEditHydrateState } from "./quote-edit-hydrate";
+import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
+import type { QuoteListItem } from "./types";
+import { QuoteDetailsSkeleton } from "./components/QuoteDetailsSkeleton";
+import { QuoteOverviewCard } from "./components/QuoteOverviewCard";
+import { QuoteInfoCard } from "./components/QuoteInfoCard";
+import { QuoteProductServiceDisplayCard } from "./components/QuoteProductServiceDisplayCard";
 import { QuoteCustomFieldsCard } from "./components/QuoteCustomFieldsCard";
+import { NoteCard } from "@/modules/requests/components/note/NoteCard";
+import { QuoteDetailsHeaderActions } from "./components/QuoteDetailsHeaderActions";
+import { QuoteDeleteConfirmationModal } from "./components/QuoteDeleteConfirmationModal";
+import { SendQuoteEmailModal } from "./components/SendQuoteEmailModal";
+import {
+  buildSendQuoteEmailDefaultsBundle,
+  SEND_QUOTE_EMAIL_TEMPLATE_TYPE,
+  type SendQuoteEmailDefaultsBundle,
+  type SendQuoteEmailPayload,
+} from "./send-quote-email";
+
+type QuoteLocationState = {
+  quote?: QuoteListItem;
+};
+
+function quoteDetailAddressLines(quote: QuoteListItem): string[] {
+  const lines = quote.addressLines?.map((l) => l.trim()).filter(Boolean) ?? [];
+  if (lines.length > 0) return lines;
+  const single = quote.propertyLine?.trim();
+  return single ? [single] : [];
+}
 
 export function QuoteDetailsPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const { quoteId } = useParams<{ quoteId: string }>();
+  const location = useLocation();
+  const isRTL = intl.locale === "ar";
+  const { setHideSidebar } = useLayout();
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+
   const numericId = quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
+  const fromState = (location.state as QuoteLocationState | null)?.quote;
+
   const viewQuoteId =
     Number.isFinite(numericId) && numericId > 0 ? numericId : undefined;
 
-  // const {
-  //   data: quote,
-  //   isLoading,
-  //   isError,
-  // } = useViewQuoteById(viewQuoteId);
+  const {
+    data: quoteFromApi,
+    isLoading,
+    isError,
+    isFetching,
+  } = useViewQuoteById(viewQuoteId);
 
-  return <div className="flex flex-col gap-4 p-6">quote details page</div>;
+  const { data: quoteShowBundle } = useQuoteShow(viewQuoteId);
+
+  const hydrateState = quoteShowBundle?.raw
+    ? buildQuoteEditHydrateState(quoteShowBundle.raw)
+    : undefined;
+
+  const quote =
+    quoteFromApi ??
+    (fromState != null && fromState.id === numericId ? fromState : undefined);
+
+  console.log("quoteFromApi", quoteFromApi);
+
+  const hasUpdate = useHasPermission("quotes.update");
+  const hasDestroy = useHasPermission("quotes.delete");
+  const hasStore = useHasPermission("quotes.store");
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const deleteMutation = useDeleteQuoteMutation();
+  const sendMutation = useSendQuoteMutation();
+  const convertMutation = useConvertQuoteToJobMutation();
+  const changeStatusMutation = useChangeQuoteStatusMutation();
+
+  const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
+  const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const [sendEmailBundle, setSendEmailBundle] =
+    useState<SendQuoteEmailDefaultsBundle | null>(null);
+  const { data: profileData, refetch: refetchProfileData } =
+    useGetProfileData();
+  const pendingSendEmailAfterVerifyRef = useRef(false);
+
+  const closeSendEmailModal = useCallback(() => {
+    setSendEmailBundle(null);
+    setSendEmailModalOpen(false);
+  }, []);
+
+  const sendEmailMutation = useSendQuoteEmailMutation(
+    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+    closeSendEmailModal,
+  );
+
+  const openSendEmailModal = useCallback(async () => {
+    if (quote == null) return;
+
+    try {
+      const emailTemplatesRaw = await settingsService.getEmailTemplate(
+        SEND_QUOTE_EMAIL_TEMPLATE_TYPE,
+      );
+      const bundle = buildSendQuoteEmailDefaultsBundle({
+        emailTemplatesRaw,
+        quote,
+        profileData,
+        intl,
+      });
+      setSendEmailBundle(bundle);
+      setSendEmailModalOpen(true);
+    } catch (error: unknown) {
+      const message = getBackendErrorMessage(error);
+      toast.error(message || intl.formatMessage({ id: "auth.errorGeneric" }));
+    }
+  }, [quote, profileData, intl]);
+
+  const attemptOpenSendEmailModal = useCallback(async () => {
+    if (isProfileEmailVerificationPending(profileData)) {
+      pendingSendEmailAfterVerifyRef.current = true;
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    const profileResult = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(profileResult.data)) {
+      pendingSendEmailAfterVerifyRef.current = true;
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    pendingSendEmailAfterVerifyRef.current = false;
+    await openSendEmailModal();
+  }, [openSendEmailModal, profileData, refetchProfileData]);
+
+  const handleSendEmailConfirm = useCallback(
+    (payload: SendQuoteEmailPayload) => {
+      sendEmailMutation.mutate(payload);
+    },
+    [sendEmailMutation],
+  );
+
+  const handleBack = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => navigate("/quotes"), 100);
+  }, [navigate]);
+
+  const handleEdit = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    navigate(`/quotes/${numericId}/edit`, { state: { quote } });
+  }, [navigate, numericId, quote]);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    setShowDeleteConfirm(false);
+    deleteMutation.mutate(numericId, {
+      onSuccess: () => {
+        toast.success(intl.formatMessage({ id: "quotes.form.deleteSuccess" }));
+        navigate("/quotes");
+      },
+      onError: (err) => {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : intl.formatMessage({ id: "auth.errorGeneric" }),
+        );
+      },
+    });
+  }, [deleteMutation, intl, navigate, numericId]);
+
+  const handleSendEmail = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    void attemptOpenSendEmailModal();
+  }, [attemptOpenSendEmailModal, numericId]);
+
+  const handleConvertToJob = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    convertMutation.mutate(numericId, {
+      onSuccess: (result) => {
+        toast.success(intl.formatMessage({ id: "quotes.form.convertSuccess" }));
+        if (result.jobId) {
+          navigate(`/jobs/${result.jobId}`);
+        } else {
+          navigate("/quotes");
+        }
+      },
+      onError: (err) => {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : intl.formatMessage({ id: "auth.errorGeneric" }),
+        );
+      },
+    });
+  }, [convertMutation, intl, navigate, numericId]);
+
+  const handleChangeStatus = useCallback(
+    (statusKey: number) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      changeStatusMutation.mutate(
+        { quoteId: numericId, statusKey },
+        {
+          onSuccess: () => {
+            toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+          },
+          onError: (err) => {
+            toast.error(
+              err instanceof Error
+                ? err.message
+                : intl.formatMessage({ id: "auth.errorGeneric" }),
+            );
+          },
+        },
+      );
+    },
+    [changeStatusMutation, intl, numericId],
+  );
+
+  const handleCreateSimilar = useCallback(() => {
+    navigate("/quotes/new");
+  }, [navigate]);
+
+  const handlePreview = useCallback(() => {
+    toast.info(intl.formatMessage({ id: "quotes.detail.previewComingSoon" }));
+  }, [intl]);
+
+  const handlePrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  useEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
+
+  const detailVisible =
+    Number.isFinite(numericId) &&
+    numericId > 0 &&
+    !isLoading &&
+    !isError &&
+    quote != null;
+  const detailScrollRef = useBoundedScrollRootRef(detailVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: detailScrollRef,
+  });
+
+  if (!quoteId || !Number.isFinite(numericId) || numericId <= 0) {
+    return (
+      <div className="flex min-h-0 flex-col gap-4 p-6">
+        <span className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "invoices.detail.invalidId" })}
+        </span>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <QuoteDetailsSkeleton />;
+  }
+
+  if (isError) {
+    return (
+      <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
+        <span className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "quotes.detail.loadError" })}
+        </span>
+      </div>
+    );
+  }
+
+  if (quote == null) {
+    return (
+      <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
+        <span className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "quotes.detail.notFound" })}
+        </span>
+      </div>
+    );
+  }
+
+  const pageTitle =
+    quote.quoteTitle?.trim() ||
+    intl.formatMessage(
+      { id: "quotes.detail.pageTitle" },
+      { id: quote.quoteTitle },
+    );
+
+  return (
+    <div
+      className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div
+        ref={detailScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
+        <div className="sticky top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#E5E7EB] bg-[#EEEEEE]">
+          <div
+            className={`mx-auto flex min-h-[64px] w-full flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
+          >
+            <div className="flex min-w-0 items-center gap-2 border-none bg-transparent p-0 text-foreground">
+              {isRTL ? (
+                <HiMiniArrowRight
+                  onClick={handleBack}
+                  className="h-5 w-5 shrink-0 cursor-pointer"
+                  aria-hidden
+                />
+              ) : (
+                <HiMiniArrowLeft
+                  onClick={handleBack}
+                  className="h-5 w-5 shrink-0 cursor-pointer"
+                  aria-hidden
+                />
+              )}
+              <span className="truncate text-lg font-semibold">
+                {pageTitle}
+              </span>
+              {isFetching ? (
+                <span
+                  className="ms-2 h-4 w-4 shrink-0 animate-pulse rounded-full bg-gray-300"
+                  aria-hidden
+                />
+              ) : null}
+            </div>
+
+            <QuoteDetailsHeaderActions
+              quote={quote}
+              isRTL={isRTL}
+              canUpdate={hasUpdate || hasStore}
+              canDelete={hasDestroy}
+              onEdit={handleEdit}
+              onDelete={() => setShowDeleteConfirm(true)}
+              onSendEmail={handleSendEmail}
+              onConvertToJob={handleConvertToJob}
+              onCreateSimilar={handleCreateSimilar}
+              onChangeStatus={handleChangeStatus}
+              onPreview={handlePreview}
+              onPrint={handlePrint}
+              isSendPending={
+                sendMutation.isPending || sendEmailMutation.isPending
+              }
+              isConvertPending={convertMutation.isPending}
+              isStatusChangePending={changeStatusMutation.isPending}
+            />
+          </div>
+        </div>
+
+        <div className="flex w-full flex-col items-center">
+          <div
+            className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
+          >
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <RequestClientCard
+                object={{
+                  clientName: quote.clientName,
+                  clientTitle: quote.clientTitle,
+                  clientId: quote.clientId,
+                  clientStatus: quote.clientStatus,
+                  clientStatusLabel: quote.clientStatusLabel,
+                  locationLines: quoteDetailAddressLines(quote),
+                }}
+              />
+
+              <QuoteInfoCard
+                introductionTitle={
+                  hydrateState?.formValues.introduction_title ?? ""
+                }
+                introductionDescription={
+                  hydrateState?.formValues.introduction_description ?? ""
+                }
+                imageFiles={hydrateState?.introductionImage ?? []}
+                sectionTitle={intl.formatMessage({
+                  id: "quotes.detail.introduction",
+                })}
+              />
+              <QuoteInfoCard
+                sectionTitle={intl.formatMessage({
+                  id: "quotes.detail.quotationInfo",
+                })}
+                clientMessage={hydrateState?.formValues.client_message ?? ""}
+                contractDisclaimer={
+                  hydrateState?.formValues.contract_disclaimer ?? ""
+                }
+                attachmentFiles={hydrateState?.attachmentFiles ?? []}
+                imageFiles={hydrateState?.imageFiles ?? []}
+              />
+              <QuoteProductServiceDisplayCard
+                serviceItems={hydrateState?.serviceItems ?? []}
+                totalAmount={quote.totalAmount}
+                subtotalAmount={quote.subtotalAmount}
+                discountAmount={quote.discountAmount}
+                vatAmount={quote.vatAmount}
+                balanceAmount={quote.balanceAmount}
+                depositAmount={quote.depositAmount}
+              />
+            </div>
+
+            <div
+              className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            >
+              <QuoteOverviewCard quote={quote} />
+              <QuoteCustomFieldsCard quote={quote} />
+              <SidePanel
+                title={intl.formatMessage({ id: "client.details.notes" })}
+              >
+                {(hydrateState?.notes?.length ?? 0) > 0 ? (
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {hydrateState!.notes.map((note) => (
+                      <li key={note.id}>
+                        <NoteCard note={note} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-2 text-center text-sm text-[#6B7280]">
+                    {intl.formatMessage({ id: "client.details.noNotes" })}
+                  </p>
+                )}
+              </SidePanel>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {sendEmailBundle ? (
+        <SendQuoteEmailModal
+          isOpen={sendEmailModalOpen}
+          onClose={() => {
+            if (sendEmailMutation.isPending) return;
+            closeSendEmailModal();
+          }}
+          onSubmit={handleSendEmailConfirm}
+          isSubmitting={sendEmailMutation.isPending}
+          quoteNumber={`${quote.quoteNumber}`}
+          modalTitle={intl.formatMessage(
+            { id: "quotes.sendEmail.modalTitle" },
+            {
+              quoteNumber: quote.quoteNumber,
+              clientName: quote.clientName?.trim() || "—",
+            },
+          )}
+          defaultValues={sendEmailBundle.defaults}
+          templatesByLanguage={sendEmailBundle.templatesByLanguage}
+          clientId={quote.clientId}
+          clientName={quote.clientName}
+          clientEmail={quote.clientEmail}
+          quote={quote}
+          templateContext={sendEmailBundle.templateContext}
+          templateVariables={sendEmailBundle.templateVariables}
+        />
+      ) : null}
+
+      <VerifyEmailPromptModal
+        isOpen={verifyEmailModalOpen}
+        email={resolveProfileEmailAddress(profileData)}
+        onClose={() => {
+          setVerifyEmailModalOpen(false);
+          if (!pendingSendEmailAfterVerifyRef.current) return;
+          pendingSendEmailAfterVerifyRef.current = false;
+          void attemptOpenSendEmailModal();
+        }}
+      />
+
+      {showDeleteConfirm && (
+        <QuoteDeleteConfirmationModal
+          isOpen={showDeleteConfirm}
+          onConfirm={handleDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          confirmDisabled={deleteMutation.isPending}
+        />
+      )}
+    </div>
+  );
 }

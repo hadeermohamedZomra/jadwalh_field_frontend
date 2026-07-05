@@ -10,6 +10,7 @@ import { ProductsServicesListSkeleton } from "./components/productsServices/Prod
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
 import WorkSettings from "./components/workSettings";
+import ClientHubTab from "./components/clientHub";
 import EmailsTextMessagesTab from "./components/emailsTextMessages";
 import CalendarTab from "./components/calendar/CalendarTab";
 import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
@@ -26,11 +27,13 @@ import { getPermissions } from "@/store/profile.slice";
 import { useGetCustomFields } from "@/services/custom-fields-services";
 import { WORK_SETTINGS_UPDATE_MUTATION_KEY } from "@/services/work-settings-service";
 import { WorkSettingsSkeleton } from "./components/workSettings/WorkSettingsSkeleton";
+import { ClientHubSkeleton } from "./components/clientHub/ClientHubSkeleton";
 
 /** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
   "work-settings": "work-settings-form",
+  "client-hub": "client-hub-form",
 };
 
 function SettingsShellSkeleton({
@@ -54,6 +57,8 @@ function SettingsShellSkeleton({
         return <CustomFieldsTabSkeleton />;
       case "work-settings":
         return <WorkSettingsSkeleton />;
+      case "client-hub":
+        return <ClientHubSkeleton />;
       default:
         return <CompanyDetailsSkeleton />;
     }
@@ -196,7 +201,8 @@ export default function SettingsPage() {
       case "job-forms":
         return isFeatureEnabled("job-forms") ? <div>job forms</div> : null;
       case "client-hub":
-        return isFeatureEnabled("client-hub") ? <div>client hub</div> : null;
+        // return isFeatureEnabled("client-hub") ? <ClientHubTab /> : null;
+        return <ClientHubTab />;
       case "emails-text-messages":
         return <EmailsTextMessagesTab />;
       case "requests":
@@ -273,7 +279,8 @@ export default function SettingsPage() {
       {
         id: "client-hub",
         label: intl.formatMessage({ id: "settings.sidebar.clientHub" }),
-        visible: isFeatureEnabled("client-hub"),
+        // visible: isFeatureEnabled("client-hub"),
+        visible: true,
       },
       {
         id: "payment-integrations",

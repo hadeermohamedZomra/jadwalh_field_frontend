@@ -79,18 +79,18 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       visible: isFeatureEnabled("service_requests") && hasServiceRequestsIndex,
     },
     {
-      id: "jobs",
-      labelKey: "sidebar.jobs",
-      icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
-      path: "/jobs",
-      visible: isFeatureEnabled("jobs") && hasJobsIndex,
-    },
-    {
       id: "quotes",
       labelKey: "sidebar.quotes",
       icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
       path: "/quotes",
       visible: hasQuotesIndex && isFeatureEnabled("quotes"),
+    },
+    {
+      id: "jobs",
+      labelKey: "sidebar.jobs",
+      icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
+      path: "/jobs",
+      visible: isFeatureEnabled("jobs") && hasJobsIndex,
     },
     {
       id: "invoices",
