@@ -1378,6 +1378,7 @@ export function AddInvoiceForm() {
     resetClientPropertyForEdit,
     resolveLinkedJobsFromJobIds,
     cancelJobsModal,
+    removeJobSelection,
   } = useInvoiceJobSelectionFlow({
     isEditMode,
     setValue,
@@ -1390,14 +1391,11 @@ export function AddInvoiceForm() {
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
 
+  console.log("invoiceJobSelections", invoiceJobSelections);
+
   const serviceSubtotal = useMemo(
-    () =>
-      computeInvoiceProductsSubtotal(
-        serviceItems,
-        invoiceJobSelections,
-        clientJobsCatalog,
-      ),
-    [serviceItems, invoiceJobSelections, clientJobsCatalog],
+    () => computeInvoiceProductsSubtotal(serviceItems),
+    [serviceItems],
   );
 
   const resetTaxAndDiscountFields = useCallback(() => {
@@ -2487,8 +2485,9 @@ export function AddInvoiceForm() {
               showServiceDatePerLine
               onServiceDateChange={handleServiceDateChange}
               profileDateFormat={profileDateFormat}
-              onRemoveServiceItem={(item) => {
+               onRemoveServiceItem={(item) => {
                 setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+                removeJobSelection(item.id);
                 setProductModalFieldErrorsByItemId((prev) => {
                   const next = { ...prev };
                   delete next[item.id];

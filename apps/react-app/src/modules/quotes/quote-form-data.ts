@@ -41,6 +41,9 @@ function appendQuoteProductToFormData(
   formData.append(`${base}[description]`, product.description);
   formData.append(`${base}[quantity]`, String(product.quantity));
   formData.append(`${base}[unit_price]`, String(product.unit_price));
+  if (product.unit_cost != null) {
+    formData.append(`${base}[unit_cost]`, String(product.unit_cost));
+  }
   formData.append(`${base}[total]`, String(product.total));
   formData.append(`${base}[item_type]`, product.item_type);
   formData.append(`${base}[sort_order]`, String(product.sort_order));

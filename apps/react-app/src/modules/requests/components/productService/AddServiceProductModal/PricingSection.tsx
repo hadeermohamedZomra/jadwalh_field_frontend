@@ -229,7 +229,7 @@ export function PricingSection({
             ? createPortal(
                 <div
                   ref={popoverContentRef}
-                  className="unit-price-details fixed z-[10001] box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg"
+                  className="unit-price-details fixed z-[9999999] box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg"
                   style={{
                     top: popoverPosition.top,
                     left: popoverPosition.left,

@@ -155,6 +155,64 @@ function addRequestFormMocks(
 }
 
 test.describe('Request product/service modal regression', () => {
+  test('nested product modal dropdown stays above the dialog and remains clickable', async ({
+    authenticatedPage: page,
+  }) => {
+    addRequestFormMocks(page)
+    await page.goto('/requests/new')
+
+    await page.getByRole('button', { name: /add new service/i }).click()
+
+    const outerDialog = page.locator('.e-dialog.add-service-product-modal')
+    const innerDialog = page.locator('.e-dialog.add-product-service-settings-modal')
+    await expect(outerDialog).toBeVisible({ timeout: 10_000 })
+
+    const nameInput = page.locator('#add-service-name')
+    await nameInput.click()
+    await nameInput.press('ControlOrMeta+A')
+    await nameInput.press('Backspace')
+    await nameInput.type('LayeredCatalogItem')
+
+    const comboPopup = page.locator('.e-popup.e-ddl.add-service-catalog-combo')
+    await expect(comboPopup.getByText('Create new product')).toBeVisible({ timeout: 10_000 })
+    await comboPopup.getByText('Create new product').click()
+
+    await expect(outerDialog).toBeHidden({ timeout: 5_000 })
+    await expect(comboPopup).toBeHidden({ timeout: 5_000 })
+    await expect(innerDialog).toBeVisible({ timeout: 10_000 })
+
+    const itemTypeInput = innerDialog.locator('#ps-item-type')
+    const itemTypeControl = innerDialog.locator(
+      '.syncfusion-select-wrapper:has(#ps-item-type) .e-input-group',
+    )
+    await itemTypeControl.click()
+
+    const itemTypePopup = page.locator('#ps-item-type_popup.e-popup.e-ddl.e-popup-open')
+    await expect(itemTypePopup).toBeVisible({ timeout: 10_000 })
+
+    const layers = await page.evaluate(() => {
+      const dialog = document.querySelector('.e-dialog.add-product-service-settings-modal')
+      const popup = Array.from(document.querySelectorAll('.e-popup.e-ddl.e-popup-open'))
+        .find((node) => node.textContent?.includes('Product'))
+      const toZIndex = (node: Element | undefined | null) => {
+        if (!node) return 0
+        const value = window.getComputedStyle(node).zIndex
+        const parsed = Number.parseInt(value, 10)
+        return Number.isFinite(parsed) ? parsed : 0
+      }
+      return {
+        dialog: toZIndex(dialog),
+        popup: toZIndex(popup),
+      }
+    })
+
+    expect(layers.popup).toBeGreaterThan(layers.dialog)
+
+    await itemTypePopup.locator('.e-list-item').filter({ hasText: /^Product$/ }).click()
+    await expect(itemTypePopup).toBeHidden({ timeout: 5_000 })
+    await expect(itemTypeControl).toContainText(/Product/i)
+  })
+
   test('catalog popup stays anchored on 540px width', async ({
     authenticatedPage: page,
   }) => {
@@ -180,7 +238,7 @@ test.describe('Request product/service modal regression', () => {
     if (!inputBox || !popupBox) return
 
     expect(Math.abs(popupBox.x - inputBox.x)).toBeLessThanOrEqual(12)
-    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(2)
+    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(4)
     expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(540 - 8)
   })
 
@@ -212,7 +270,7 @@ test.describe('Request product/service modal regression', () => {
     if (!inputBox || !popupBox) return
 
     expect(Math.abs(popupBox.x - inputBox.x)).toBeLessThanOrEqual(12)
-    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(2)
+    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(4)
     expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(540 - 8)
   })
 

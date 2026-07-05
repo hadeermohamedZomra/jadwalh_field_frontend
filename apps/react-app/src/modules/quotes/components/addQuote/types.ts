@@ -6,7 +6,10 @@ export interface QuoteProductServiceItem extends ProductServiceItem {
   is_text_only?: boolean;
   /** Optional upsell line the client can accept or decline. */
   is_optional?: boolean;
-  /** Default selected state for optional lines (display only; still counts toward total). */
+  /**
+   * Whether the line is selected. Defaults to true; non-optional lines are always selected.
+   * Marking a line optional resets it to false until the client selects it.
+   */
   is_selected?: boolean;
 }
 

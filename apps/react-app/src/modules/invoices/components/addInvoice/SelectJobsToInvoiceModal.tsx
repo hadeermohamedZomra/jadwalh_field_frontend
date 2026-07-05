@@ -227,9 +227,10 @@ export function SelectJobsToInvoiceModal({
       if (labelKey === "invoices.selectJobs.completedVisitsZero") {
         return intl.formatMessage({ id: labelKey });
       }
+      const visits = getRecurringJobSelectableVisits(job);
       return intl.formatMessage(
         { id: labelKey },
-        { count: job.un_invoiced ?? job.visits?.length ?? 0 },
+        { count: visits.length },
       );
     }
     return formatCurrency(job.un_invoiced ?? 0);
@@ -371,7 +372,7 @@ export function SelectJobsToInvoiceModal({
                             <StatusBadge
                               status={jobStatus.status}
                               label={jobStatus.statusLabel}
-                              className="shrink-0"
+                              className="shrink-0 truncate"
                             />
                           </td>
                           <td className="max-w-[200px] py-3 pe-3 font-medium text-[#111827]">

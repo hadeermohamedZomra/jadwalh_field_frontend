@@ -252,7 +252,8 @@ export function AddQuoteForm() {
     useCatalogEndpoint: true,
   });
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
-  useGetProductsAndServicesSettings();
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const showCosts = productsServicesSettings?.show_costs ?? true;
   const { data: usersResponse } = useGetAllTeamMembers();
   const { data: clientsResponse } = useGetAllClients();
   const { data: requestPrefillData, isLoading: isRequestPrefillLoading } =
@@ -825,7 +826,7 @@ export function AddQuoteForm() {
           ...base,
           is_optional: prev?.is_optional === true ? true : undefined,
           is_selected:
-            prev?.is_optional === true ? prev.is_selected === true : undefined,
+            prev?.is_optional === true ? prev.is_selected === true : true,
         } satisfies QuoteProductServiceItem;
       };
 
@@ -1173,13 +1174,18 @@ export function AddQuoteForm() {
 
   return (
     <div
-      ref={scrollRootRef}
-      className={`${boundedScrollRootClassName} flex flex-1 flex-col items-center overflow-y-auto bg-[#EEEEEE] px-4 pb-8 md:px-6`}
+      className="flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] px-4 pb-8 md:px-6"
     >
-      <form
-        className="flex w-full flex-col items-center mb-5"
-        onSubmit={handleSubmit(() => onSubmit("save"))}
+      <div
+        ref={scrollRootRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
       >
+        <div className="flex w-full flex-col items-center">
+          <form
+            className="flex w-full max-w-full flex-col items-center"
+            onSubmit={handleSubmit(() => onSubmit("save"))}
+          >
         <QuoteFormHeader
           isRTL={isRTL}
           containerWidth={containerWidth}
@@ -1322,7 +1328,9 @@ export function AddQuoteForm() {
             }
           />
         </div>
-      </form>
+            </form>
+          </div>
+        </div>
 
       <AddClientModal
         isOpen={isAddClientModalOpen}
@@ -1390,6 +1398,7 @@ export function AddQuoteForm() {
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
+        showCosts={showCosts}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
@@ -1429,6 +1438,7 @@ export function AddQuoteForm() {
 
       <AddProductServiceModal
         isOpen={isCreateCatalogProductModalOpen}
+        showCosts={showCosts}
         onClose={() => {
           setIsCreateCatalogProductModalOpen(false);
           setPendingCreatedProductFlow(null);

@@ -23,6 +23,7 @@ export interface CreateQuoteItemPayload {
   description: string;
   quantity: number;
   unit_price: number;
+  unit_cost?: number;
   total: number;
   item_type: QuoteItemTypeApi;
   sort_order: number;
@@ -117,10 +118,16 @@ export function mapQuoteServiceItemToPayload(
   if (typeof item.productId === "number" && item.productId > 0) {
     payload.product_id = item.productId;
   }
+  const unitCost = Number(item.unitCost);
+  if (Number.isFinite(unitCost) && unitCost > 0) {
+    payload.unit_cost = unitCost;
+  }
   if (item.is_optional) {
     payload.is_optional = true;
   }
-  payload.is_selected = item.is_optional ? item.is_selected === true : false;
+  // Non-optional lines are always selected (is_selected defaults to true). Optional lines
+  // reflect the per-line selection checkbox, which defaults to false until the client selects it.
+  payload.is_selected = item.is_optional ? item.is_selected === true : true;
   if (options?.forUpdate) {
     const lineId = parseServerLineItemId(item.id);
     if (lineId != null) payload.id = lineId;
