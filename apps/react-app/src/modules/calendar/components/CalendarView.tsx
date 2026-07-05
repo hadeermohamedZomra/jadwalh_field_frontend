@@ -25,7 +25,7 @@ import type { CalendarPreferences } from "../types";
 import type { ColorRule } from "@/modules/settings/components/calendar/types";
 import { useCalendarViewState } from "../hooks/use-calendar-view-state";
 import { useCalendarEvents } from "../hooks/use-calendar-events";
-import { useUpdateReminder } from "@/services/reminders-service";
+import { useUpdateReminder, type SavedReminderUpdate } from "@/services/reminders-service";
 import { useScheduleHandlers } from "../hooks/use-schedule-handlers";
 import { useDragPreviewTracker } from "../hooks/use-drag-preview-tracker";
 import { useContextMenu } from "../hooks/use-context-menu";
@@ -55,6 +55,7 @@ import {
   scheduleVisitToDetailsTarget,
   unscheduledVisitToDetailsTarget,
 } from "../utils/calendar-event-details";
+import { applyUpdatePayloadToCalendarReminder } from "../utils/calendar-events-mapper";
 import {
   VisitDetailsModal,
   type VisitDetailsEditPayload,
@@ -450,6 +451,35 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setEditModalOpen(false);
   }, []);
 
+  const handleReminderSaved = useCallback(
+    (saved: SavedReminderUpdate) => {
+      const assigneeNames = (saved.payload.user_ids ?? [])
+        .map((id) => teamMembersRaw.find((member) => member.id === id)?.name)
+        .filter((name): name is string => Boolean(name));
+
+      const mergeSavedReminder = (reminder: CalendarReminder) =>
+        applyUpdatePayloadToCalendarReminder(
+          reminder,
+          saved.payload,
+          assigneeNames,
+        );
+
+      setActiveReminder((prev) => {
+        if (!prev || prev.id !== saved.reminderId) return prev;
+        return mergeSavedReminder(prev);
+      });
+
+      setInvoiceReminderPopover((prev) => {
+        if (!prev.reminder || prev.reminder.id !== saved.reminderId) return prev;
+        return {
+          ...prev,
+          reminder: mergeSavedReminder(prev.reminder),
+        };
+      });
+    },
+    [teamMembersRaw],
+  );
+
   const {
     scheduledVisits,
     unscheduledVisits,
@@ -731,6 +761,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         reminder={activeReminder}
         isOpen={editModalOpen}
         onClose={closeReminderEdit}
+        onSaved={handleReminderSaved}
       />
 
       {eventDetailsTarget?.source === "visit" ? (

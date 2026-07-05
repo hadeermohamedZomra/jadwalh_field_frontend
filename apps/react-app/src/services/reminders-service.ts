@@ -5,6 +5,10 @@ import {
 } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { getAuthTenant } from "@jadwalh-field/utils";
+import {
+  patchCalendarEventsCache,
+  type CalendarReminderApi,
+} from "./calendar-events-service";
 
 // ─── Response shapes ────────────────────────────────────────────────────────
 
@@ -69,6 +73,11 @@ export interface UpdateReminderPayload {
   user_ids?: number[] | null;
 }
 
+export interface SavedReminderUpdate {
+  reminderId: number;
+  payload: UpdateReminderPayload;
+}
+
 // ─── URL helpers ──────────────────────────────────────────────────────────────
 
 const getReminderUrl = (id: number) =>
@@ -119,6 +128,84 @@ async function updateReminder(
   return data;
 }
 
+function reminderMatchesId(
+  reminder: CalendarReminderApi,
+  reminderId: number,
+): boolean {
+  return (
+    reminder.id === reminderId ||
+    (reminder.id == null && reminder.module_id === reminderId)
+  );
+}
+
+function applyOptimisticReminderUpdate(
+  reminder: CalendarReminderApi,
+  reminderId: number,
+  payload: UpdateReminderPayload,
+): CalendarReminderApi {
+  if (!reminderMatchesId(reminder, reminderId)) {
+    return reminder;
+  }
+
+  const assignees =
+    payload.user_ids != null
+      ? payload.user_ids.map((userId) => userId)
+      : reminder.assignees;
+
+  return {
+    ...reminder,
+    details: payload.details ?? reminder.details,
+    description: payload.details ?? reminder.description,
+    start_date: payload.start_date ?? reminder.start_date,
+    end_date: payload.end_date ?? reminder.end_date,
+    start_time: payload.start_time,
+    end_time: payload.end_time,
+    is_schedule_later: payload.is_schedule_later,
+    assignees,
+  };
+}
+
+function patchReminderViewCache(
+  queryClient: ReturnType<typeof useQueryClient>,
+  reminderId: number,
+  payload: UpdateReminderPayload,
+) {
+  queryClient.setQueryData<ReminderViewResource>(
+    reminderViewQueryKey(reminderId),
+    (current) => {
+      if (!current) return current;
+
+      const assignees =
+        payload.user_ids != null
+          ? payload.user_ids.map((userId) => {
+              const existing = current.assignees.find(
+                (assignee) => assignee.id === userId,
+              );
+              return (
+                existing ?? {
+                  id: userId,
+                  first_name: null,
+                  last_name: null,
+                }
+              );
+            })
+          : current.assignees;
+
+      return {
+        ...current,
+        details: payload.details ?? current.details,
+        start_date: payload.start_date ?? current.start_date,
+        end_date: payload.end_date ?? current.end_date,
+        start_time: payload.start_time,
+        end_time: payload.end_time,
+        is_any_time: payload.is_any_time,
+        is_schedule_later: payload.is_schedule_later,
+        assignees,
+      };
+    },
+  );
+}
+
 export function useUpdateReminder() {
   const queryClient = useQueryClient();
 
@@ -130,7 +217,15 @@ export function useUpdateReminder() {
       id: number;
       payload: UpdateReminderPayload;
     }) => updateReminder(id, payload),
-    onSuccess: (_data, { id }) => {
+    onSuccess: (_data, { id, payload }) => {
+      patchCalendarEventsCache(queryClient, (current) => ({
+        ...current,
+        reminders: current.reminders.map((reminder) =>
+          applyOptimisticReminderUpdate(reminder, id, payload),
+        ),
+      }));
+      patchReminderViewCache(queryClient, id, payload);
+
       void queryClient.invalidateQueries({ queryKey: ["calendar", "events"] });
       void queryClient.invalidateQueries({
         queryKey: reminderViewQueryKey(id),

@@ -42,13 +42,24 @@ interface ReminderDetailsModalProps {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+function getClientDetailRowClass(isRtl: boolean, alignTop = false) {
+  return [
+    "grid w-full gap-x-4 text-start",
+    isRtl
+      ? "grid-cols-[9rem_minmax(0,1fr)_auto]"
+      : "grid-cols-[4.5rem_minmax(0,1fr)_auto]",
+    alignTop ? "items-start" : "items-center",
+    "py-2",
+  ].join(" ");
+}
+
 const CLIENT_DETAIL_LABEL_CLASS =
-  "w-[72px] shrink-0 whitespace-nowrap text-sm text-[var(--color-text-primary)]";
+  "min-w-0 text-sm text-[var(--color-text-primary)]";
 
 const CLIENT_DETAIL_LINK_LABEL_CLASS =
-  "w-[72px] shrink-0 whitespace-nowrap text-sm text-accent underline underline-offset-2";
+  "min-w-0 text-sm text-accent underline underline-offset-2";
 
-const CLIENT_DETAIL_VALUE_CLASS = "min-w-0 flex-1 ps-8";
+const CLIENT_DETAIL_VALUE_CLASS = "min-w-0";
 
 export function ReminderDetailsModal({
   reminderId,
@@ -250,46 +261,44 @@ export function ReminderDetailsModal({
         </p>
         <div className="space-y-1 pb-1">
           {/* Name */}
-          <div className="py-2">
-            {(client?.id ?? reminder?.clientId ?? 0) > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  navigate(`/clients/${client?.id ?? reminder?.clientId}`);
-                  onClose();
-                }}
-                className="flex w-full items-center text-start"
-              >
-                <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
-                  {formatMessage({ id: "calendar.reminder.clientName" })}
-                </span>
-                <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-accent underline underline-offset-2`}>
-                  {clientName}
-                </span>
-                <ChevronIcon
-                  className="h-4 w-4 shrink-0 text-[#0D2B46]"
-                  aria-hidden
-                />
-              </button>
-            ) : (
-              <div className="flex items-center text-start">
-                <span className={CLIENT_DETAIL_LABEL_CLASS}>
-                  {formatMessage({ id: "calendar.reminder.clientName" })}
-                </span>
-                <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)]`}>
-                  {clientName}
-                </span>
-              </div>
-            )}
-          </div>
+          {(client?.id ?? reminder?.clientId ?? 0) > 0 ? (
+            <button
+              type="button"
+              onClick={() => {
+                navigate(`/clients/${client?.id ?? reminder?.clientId}`);
+                onClose();
+              }}
+              className={getClientDetailRowClass(isRtl)}
+            >
+              <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
+                {formatMessage({ id: "calendar.reminder.clientName" })}
+              </span>
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-accent underline underline-offset-2`}>
+                {clientName}
+              </span>
+              <ChevronIcon
+                className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                aria-hidden
+              />
+            </button>
+          ) : (
+            <div className={getClientDetailRowClass(isRtl)}>
+              <span className={CLIENT_DETAIL_LABEL_CLASS}>
+                {formatMessage({ id: "calendar.reminder.clientName" })}
+              </span>
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)]`}>
+                {clientName}
+              </span>
+            </div>
+          )}
 
           {/* Phone — only if present */}
           {clientPhone ? (
-            <div className="flex items-center py-2 text-start">
+            <div className={getClientDetailRowClass(isRtl)}>
               <span className={CLIENT_DETAIL_LABEL_CLASS}>
                 {formatMessage({ id: "calendar.reminder.clientPhone" })}
               </span>
-              <span className={`${CLIENT_DETAIL_VALUE_CLASS} text-sm text-[var(--color-text-primary)] ![direction:ltr]`}>
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} text-sm text-[var(--color-text-primary)] ![direction:ltr] [unicode-bidi:plaintext]`}>
                 {clientPhone}
               </span>
               <a
@@ -304,11 +313,11 @@ export function ReminderDetailsModal({
 
           {/* Email */}
           {client?.email ? (
-            <div className="flex items-center py-2 text-start">
+            <div className={getClientDetailRowClass(isRtl)}>
               <span className={CLIENT_DETAIL_LABEL_CLASS}>
                 {formatMessage({ id: "calendar.reminder.clientEmail" })}
               </span>
-              <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)] ![direction:ltr]`}>
+              <span className={`${CLIENT_DETAIL_VALUE_CLASS} truncate text-sm text-[var(--color-text-primary)] ![direction:ltr] [unicode-bidi:plaintext]`}>
                 {client.email}
               </span>
               <a
@@ -331,33 +340,32 @@ export function ReminderDetailsModal({
           </p>
           <div className="space-y-1 pb-1">
             {client.addresses.map((addr) => (
-              <div key={addr.id} className="py-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigate(`/clients/${client.id}?tab=properties`);
-                    onClose();
-                  }}
-                  className="flex w-full items-center text-start"
-                >
-                  <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
-                    {formatMessage({ id: "calendar.reminder.address" })}
-                  </span>
+              <button
+                key={addr.id}
+                type="button"
+                onClick={() => {
+                  navigate(`/clients/${client.id}?tab=properties`);
+                  onClose();
+                }}
+                className={getClientDetailRowClass(isRtl, true)}
+              >
+                <span className={CLIENT_DETAIL_LINK_LABEL_CLASS}>
+                  {formatMessage({ id: "calendar.reminder.address" })}
+                </span>
 
-                  <div className={`${CLIENT_DETAIL_VALUE_CLASS} flex flex-col items-start gap-1`}>
-                    <span className="min-w-0 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
-                      {addr.title}
-                    </span>
-                    <span className="min-w-0 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
-                      {formatPropertyAddressCardLine(addr)}
-                    </span>
-                  </div>
-                  <ChevronIcon
-                    className="ms-auto mt-0.5 h-4 w-4 shrink-0 self-start text-[#0D2B46]"
-                    aria-hidden
-                  />
-                </button>
-              </div>
+                <div className={`${CLIENT_DETAIL_VALUE_CLASS} flex flex-col gap-1`}>
+                  <span className="min-w-0 whitespace-pre-wrap text-start text-sm text-accent underline underline-offset-2">
+                    {addr.title}
+                  </span>
+                  <span className="min-w-0 whitespace-pre-wrap text-start text-sm text-accent underline underline-offset-2">
+                    {formatPropertyAddressCardLine(addr)}
+                  </span>
+                </div>
+                <ChevronIcon
+                  className="mt-0.5 h-4 w-4 shrink-0 self-start text-[#0D2B46]"
+                  aria-hidden
+                />
+              </button>
             ))}
           </div>
         </div>

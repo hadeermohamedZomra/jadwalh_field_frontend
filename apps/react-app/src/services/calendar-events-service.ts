@@ -196,7 +196,7 @@ export async function updateCalendarEvent(
   return data;
 }
 
-function patchCalendarEventsCache(
+export function patchCalendarEventsCache(
   queryClient: QueryClient,
   updater: (current: CalendarEventsData) => CalendarEventsData,
 ) {

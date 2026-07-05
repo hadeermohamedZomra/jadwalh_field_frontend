@@ -20,6 +20,10 @@ import type { InvoiceReminderPopoverState } from "./types";
 const POPOVER_WIDTH = 340;
 const VIEWPORT_MARGIN = 8;
 
+function getPopoverWidth(viewportWidth = window.innerWidth): number {
+  return Math.min(POPOVER_WIDTH, viewportWidth - VIEWPORT_MARGIN * 2);
+}
+
 interface PopoverPosition {
   x: number;
   y: number;
@@ -75,7 +79,7 @@ export function InvoiceReminderPopover({
 
   const reminder = state.reminder;
   const [position, setPosition] = useState<PopoverPosition>(() =>
-    clampPosition(state.anchorLeft, state.anchorTop, POPOVER_WIDTH, 0),
+    clampPosition(state.anchorLeft, state.anchorTop, getPopoverWidth(), 0),
   );
   const [isDragging, setIsDragging] = useState(false);
   const dragOffsetRef = useRef<{ x: number; y: number } | null>(null);
@@ -175,7 +179,7 @@ export function InvoiceReminderPopover({
     const onMove = (event: MouseEvent) => {
       if (!dragOffsetRef.current) return;
       const el = popoverRef.current;
-      const popoverW = el?.offsetWidth ?? POPOVER_WIDTH;
+      const popoverW = el?.offsetWidth ?? getPopoverWidth();
       const popoverH = el?.offsetHeight ?? 400;
       setPosition({
         x: Math.max(
@@ -337,16 +341,16 @@ export function InvoiceReminderPopover({
         position: "fixed",
         left: position.x,
         top: position.y,
-        width: POPOVER_WIDTH,
+        width: `min(${POPOVER_WIDTH}px, calc(100vw - ${VIEWPORT_MARGIN * 2}px))`,
         maxHeight: `calc(100dvh - ${VIEWPORT_MARGIN * 2}px)`,
         zIndex: 9000,
         userSelect: isDragging ? "none" : undefined,
       }}
-      className="flex flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-lg"
+      className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-lg"
     >
       <div
         onMouseDown={handleHeaderMouseDown}
-        className={`flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5 select-none ${
+        className={`flex items-center justify-between border-b border-[#E5E7EB] px-3 py-2.5 select-none sm:px-4 ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
@@ -373,16 +377,16 @@ export function InvoiceReminderPopover({
         </button>
       </div>
 
-      <div ref={scrollContentRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-        <div className="space-y-3">
-          <div>
+      <div ref={scrollContentRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-4">
+        <div className="min-w-0 space-y-3">
+          <div className="min-w-0">
             <h2
               id="invoice-reminder-popover-title"
-              className="text-base font-semibold leading-snug text-foreground"
+              className="break-words text-base font-semibold leading-snug text-foreground"
             >
               {reminderTitle}
             </h2>
-            <p className="mt-0.5 text-sm text-[#6B7280]">
+            <p className="mt-0.5 break-words text-sm text-[#6B7280]">
               {formatMessage({ id: "calendar.reminder.subtitle" })}
             </p>
           </div>
@@ -391,18 +395,18 @@ export function InvoiceReminderPopover({
             <button
               type="button"
               onClick={handleCreateInvoice}
-              className="inline-flex items-center gap-2 text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
+              className="inline-flex max-w-full flex-wrap items-center gap-2 text-start text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
             >
               <MdOutlineReceiptLong className="h-4 w-4 shrink-0" aria-hidden />
               {formatMessage({ id: "calendar.reminder.createInvoice" })}
             </button>
           ) : null}
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <SectionLabel>
               {formatMessage({ id: "calendar.reminder.details" })}
             </SectionLabel>
-            <p className="text-sm text-foreground">
+            <p className="break-words text-sm text-foreground">
               {reminder.clientId > 0 ? (
                 <button
                   type="button"
@@ -436,7 +440,7 @@ export function InvoiceReminderPopover({
           </div>
 
           {/* ── Team / Assignees ─────────────────────────────────────────────── */}
-          <div className="space-y-1" ref={teamDropdownRef}>
+          <div className="min-w-0 space-y-1" ref={teamDropdownRef}>
             <label className="block text-sm font-semibold text-foreground">
               {formatMessage({ id: "calendar.reminder.team" })}
             </label>
@@ -450,7 +454,7 @@ export function InvoiceReminderPopover({
                 setTeamDropdownOpen(true);
                 searchInputRef.current?.focus();
               }}
-              className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded border border-[#D1D5DB] bg-[#F3F4F6] px-2 py-1 cursor-text"
+              className="flex min-h-[38px] min-w-0 flex-wrap items-center gap-1.5 rounded border border-[#D1D5DB] bg-[#F3F4F6] px-2 py-1 cursor-text"
             >
               {selectedMembers.map((member) => (
                 <span
@@ -480,7 +484,7 @@ export function InvoiceReminderPopover({
                     ? formatMessage({ id: "addRequest.assignToPlaceholder" })
                     : ""
                 }
-                className="min-w-[80px] flex-1 border-0 bg-transparent py-0.5 text-sm text-foreground placeholder:text-[#9CA3AF] outline-none"
+                className="min-w-0 flex-1 border-0 bg-transparent py-0.5 text-sm text-foreground placeholder:text-[#9CA3AF] outline-none"
               />
             </div>
 
@@ -523,48 +527,48 @@ export function InvoiceReminderPopover({
           </div>
 
           {reminder.description ? (
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <SectionLabel>
                 {formatMessage({ id: "calendar.reminder.description" })}
               </SectionLabel>
-              <p className="text-sm leading-relaxed text-[#374151]">
+              <p className="break-words text-sm leading-relaxed text-[#374151]">
                 {reminder.description}
               </p>
             </div>
           ) : null}
 
           {reminder.location ? (
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <SectionLabel>
                 {formatMessage({ id: "calendar.reminder.location" })}
               </SectionLabel>
-              <p className="text-sm leading-relaxed text-[#374151]">
+              <p className="break-words text-sm leading-relaxed text-[#374151]">
                 {reminder.location}
               </p>
             </div>
           ) : null}
 
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <SectionLabel>
               {formatMessage({ id: "calendar.reminder.start" })}
             </SectionLabel>
-            <p className="text-sm text-foreground">{startDateLabel}</p>
-            <p className="text-sm text-[#6B7280]">{startTimeLabel}</p>
+            <p className="break-words text-sm text-foreground">{startDateLabel}</p>
+            <p className="break-words text-sm text-[#6B7280]">{startTimeLabel}</p>
           </div>
         </div>
       </div>
 
-      <div className="flex shrink-0 gap-3 border-t border-[#E5E7EB] px-4 py-3">
+      <div className="flex min-w-0 shrink-0 gap-2 border-t border-[#E5E7EB] px-3 py-3 sm:gap-3 sm:px-4">
         <SyncfusionButton
           variant="secondary"
-          className="flex-1"
+          className="min-w-0 flex-1"
           onClick={handleEdit}
         >
           {formatMessage({ id: "calendar.reminder.edit" })}
         </SyncfusionButton>
         <SyncfusionButton
           variant="primary"
-          className="flex-1"
+          className="min-w-0 flex-1"
           onClick={handleDetails}
         >
           {formatMessage({ id: "calendar.reminder.detailsButton" })}

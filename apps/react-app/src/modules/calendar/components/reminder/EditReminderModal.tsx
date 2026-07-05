@@ -10,7 +10,7 @@ import {
   SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { useUpdateReminder, useGetReminderView } from "@/services/reminders-service";
+import { useUpdateReminder, useGetReminderView, type SavedReminderUpdate } from "@/services/reminders-service";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import type { CalendarReminder } from "../../types";
 
@@ -34,7 +34,7 @@ interface EditReminderModalProps {
   reminder: CalendarReminder | null;
   isOpen: boolean;
   onClose: () => void;
-  onSaved?: () => void;
+  onSaved?: (saved: SavedReminderUpdate) => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -70,6 +70,7 @@ export function EditReminderModal({
   const [teamSearch, setTeamSearch] = useState("");
   const teamContainerRef = useRef<HTMLDivElement>(null);
   const teamSearchRef = useRef<HTMLInputElement>(null);
+  const userTouchedAssigneesRef = useRef(false);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -107,6 +108,7 @@ export function EditReminderModal({
   // Prefill when reminder changes or modal opens
   useEffect(() => {
     if (!isOpen || !reminder) return;
+    userTouchedAssigneesRef.current = false;
     const startDate = reminder.startDate ?? "";
     const endDate = reminder.endDate ?? startDate;
     const isScheduleLater = reminder.isScheduleLater ?? false;
@@ -127,6 +129,19 @@ export function EditReminderModal({
     setTeamSearch("");
     setTeamDropdownOpen(false);
   }, [isOpen, reminder, reset]);
+
+  // Prefer view assignees once loaded without clobbering in-progress edits
+  useEffect(() => {
+    if (!isOpen || userTouchedAssigneesRef.current || !view?.assignees) {
+      return;
+    }
+
+    setValue(
+      "userIds",
+      view.assignees.map((assignee) => assignee.id),
+      { shouldValidate: false },
+    );
+  }, [isOpen, view, setValue]);
 
   const scheduleLater = watch("scheduleLater");
   const anytime = watch("anytime");
@@ -170,6 +185,7 @@ export function EditReminderModal({
 
   const toggleMember = useCallback(
     (id: number) => {
+      userTouchedAssigneesRef.current = true;
       const current = getValues("userIds");
       setValue(
         "userIds",
@@ -203,7 +219,7 @@ export function EditReminderModal({
       { id: reminderId, payload },
       {
         onSuccess: () => {
-          onSaved?.();
+          onSaved?.({ reminderId, payload });
           onClose();
         },
       },

@@ -282,3 +282,12 @@ checkbox `enableRtl`.
 - **All-day end-date is +1 day in Syncfusion.** Subtract 1 ms before sending.
 - **Details modal data is two-phase.** Render from `CalendarReminder`, then prefer
   `view` once loaded; keep both fallbacks in derived values.
+- **`activeReminder` must be resynced after edit save.** The click-time snapshot
+  in `CalendarView` is merged via `handleReminderSaved` so overview/edit/details
+  stay in sync without re-clicking the tile. `useUpdateReminder` also optimistically
+  patches `reminders[]` in the events cache and the view query before invalidation.
+- **Assignee read-after-write lag (backend).** If `PUT /reminders/{id}` returns 200
+  but immediate `GET /calendar/events` or `GET /reminders/view/{id}` still returns
+  old `assignees` while other fields are updated, capture a HAR and escalate to
+  backend — the frontend patch above masks this for the current session but server
+  reads should still be fixed.

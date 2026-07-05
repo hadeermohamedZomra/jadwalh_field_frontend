@@ -262,6 +262,29 @@ export function reminderToUpdatePayload(
   return { ...base, ...overrides };
 }
 
+/** Merge a successful PUT payload back into the in-memory CalendarReminder model. */
+export function applyUpdatePayloadToCalendarReminder(
+  reminder: CalendarReminder,
+  payload: UpdateReminderPayload,
+  assigneeNames?: string[],
+): CalendarReminder {
+  const nextDetails = payload.details ?? reminder.details ?? null;
+
+  return {
+    ...reminder,
+    details: nextDetails,
+    description: nextDetails ?? reminder.description,
+    startDate: payload.start_date ?? reminder.startDate,
+    endDate: payload.end_date ?? reminder.endDate ?? reminder.startDate,
+    startTime: payload.start_time,
+    endTime: payload.end_time,
+    isAnytime: payload.is_any_time,
+    isScheduleLater: payload.is_schedule_later,
+    assigneeIds: payload.user_ids ?? reminder.assigneeIds,
+    assigneeNames: assigneeNames ?? reminder.assigneeNames,
+  };
+}
+
 export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVisit {
   const { startTime, endTime, isAllDay } = resolveEventTimes(api);
   const reminder = apiReminderToCalendarReminder(api);
