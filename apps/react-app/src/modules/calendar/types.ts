@@ -89,6 +89,12 @@ export function isInvoiceReminderVisit(visit: ScheduleVisit): boolean {
   return visit.Module === INVOICE_REMINDER_MODULE && visit.Reminder != null;
 }
 
+export function isInvoiceReminderUnscheduledVisit(
+  visit: UnscheduledVisit,
+): boolean {
+  return visit.Module === INVOICE_REMINDER_MODULE && visit.Reminder != null;
+}
+
 export interface UnscheduledVisit {
   Id: number;
   Module: string;
@@ -99,6 +105,8 @@ export interface UnscheduledVisit {
   IsAllDay?: boolean;
   Description?: string;
   AssigneeName?: string;
+  /** Populated when Module is invoice_reminder. */
+  Reminder?: CalendarReminder;
 }
 
 export interface CalendarVisibleRange {

@@ -129,6 +129,28 @@ const jobNavId = reminder.jobId || reminder.moduleId || 0;
 > button does nothing" bug. Guard on `clientId` and resolve the job id via the
 > fallback chain instead.
 
+### 4.1b `ScheduleVisit.Id` must be the reminder pk (not `module_id`)
+
+Syncfusion uses `ScheduleVisit.Id` as the unique event key in `eventSettings.dataSource`.
+For invoice reminders this **must** be the reminder's own primary key (`api.id`), **not**
+`module_id` (the parent job id). Multiple reminders for the same job share the same
+`module_id`; reusing it as `Id` causes stacked duplicate tiles and click handlers that
+always resolve to the first reminder in the feed.
+
+```ts
+// calendar-events-mapper.ts — apiReminderToScheduleVisit
+Id: resolveReminderPrimaryKey(api), // api.id, never module_id alone
+JobId: api.module_id,                 // parent job — navigation only
+Reminder: { id: api.id, moduleId: api.module_id, ... },
+```
+
+Click resolution in `resolveScheduleVisitFromEventData` matches invoice reminders by
+`visit.Reminder.id` first, then falls back to `visit.Id`.
+
+The feed is deduped by reminder pk (`dedupeRemindersById`) before mapping. If
+`GET /calendar/events` still returns duplicate rows for the same `id` after a hard
+refresh, capture the response and escalate to backend.
+
 ### 4.2 `module_title` preferred over `job_number` (use `||`, not `??`)
 
 `job_number` from the calendar feed can be an **empty string** (`""`). The mapper
@@ -151,6 +173,10 @@ const label =
 | `is_schedule_later = true` | Unscheduled (in the side panel) | cleared (`null`) | cleared (`null`) |
 | `is_any_time = true` | Has a date but no specific time (all-day) | set | cleared (`null`) |
 | both false | Fully scheduled | set | set |
+
+Reminders with `is_schedule_later = true` are mapped into the unscheduled side panel
+via `apiReminderToUnscheduledVisit` (they are excluded from the calendar grid). Click
+opens the invoice reminder popover; drag onto the grid calls `updateReminder`.
 
 Rules enforced in `EditReminderModal`:
 

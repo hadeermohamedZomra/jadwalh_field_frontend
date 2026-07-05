@@ -1,4 +1,5 @@
 import type { ScheduleVisit, UnscheduledVisit } from "../types";
+import { INVOICE_REMINDER_MODULE } from "../types";
 
 export type CalendarEventDetailsTarget =
   | {
@@ -27,9 +28,24 @@ export function resolveScheduleVisitFromEventData(
 ): ScheduleVisit | undefined {
   if (!data) return undefined;
 
+  const embedded = data as ScheduleVisit;
+  if (
+    embedded.Module === INVOICE_REMINDER_MODULE &&
+    embedded.Reminder != null
+  ) {
+    return embedded;
+  }
+
   const rawId = data.Id ?? data.id ?? data.module_id;
   const numericId = Number(rawId);
   if (Number.isFinite(numericId)) {
+    const invoiceReminder = scheduledVisits.find(
+      (visit) =>
+        visit.Module === INVOICE_REMINDER_MODULE &&
+        visit.Reminder?.id === numericId,
+    );
+    if (invoiceReminder) return invoiceReminder;
+
     const fromList = scheduledVisits.find((visit) => visit.Id === numericId);
     if (fromList) return fromList;
   }

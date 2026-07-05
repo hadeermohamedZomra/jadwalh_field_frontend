@@ -12,7 +12,7 @@ interface CalendarUnscheduledPanelProps {
   syncfusionLocale: string;
   isRtl: boolean;
   formatMessage: IntlShape["formatMessage"];
-  onUnscheduledItemClick?: (visit: UnscheduledVisit) => void;
+  onUnscheduledItemClick?: (visit: UnscheduledVisit, event?: React.MouseEvent) => void;
   handleNodeDragStart: (args: DragAndDropEventArgs) => void;
   handleNodeDragging: (args: DragAndDropEventArgs) => void;
   handleNodeDragStop: (args: DragAndDropEventArgs) => void;

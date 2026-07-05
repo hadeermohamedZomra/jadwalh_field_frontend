@@ -50,6 +50,7 @@ import {
   type InvoiceReminderPopoverState,
 } from "./reminder";
 import type { CalendarReminder, ScheduleVisit, UnscheduledVisit } from "../types";
+import { isInvoiceReminderUnscheduledVisit } from "../types";
 import {
   type CalendarEventDetailsTarget,
   scheduleVisitToDetailsTarget,
@@ -165,7 +166,21 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
   );
 
   const handleUnscheduledItemClick = useCallback(
-    (visit: UnscheduledVisit) => {
+    (visit: UnscheduledVisit, event?: React.MouseEvent) => {
+      if (isInvoiceReminderUnscheduledVisit(visit) && visit.Reminder) {
+        closeQuickCreate();
+        const target = event?.currentTarget as HTMLElement | undefined;
+        const rect = target?.getBoundingClientRect();
+        setActiveReminder(visit.Reminder);
+        setInvoiceReminderPopover({
+          isOpen: true,
+          reminder: visit.Reminder,
+          anchorLeft: rect?.left ?? window.innerWidth / 2,
+          anchorTop: rect?.bottom ?? rect?.top ?? window.innerHeight / 2,
+        });
+        return;
+      }
+
       const target = unscheduledVisitToDetailsTarget(visit);
       if (!target) {
         toast.error(
@@ -175,7 +190,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
       }
       openEventDetails(target);
     },
-    [formatMessage, openEventDetails],
+    [closeQuickCreate, formatMessage, openEventDetails],
   );
 
   const closeEventDetails = useCallback(() => {

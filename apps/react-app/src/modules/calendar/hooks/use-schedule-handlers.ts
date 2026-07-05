@@ -53,6 +53,7 @@ import type {
 } from "../types";
 import { isInvoiceReminderVisit } from "../types";
 import { isCalendarDetailsModule, resolveScheduleVisitFromEventData } from "../utils/calendar-event-details";
+import { isInvoiceReminderUnscheduledVisit } from "../types";
 import type { ScheduleView } from "../utils/schedule-view";
 
 export interface ScheduleHandlersConfig {
@@ -641,14 +642,36 @@ export function useScheduleHandlers({
         isAllDay = false;
       }
 
+      const isAnyTime = isMonthDrop || isAllDay;
+
+      if (
+        isInvoiceReminderUnscheduledVisit(unscheduledVisit) &&
+        unscheduledVisit.Reminder
+      ) {
+        const endDateForApi = isAllDay
+          ? formatDateKey(new Date(endTime.getTime() - 1))
+          : formatDateKey(endTime);
+
+        updateReminder.mutate({
+          id: unscheduledVisit.Reminder.id,
+          payload: reminderToUpdatePayload(unscheduledVisit.Reminder, {
+            start_date: formatDateKey(startTime),
+            end_date: endDateForApi,
+            start_time: isAnyTime ? null : formatTimeKey(startTime),
+            end_time: isAnyTime ? null : formatTimeKey(endTime),
+            is_any_time: isAnyTime,
+            is_schedule_later: false,
+          }),
+        });
+        return;
+      }
+
       const scheduledVisit = unscheduledVisitToScheduleVisit(
         unscheduledVisit,
         startTime,
         endTime,
         isAllDay,
       );
-
-      const isAnyTime = isMonthDrop || isAllDay;
 
       updateCalendarEvent.mutate(
         scheduleVisitToUpdatePayload(scheduledVisit, {
@@ -658,7 +681,7 @@ export function useScheduleHandlers({
         }),
       );
     },
-    [scheduleRef, unscheduledVisits, setDragPreview, updateCalendarEvent],
+    [scheduleRef, unscheduledVisits, setDragPreview, updateCalendarEvent, updateReminder],
   );
 
   return {

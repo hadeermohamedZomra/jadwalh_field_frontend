@@ -206,13 +206,42 @@ export function resolveUnscheduledDropDurationMinutes(
   return DEFAULT_DURATION_MINUTES;
 }
 
+/** Reminder pk for Syncfusion Id and /reminders/{id} calls. */
+function resolveReminderPrimaryKey(api: CalendarReminderApi): number {
+  if (api.id != null && api.id > 0) {
+    return api.id;
+  }
+
+  if (import.meta.env.DEV) {
+    console.warn(
+      "[calendar] reminder feed item missing id; falling back to module_id",
+      api,
+    );
+  }
+
+  return api.module_id;
+}
+
+/** Last duplicate wins — guards against repeated rows in the events feed. */
+export function dedupeRemindersById(
+  reminders: CalendarReminderApi[],
+): CalendarReminderApi[] {
+  const seen = new Map<number, CalendarReminderApi>();
+
+  for (const reminder of reminders) {
+    seen.set(resolveReminderPrimaryKey(reminder), reminder);
+  }
+
+  return [...seen.values()];
+}
+
 export function apiReminderToCalendarReminder(api: CalendarReminderApi): CalendarReminder {
   const clientName = buildCalendarClientDisplayName(api.client);
   const { assigneeIds, assigneeNames } = resolveAssignees(api);
   const reminderTitle = String(api.title ?? "").trim() || null;
 
   return {
-    id: api.id ?? api.module_id,
+    id: resolveReminderPrimaryKey(api),
     jobId: api.job_id,
     jobNumber: String(api.job_number ?? "").replace(/^#/, ""),
     title: reminderTitle,
@@ -295,8 +324,9 @@ export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVi
     [clientName, jobLabel].filter(Boolean).join(" ").trim();
 
   return {
-    Id: api.module_id,
+    Id: resolveReminderPrimaryKey(api),
     Module: INVOICE_REMINDER_MODULE,
+    JobId: api.module_id,
     Subject: subject,
     StartTime: startTime,
     EndTime: endTime,
@@ -309,6 +339,31 @@ export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVi
     DetailsMessage: api.description ?? undefined,
     Location: api.location ?? undefined,
     IsCompleted: reminder.isCompleted ?? false,
+    Reminder: reminder,
+  };
+}
+
+export function apiReminderToUnscheduledVisit(
+  api: CalendarReminderApi,
+): UnscheduledVisit {
+  const reminder = apiReminderToCalendarReminder(api);
+  const clientName = reminder.clientName;
+  const jobLabel = reminder.jobNumber ? `#${reminder.jobNumber}` : "";
+  const subject =
+    resolveEventSubject(api.title) ||
+    [clientName, jobLabel].filter(Boolean).join(" ").trim();
+  const assigneeLabel =
+    reminder.assigneeNames.join(", ") || clientName || undefined;
+
+  return {
+    Id: resolveReminderPrimaryKey(api),
+    Module: INVOICE_REMINDER_MODULE,
+    JobId: api.module_id,
+    Subject: subject,
+    DurationInMinutes: resolveDurationInMinutes(api),
+    IsAllDay: true,
+    Description: api.description ?? api.details ?? undefined,
+    AssigneeName: assigneeLabel,
     Reminder: reminder,
   };
 }
@@ -442,6 +497,7 @@ export function unscheduledVisitToScheduleVisit(
   return {
     Id: visit.Id,
     Module: visit.Module,
+    JobId: visit.JobId,
     Subject: visit.Subject,
     StartTime: startTime,
     EndTime: endTime,
@@ -451,5 +507,6 @@ export function unscheduledVisitToScheduleVisit(
     Assignees: visit.AssigneeName ? [visit.AssigneeName] : [],
     RequesterName: visit.AssigneeName,
     DetailsMessage: visit.Description,
+    Reminder: visit.Reminder,
   };
 }

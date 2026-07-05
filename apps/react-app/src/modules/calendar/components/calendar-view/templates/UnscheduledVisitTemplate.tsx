@@ -5,7 +5,7 @@ import type { IntlShape } from "react-intl";
 
 export function createUnscheduledVisitTemplate(
   formatMessage: IntlShape["formatMessage"],
-  onItemClick?: (visit: UnscheduledVisit) => void,
+  onItemClick?: (visit: UnscheduledVisit, event?: React.MouseEvent) => void,
 ): (data: Record<string, unknown>) => JSX.Element {
   return (data: Record<string, unknown>) => {
     const visit = data as unknown as UnscheduledVisit;
@@ -15,7 +15,7 @@ export function createUnscheduledVisitTemplate(
         className="calendar-unscheduled-card"
         role="button"
         tabIndex={0}
-        onClick={() => onItemClick?.(visit)}
+        onClick={(event) => onItemClick?.(visit, event)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -40,7 +40,7 @@ export function createUnscheduledVisitTemplate(
           aria-label={formatMessage({ id: "calendar.toolbar.moreActions" })}
           onClick={(event) => {
             event.stopPropagation();
-            onItemClick?.(visit);
+            onItemClick?.(visit, event);
           }}
         >
           <FiMoreHorizontal className="h-4 w-4" aria-hidden />

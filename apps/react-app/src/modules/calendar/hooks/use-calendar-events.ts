@@ -7,6 +7,8 @@ import {
   apiEventToScheduleVisit,
   apiEventToUnscheduledVisit,
   apiReminderToScheduleVisit,
+  apiReminderToUnscheduledVisit,
+  dedupeRemindersById,
 } from "../utils/calendar-events-mapper";
 import { buildEventCountByDay } from "../utils/month-day-badge";
 import type {
@@ -51,6 +53,18 @@ function buildEventsQueryParams(
   return params;
 }
 
+function dedupeUnscheduledVisitsById(
+  visits: UnscheduledVisit[],
+): UnscheduledVisit[] {
+  const seen = new Map<number, UnscheduledVisit>();
+
+  for (const visit of visits) {
+    seen.set(visit.Id, visit);
+  }
+
+  return [...seen.values()];
+}
+
 export function useCalendarEvents(
   dateRange: CalendarVisibleRange,
   appliedFilters: CalendarAppliedFilters,
@@ -66,6 +80,11 @@ export function useCalendarEvents(
     isFetching: isCalendarEventsFetching,
   } = useGetCalendarEvents(queryParams);
 
+  const normalizedReminders = useMemo(
+    () => dedupeRemindersById(calendarEventsData?.reminders ?? []),
+    [calendarEventsData?.reminders],
+  );
+
   const scheduledEvents = useMemo(
     () => (calendarEventsData?.events ?? []).map(apiEventToScheduleVisit),
     [calendarEventsData],
@@ -73,12 +92,12 @@ export function useCalendarEvents(
 
   const reminderVisits = useMemo(
     () =>
-      (calendarEventsData?.reminders ?? [])
+      normalizedReminders
         // Reminders set to "schedule later" have no start_date and cannot be
         // placed on the calendar grid — they belong in the unscheduled panel.
         .filter((reminder) => !reminder.is_schedule_later && !!reminder.start_date)
         .map(apiReminderToScheduleVisit),
-    [calendarEventsData],
+    [normalizedReminders],
   );
 
   const scheduledVisits = useMemo(
@@ -94,10 +113,16 @@ export function useCalendarEvents(
     [reminderVisits],
   );
 
-  const unscheduledVisits = useMemo(
-    () => (calendarEventsData?.unscheduled ?? []).map(apiEventToUnscheduledVisit),
-    [calendarEventsData],
-  );
+  const unscheduledVisits = useMemo(() => {
+    const fromApi = (calendarEventsData?.unscheduled ?? []).map(
+      apiEventToUnscheduledVisit,
+    );
+    const scheduleLaterReminders = normalizedReminders
+      .filter((reminder) => reminder.is_schedule_later)
+      .map(apiReminderToUnscheduledVisit);
+
+    return dedupeUnscheduledVisitsById([...fromApi, ...scheduleLaterReminders]);
+  }, [calendarEventsData?.unscheduled, normalizedReminders]);
 
   const eventCountByDay = useMemo(
     () => buildEventCountByDay(scheduledVisits),
