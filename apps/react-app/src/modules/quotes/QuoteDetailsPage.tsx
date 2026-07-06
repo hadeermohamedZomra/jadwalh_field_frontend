@@ -247,8 +247,26 @@ export function QuoteDetailsPage() {
   );
 
   const handleCreateSimilar = useCallback(() => {
-    navigate("/quotes/new");
-  }, [navigate]);
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    const prefill =
+      hydrateState != null &&
+      hydrateState.formValues.client_id &&
+      hydrateState.formValues.property_id
+        ? {
+            clientId: hydrateState.formValues.client_id,
+            propertyId: hydrateState.formValues.property_id,
+            ...(hydrateState.selectedClientName
+              ? { clientName: hydrateState.selectedClientName }
+              : {}),
+            ...(hydrateState.selectedPropertyText
+              ? { propertyDisplayText: hydrateState.selectedPropertyText }
+              : {}),
+          }
+        : undefined;
+    navigate(`/quotes/new?source_quote_id=${numericId}`, {
+      state: prefill ? { similarQuotePrefill: prefill } : undefined,
+    });
+  }, [hydrateState, navigate, numericId]);
 
   const handlePreview = useCallback(() => {
     toast.info(intl.formatMessage({ id: "quotes.detail.previewComingSoon" }));
@@ -358,6 +376,7 @@ export function QuoteDetailsPage() {
               quote={quote}
               isRTL={isRTL}
               canUpdate={hasUpdate || hasStore}
+              canCreateSimilar={hasStore}
               canDelete={hasDestroy}
               onEdit={handleEdit}
               onDelete={() => setShowDeleteConfirm(true)}

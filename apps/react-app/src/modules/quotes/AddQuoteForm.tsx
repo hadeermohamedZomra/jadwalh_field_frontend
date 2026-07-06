@@ -91,13 +91,14 @@ import {
   validateQuoteProducts,
 } from "@/modules/quotes/quote-create-payload";
 import { buildQuoteFormData } from "@/modules/quotes/quote-form-data";
-import { buildQuoteEditHydrateState, hasQuoteShowRecord, readQuoteShowRecordId } from "@/modules/quotes/quote-edit-hydrate";
+import { buildQuoteEditHydrateState, hasQuoteShowRecord, readQuoteShowRecordId, collectPersistedUploadedFileIds } from "@/modules/quotes/quote-edit-hydrate";
 import {
   QUOTE_FORM_DEFAULT_VALUES,
   type AddQuoteFormData,
 } from "@/modules/quotes/components/addQuote/constants";
-import { parseAddQuoteNavigationPrefill, resolveQuoteTemplateId } from "@/modules/quotes/components/addQuote/navigationPrefill";
+import { parseAddQuoteNavigationPrefill, resolveQuoteTemplateId, resolveSourceQuoteId, resolveSimilarQuoteNavigationPrefill } from "@/modules/quotes/components/addQuote/navigationPrefill";
 import { buildQuoteCreateHydrateFromTemplate } from "@/modules/quotes/quote-template-create-hydrate";
+import { buildQuoteSimilarCreateHydrateState } from "@/modules/quotes/quote-similar-create-hydrate";
 import { QuoteFormHeader } from "@/modules/quotes/components/addQuote/QuoteFormHeader";
 import { QuoteDetailsSection } from "@/modules/quotes/components/addQuote/QuoteDetailsSection";
 import { IntroductionSection } from "@/modules/quotes/components/addQuote/IntroductionSection";
@@ -195,13 +196,6 @@ function collectRemovedServerFileIds(
     .filter((id): id is number => id != null);
 }
 
-function collectPersistedTemplateFileIds(files: UploadedFile[]): number[] {
-  return files
-    .filter((file) => isPersistedServerUploadedFile(file) && file.file == null)
-    .map((file) => parseExistingServerEntityId(file.id))
-    .filter((id): id is number => id != null);
-}
-
 /** `keep_introduction_image` — true when the template intro image is still kept (not removed/replaced). */
 function resolveKeepTemplateIntroductionImage(files: UploadedFile[]): boolean {
   if (files.some((file) => file.file != null)) return false;
@@ -228,22 +222,36 @@ export function AddQuoteForm() {
   const [searchParams] = useSearchParams();
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
   const quoteTemplateId = resolveQuoteTemplateId(searchParams, location.state);
+  const sourceQuoteId = resolveSourceQuoteId(searchParams);
   const hasQuoteTemplate =
     !isEditMode && quoteTemplateId != null && quoteTemplateId > 0;
+  const hasSourceQuote =
+    !isEditMode && sourceQuoteId != null && sourceQuoteId > 0;
   const createNavigationPrefillRef = useRef<
     ReturnType<typeof parseAddQuoteNavigationPrefill> | null | undefined
   >(undefined);
   if (createNavigationPrefillRef.current === undefined) {
     createNavigationPrefillRef.current =
-      requestIdFromQuery !== "" || hasQuoteTemplate
+      requestIdFromQuery !== "" || hasQuoteTemplate || hasSourceQuote
         ? null
         : parseAddQuoteNavigationPrefill(location.state, searchParams);
   }
   const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
+  const similarNavigationPrefillRef = useRef<
+    ReturnType<typeof resolveSimilarQuoteNavigationPrefill> | null | undefined
+  >(undefined);
+  if (similarNavigationPrefillRef.current === undefined) {
+    similarNavigationPrefillRef.current = hasSourceQuote
+      ? resolveSimilarQuoteNavigationPrefill(location.state)
+      : null;
+  }
+  const similarNavigationPrefill = similarNavigationPrefillRef.current ?? null;
   const requestPrefillId =
-    requestIdFromQuery !== "" && !hasQuoteTemplate
+    requestIdFromQuery !== "" && !hasQuoteTemplate && !hasSourceQuote
       ? requestIdFromQuery
       : undefined;
+  const quoteShowFetchId =
+    editQuoteId ?? (hasSourceQuote ? sourceQuoteId ?? undefined : undefined);
 
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -264,7 +272,7 @@ export function AddQuoteForm() {
     isPending: isQuoteEditPending,
     isFetching: isQuoteEditFetching,
     isError: isQuoteEditError,
-  } = useQuoteShow(editQuoteId);
+  } = useQuoteShow(quoteShowFetchId);
   const isQuoteEditLoading =
     isQuoteEditPending || (isQuoteEditFetching && !quoteShowBundle?.raw);
   const {
@@ -311,15 +319,27 @@ export function AddQuoteForm() {
   const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
     useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(
-    () => createNavigationPrefill?.clientName?.trim() ?? null,
+    () =>
+      similarNavigationPrefill?.clientName?.trim() ??
+      createNavigationPrefill?.clientName?.trim() ??
+      null,
   );
   const [selectedPropertyText, setSelectedPropertyText] = useState<
     string | null
-  >(() => createNavigationPrefill?.propertyDisplayText?.trim() ?? null);
+  >(
+    () =>
+      similarNavigationPrefill?.propertyDisplayText?.trim() ??
+      createNavigationPrefill?.propertyDisplayText?.trim() ??
+      null,
+  );
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
+  const propertySelectSyncedRef = useRef(false);
   const requestPrefillHydratedRef = useRef<string | null>(null);
   const editHydratedRef = useRef(false);
   const [editHydrateReady, setEditHydrateReady] = useState(false);
+  const [similarHydrateReady, setSimilarHydrateReady] = useState(
+    () => !hasSourceQuote,
+  );
   const lastEditHydrationKeyRef = useRef<string | null>(null);
   const templateHydratedRef = useRef(false);
   const quoteTemplateIdRef = useRef<number | null>(
@@ -331,6 +351,15 @@ export function AddQuoteForm() {
   quoteTemplateIdRef.current = hasQuoteTemplate ? quoteTemplateId : null;
   const isCreateFromTemplateRef = useRef(hasQuoteTemplate);
   isCreateFromTemplateRef.current = hasQuoteTemplate || isCreateFromTemplateRef.current;
+  const similarHydratedRef = useRef(false);
+  const lastSimilarSourceKeyRef = useRef<string | null>(null);
+  const similarSourceIdRef = useRef<number | null>(
+    hasSourceQuote ? sourceQuoteId : null,
+  );
+  const isCreateFromSimilarRef = useRef(hasSourceQuote);
+  isCreateFromSimilarRef.current =
+    hasSourceQuote || isCreateFromSimilarRef.current;
+  similarSourceIdRef.current = hasSourceQuote ? sourceQuoteId : similarSourceIdRef.current;
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const nextQuoteNumberInFlightRef = useRef(false);
   const nextQuoteNumberRequestedRef = useRef(false);
@@ -405,17 +434,21 @@ export function AddQuoteForm() {
     defaultValues: {
       ...QUOTE_FORM_DEFAULT_VALUES,
       name: createNavigationPrefill?.titlePrefill ?? "",
-      client_id: createNavigationPrefill?.clientId
-        ? String(createNavigationPrefill.clientId)
-        : "",
+      client_id:
+        similarNavigationPrefill?.clientId ??
+        (createNavigationPrefill?.clientId
+          ? String(createNavigationPrefill.clientId)
+          : ""),
       property_id:
-        createNavigationPrefill?.propertyId != null
+        similarNavigationPrefill?.propertyId ??
+        (createNavigationPrefill?.propertyId != null
           ? String(createNavigationPrefill.propertyId)
-          : "",
+          : ""),
     },
   });
 
   const clientId = watch("client_id") ?? "";
+  const propertyId = watch("property_id") ?? "";
   const selectedClientIdNum = /^\d+$/.test(clientId) ? Number(clientId) : null;
 
   const { data: propertyPages } = useGetAllPropertyAddresses(
@@ -496,9 +529,20 @@ export function AddQuoteForm() {
     setEditHydrateReady(false);
     lastEditHydrationKeyRef.current = null;
     templateHydratedRef.current = false;
+    const similarSourceKey = hasSourceQuote ? String(sourceQuoteId) : null;
+    if (lastSimilarSourceKeyRef.current !== similarSourceKey) {
+      similarHydratedRef.current = false;
+      lastSimilarSourceKeyRef.current = similarSourceKey;
+      propertySelectSyncedRef.current = false;
+      setSimilarHydrateReady(!hasSourceQuote);
+    }
     isCreateFromTemplateRef.current = hasQuoteTemplate;
+    isCreateFromSimilarRef.current = hasSourceQuote;
     if (!hasQuoteTemplate) {
       templateSourceIdRef.current = null;
+    }
+    if (!hasSourceQuote) {
+      similarSourceIdRef.current = null;
     }
     customFieldsHydrationKeyRef.current = null;
     setDeletedProductLineIds([]);
@@ -507,8 +551,9 @@ export function AddQuoteForm() {
     setRemoveIntroductionImage(false);
     setIsTaxSectionOpen(false);
     setStaleTaxSnapshot(null);
+    setDepositPaymentConfig(null);
     setNotes([]);
-    if (!isEditMode && !hasQuoteTemplate) {
+    if (!isEditMode && !hasQuoteTemplate && !hasSourceQuote) {
       reset({
         ...QUOTE_FORM_DEFAULT_VALUES,
         name: createNavigationPrefill?.titlePrefill ?? "",
@@ -521,7 +566,7 @@ export function AddQuoteForm() {
             : "",
       });
     }
-  }, [quoteId, isEditMode, reset, createNavigationPrefill, hasQuoteTemplate]);
+  }, [quoteId, isEditMode, createNavigationPrefill, hasQuoteTemplate, hasSourceQuote, sourceQuoteId]);
 
   useEffect(() => {
     nextQuoteNumberRequestedRef.current = false;
@@ -571,12 +616,13 @@ export function AddQuoteForm() {
   useEffect(() => {
     if (isEditMode || nextQuoteNumberRequestedRef.current) return;
     if (hasQuoteTemplate && !templateHydratedRef.current) return;
+    if (hasSourceQuote && !similarHydratedRef.current) return;
     if (getValues("quote_number").trim() !== "") {
       nextQuoteNumberRequestedRef.current = true;
       return;
     }
     void loadNextQuoteNumber();
-  }, [getValues, hasQuoteTemplate, isEditMode, loadNextQuoteNumber]);
+  }, [getValues, hasQuoteTemplate, hasSourceQuote, isEditMode, loadNextQuoteNumber]);
 
   useEffect(() => {
     if (!hasQuoteTemplate || !quoteTemplate?.raw || templateHydratedRef.current) {
@@ -618,6 +664,70 @@ export function AddQuoteForm() {
     loadNextQuoteNumber,
     quoteTemplate?.raw,
     reset,
+  ]);
+
+  useEffect(() => {
+    if (
+      !hasSourceQuote ||
+      !hasQuoteShowRecord(quoteShowBundle?.raw) ||
+      similarHydratedRef.current
+    ) {
+      return;
+    }
+
+    const raw = quoteShowBundle!.raw;
+    const hydrated = buildQuoteSimilarCreateHydrateState(
+      raw,
+      quoteCustomFieldDefinitions,
+    );
+    const navPrefill = similarNavigationPrefillRef.current;
+    const resolvedClientId =
+      hydrated.formValues.client_id || navPrefill?.clientId || "";
+    const resolvedPropertyId =
+      hydrated.formValues.property_id || navPrefill?.propertyId || "";
+    reset({
+      ...hydrated.formValues,
+      client_id: resolvedClientId,
+      property_id: resolvedPropertyId,
+    });
+    setShowIntroduction(hydrated.showIntroduction);
+    setIntroductionImage(hydrated.introductionImage);
+    setAttachmentFiles(hydrated.attachmentFiles);
+    setImageFiles(hydrated.imageFiles);
+    setAttachmentsExpanded(hydrated.attachmentsExpanded);
+    setImagesExpanded(hydrated.imagesExpanded);
+    setIsTaxSectionOpen(hydrated.isTaxSectionOpen);
+    setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
+    setServiceItems(hydrated.serviceItems);
+    setDepositPaymentConfig(hydrated.depositPaymentConfig);
+    setNotes([]);
+    setSelectedClientName(
+      hydrated.selectedClientName ?? navPrefill?.clientName ?? null,
+    );
+    setSelectedPropertyText(
+      hydrated.selectedPropertyText ?? navPrefill?.propertyDisplayText ?? null,
+    );
+    setForceShowClientPropertySelects(false);
+    setRemoveIntroductionImage(false);
+    hydrateCustomFieldValues(hydrated.formValues.custom_fields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
+    similarSourceIdRef.current = sourceQuoteId ?? readQuoteShowRecordId(raw);
+    isCreateFromSimilarRef.current = true;
+    similarHydratedRef.current = true;
+    propertySelectSyncedRef.current = false;
+    setPropertySelectResetKey((key) => key + 1);
+    setSimilarHydrateReady(true);
+    nextQuoteNumberRequestedRef.current = false;
+    void loadNextQuoteNumber();
+  }, [
+    customFieldsHydrationKey,
+    hasSourceQuote,
+    hydrateCustomFieldValues,
+    loadNextQuoteNumber,
+    quoteCustomFieldDefinitions,
+    quoteShowBundle?.raw,
+    reset,
+    sourceQuoteId,
   ]);
 
   useEffect(() => {
@@ -685,11 +795,15 @@ export function AddQuoteForm() {
     if (hasQuoteTemplate && !templateHydratedRef.current) {
       return;
     }
+    if (hasSourceQuote && !similarHydratedRef.current) {
+      return;
+    }
     hydrateCustomFieldValues(initialQuoteCustomFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
   }, [
     customFieldsHydrationKey,
     hasQuoteTemplate,
+    hasSourceQuote,
     hydrateCustomFieldValues,
     initialQuoteCustomFields,
     isEditMode,
@@ -718,6 +832,69 @@ export function AddQuoteForm() {
     requestPrefillId,
     selectedClientName,
   ]);
+
+  useEffect(() => {
+    if (
+      isEditMode ||
+      (!createNavigationPrefill?.clientId && !hasSourceQuote && !requestPrefillId)
+    ) {
+      return;
+    }
+
+    if (
+      clientId &&
+      propertyId &&
+      /^\d+$/.test(propertyId) &&
+      !selectedPropertyText
+    ) {
+      const propNum = Number(propertyId);
+      const row = propertyPages?.addresses?.find((a) => a.id === propNum);
+      const fromList =
+        row &&
+        (row.title?.trim() ||
+          [row.city, row.province].filter(Boolean).join(", ") ||
+          null);
+      if (fromList) setSelectedPropertyText(fromList);
+    }
+  }, [
+    clientId,
+    createNavigationPrefill?.clientId,
+    hasSourceQuote,
+    isEditMode,
+    propertyId,
+    propertyPages?.addresses,
+    requestPrefillId,
+    selectedPropertyText,
+  ]);
+
+  useEffect(() => {
+    if (!propertyId || !/^\d+$/.test(propertyId)) return;
+
+    if (selectedPropertyText && !propertySelectSyncedRef.current) {
+      propertySelectSyncedRef.current = true;
+      setPropertySelectResetKey((k) => k + 1);
+      return;
+    }
+
+    const option = propertyOptions.find((o) => o.value === propertyId);
+    if (!option) return;
+
+    const label =
+      option.text?.trim() || option.description?.trim() || undefined;
+    if (label && !selectedPropertyText) {
+      setSelectedPropertyText(label);
+    }
+    if (!propertySelectSyncedRef.current) {
+      propertySelectSyncedRef.current = true;
+      setPropertySelectResetKey((k) => k + 1);
+    }
+  }, [propertyId, propertyOptions, selectedPropertyText]);
+
+  useEffect(() => {
+    if (clientId && propertyId && forceShowClientPropertySelects) {
+      setForceShowClientPropertySelects(false);
+    }
+  }, [clientId, propertyId, forceShowClientPropertySelects]);
 
   useEffect(() => {
     if (isEditMode || !requestPrefillId) {
@@ -943,6 +1120,7 @@ export function AddQuoteForm() {
         .filter((f): f is File => f != null);
 
       const isCreateFromTemplate = isCreateFromTemplateRef.current;
+      const isCreateFromSimilar = hasSourceQuote;
 
       const multipart = buildQuoteFormData({
         payload,
@@ -965,14 +1143,30 @@ export function AddQuoteForm() {
               undefined)
             : undefined,
         keepTemplateAttachmentIds: isCreateFromTemplate
-          ? collectPersistedTemplateFileIds(attachmentFiles)
+          ? collectPersistedUploadedFileIds(attachmentFiles)
           : undefined,
         keepTemplateImageIds: isCreateFromTemplate
-          ? collectPersistedTemplateFileIds(imageFiles)
+          ? collectPersistedUploadedFileIds(imageFiles)
           : undefined,
         keepIntroductionImage: isCreateFromTemplate
           ? resolveKeepTemplateIntroductionImage(introductionImage)
           : undefined,
+        sourceId: isCreateFromSimilar
+          ? (similarSourceIdRef.current ?? sourceQuoteId ?? undefined)
+          : undefined,
+        keepSourceAttachmentIds: isCreateFromSimilar
+          ? collectPersistedUploadedFileIds(attachmentFiles)
+          : undefined,
+        keepSourceImageIds: isCreateFromSimilar
+          ? collectPersistedUploadedFileIds(imageFiles)
+          : undefined,
+        keepSourceIntroductionImage: isCreateFromSimilar
+          ? resolveKeepTemplateIntroductionImage(introductionImage)
+          : undefined,
+        sourceQuoteAttachmentFiles: isCreateFromSimilar
+          ? attachmentFiles
+          : undefined,
+        sourceQuoteImageFiles: isCreateFromSimilar ? imageFiles : undefined,
       });
 
       let savedId: number | null = null;
@@ -1149,6 +1343,33 @@ export function AddQuoteForm() {
   }
 
   if (
+    hasSourceQuote &&
+    !isQuoteEditLoading &&
+    (isQuoteEditError || !hasValidQuoteShow)
+  ) {
+    return (
+      <div
+        className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] px-4 ${isRTL ? "rtl" : "ltr"}`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "quotes.detail.notFound" })}
+        </p>
+        <button
+          type="button"
+          className="text-sm font-medium text-[#2563EB] hover:underline"
+          onClick={handleBack}
+        >
+          {formatMessage({ id: "quotes.backToList" })}
+        </button>
+      </div>
+    );
+  }
+
+  if (hasSourceQuote && !similarHydrateReady) {
+    return <FormPageSkeleton />;
+  }
+
+  if (
     hasQuoteTemplate &&
     isQuoteTemplateLoading &&
     !templateHydratedRef.current
@@ -1237,7 +1458,7 @@ export function AddQuoteForm() {
             control={control}
             errors={errors}
             clientId={clientId}
-            propertyId={watch("property_id") ?? ""}
+            propertyId={propertyId}
             clientOptions={clientOptions}
             propertyOptions={propertyOptions}
             selectedClientName={selectedClientName}

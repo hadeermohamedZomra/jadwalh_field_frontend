@@ -6,7 +6,7 @@ import {
 } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import {
-  getQuoteDetailActionGroup,
+  resolveQuoteDetailActionGroup,
   type QuoteDetailPrimaryActionId,
   type QuoteDetailMoreActionId,
 } from "../quote-detail-actions";
@@ -37,6 +37,7 @@ export interface QuoteDetailsHeaderActionsProps {
   quote: QuoteListItem;
   isRTL: boolean;
   canUpdate: boolean;
+  canCreateSimilar: boolean;
   canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
@@ -55,6 +56,7 @@ export function QuoteDetailsHeaderActions({
   quote,
   isRTL,
   canUpdate,
+  canCreateSimilar,
   canDelete,
   onEdit,
   onDelete,
@@ -71,8 +73,11 @@ export function QuoteDetailsHeaderActions({
   const intl = useIntl();
 
   const actionGroup = useMemo(
-    () => getQuoteDetailActionGroup(quote.statusKey),
-    [quote.statusKey],
+    () =>
+      resolveQuoteDetailActionGroup(quote.statusKey, {
+        canCreateSimilar,
+      }),
+    [canCreateSimilar, quote.statusKey],
   );
 
   const isActionPending =
@@ -145,7 +150,8 @@ export function QuoteDetailsHeaderActions({
     ],
   );
 
-  if (!canUpdate && !canDelete) return null;
+  if (!canUpdate && !canDelete && !canCreateSimilar) return null;
+  if (actionGroup == null) return null;
 
   const moreTrigger = (
     <button
@@ -163,7 +169,7 @@ export function QuoteDetailsHeaderActions({
       <DropdownMenu isRTL={isRTL} width={220} align="right" trigger={moreTrigger}>
         {(close) => (
           <div className="py-1">
-            {actionGroup?.moreActions.map((action) => (
+            {actionGroup.moreActions.map((action) => (
               <MenuRow
                 key={action.id}
                 label={intl.formatMessage({ id: action.labelKey })}
@@ -178,7 +184,7 @@ export function QuoteDetailsHeaderActions({
         )}
       </DropdownMenu>
 
-      {canUpdate && actionGroup?.primaryAction != null ? (
+      {(canUpdate || canCreateSimilar) && actionGroup.primaryAction != null ? (
         <SyncfusionButton
           variant="primary"
           className="client-form-header-primary-accent"

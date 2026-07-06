@@ -69,17 +69,40 @@ export function hasQuoteShowRecord(
   return raw != null && readQuoteShowRecordId(raw) != null;
 }
 
+export function readMediaRowId(row: Record<string, unknown>): number | null {
+  return positiveInt(
+    row.id ??
+      row.image_id ??
+      row.attachment_id ??
+      row.file_id ??
+      row.media_id,
+  );
+}
+
 export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   const file = asRecord(row);
   if (!file) return null;
-  const id = positiveInt(file.id);
+  const id = readMediaRowId(file);
   if (id == null) return null;
   return {
     id: String(id),
-    url: String(file.url ?? ""),
-    name: String(file.name ?? ""),
+    url: String(
+      file.url ?? file.full_url ?? file.path ?? file.file_url ?? file.image_url ?? "",
+    ),
+    name: String(file.name ?? file.title ?? file.file_name ?? ""),
     size: readUploadedFileSize(file.size),
   };
+}
+
+/** Server-side file ids still present in the form (no new `File` blob). */
+export function collectPersistedUploadedFileIds(
+  files: UploadedFile[],
+): number[] {
+  return files.flatMap((file) => {
+    if (file.file != null) return [];
+    const id = readMediaRowId({ id: file.id });
+    return id != null ? [id] : [];
+  });
 }
 
 function readTemplateMediaRows(raw: Record<string, unknown>): Record<string, unknown>[] {
@@ -93,16 +116,6 @@ function readTemplateMediaRows(raw: Record<string, unknown>): Record<string, unk
     }
   }
   return rows;
-}
-
-function readMediaRowId(row: Record<string, unknown>): number | null {
-  return positiveInt(
-    row.id ??
-      row.image_id ??
-      row.attachment_id ??
-      row.file_id ??
-      row.media_id,
-  );
 }
 
 function readMediaRowUrl(row: Record<string, unknown>): string {
@@ -588,6 +601,36 @@ function readQuoteAddressRecordFromShowRaw(
   const firstAddress = asRecord(addresses[0]);
   if (firstAddress) return firstAddress;
 
+  for (const key of ["property", "service_property"]) {
+    const property = asRecord(raw[key]);
+    if (!property) continue;
+
+    const nestedAddresses = property.addresses;
+    if (Array.isArray(nestedAddresses) && nestedAddresses.length > 0) {
+      const nested = asRecord(nestedAddresses[0]);
+      if (nested) return nested;
+    }
+
+    const nestedAddress = asRecord(
+      property.address ?? property.service_address ?? property.billing_address,
+    );
+    if (nestedAddress) return nestedAddress;
+
+    if (
+      property.city != null ||
+      property.street != null ||
+      property.title != null ||
+      property.short_address != null
+    ) {
+      return property;
+    }
+  }
+
+  for (const key of ["service_address", "billing_address"]) {
+    const addr = asRecord(raw[key]);
+    if (addr) return addr;
+  }
+
   return null;
 }
 
@@ -595,10 +638,25 @@ function readQuoteAddressIdFromShowRaw(
   raw: Record<string, unknown>,
   addressRecord: Record<string, unknown> | null,
 ): number | null {
+  const fromPropertyNested = (): number | null => {
+    for (const key of ["property", "service_property"]) {
+      const property = asRecord(raw[key]);
+      if (!property) continue;
+      const id = positiveInt(
+        property.id ?? property.address_id ?? property.property_id,
+      );
+      if (id != null) return id;
+    }
+    return null;
+  };
+
   return (
     positiveInt(raw.address_id) ??
     positiveInt(raw.addressId) ??
-    (addressRecord ? positiveInt(addressRecord.id) : null)
+    positiveInt(raw.property_id) ??
+    positiveInt(raw.propertyId) ??
+    (addressRecord ? positiveInt(addressRecord.id) : null) ??
+    fromPropertyNested()
   );
 }
 
