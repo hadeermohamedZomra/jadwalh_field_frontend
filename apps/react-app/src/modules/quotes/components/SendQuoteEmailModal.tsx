@@ -11,7 +11,11 @@ import {
   SyncfusionCheckbox,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
-import { AttachmentTypeBadge, FileUpload, type UploadedFile } from "@/components/shared";
+import {
+  AttachmentTypeBadge,
+  FileUpload,
+  type UploadedFile,
+} from "@/components/shared";
 import {
   SEND_QUOTE_BLOCKED_ATTACHMENT_EXTENSIONS,
   SEND_QUOTE_EMAIL_MAX_ATTACHMENTS_BYTES,
@@ -46,7 +50,6 @@ import type { QuoteListItem } from "@/modules/quotes/types";
 import { getProfileData } from "@/store/profile.slice";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useGetContactsList } from "@/services/client-service";
-import { fetchQuotePdfAsBlob } from "@/services/quote-service";
 import { buildQuotePdfFileName } from "@/modules/quotes/send-quote-email";
 import { messages } from "@/providers/IntlProvider";
 import { resolveSendInvoiceEmailLanguageFromToRecipients } from "@/modules/invoices/send-invoice-email";
@@ -648,10 +651,7 @@ function SendQuoteEmailMoreActionsMenu({
 }
 
 type LanguageFieldErrors = Partial<
-  Record<
-    SendQuoteEmailLanguage,
-    Partial<Record<"subject" | "message", string>>
-  >
+  Record<SendQuoteEmailLanguage, Partial<Record<"subject" | "message", string>>>
 >;
 
 function SendQuoteEmailLanguageContentPanel({
@@ -669,7 +669,6 @@ function SendQuoteEmailLanguageContentPanel({
   hidden,
   pdfFileName,
   attachQuotePdf,
-  isPdfLoading,
   onSubjectChange,
   onMessageChange,
   onSendMeCopyChange,
@@ -866,7 +865,6 @@ function SendQuoteEmailLanguageContentPanel({
               <span className={fieldLabelClass}>
                 {tabIntl.formatMessage({ id: "invoices.sendEmail.pdfFile" })}
               </span>
-              {/* flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-2" */}
               <div className=" flex gap-2">
                 <SyncfusionCheckbox
                   checked={!!attachQuotePdf}
@@ -882,17 +880,15 @@ function SendQuoteEmailLanguageContentPanel({
                   }
                 />
                 <div className="flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-2">
-                <AttachmentTypeBadge fileName={pdfFileName} />
-                <button
-                  type="button"
-                  disabled={isPdfLoading || disabled}
-                  onClick={onOpenPdf}
-                  className="min-w-0 truncate text-sm text-[#111827] underline underline-offset-2 hover:opacity-80 disabled:opacity-50 bg-transparent border-none cursor-pointer p-0"
-                >
-                  {isPdfLoading
-                    ? tabIntl.formatMessage({ id: "loading" })
-                    : pdfFileName}
-                </button>
+                  <AttachmentTypeBadge fileName={pdfFileName} />
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={onOpenPdf}
+                    className="min-w-0 truncate text-sm text-[#111827] underline underline-offset-2 hover:opacity-80 disabled:opacity-50 bg-transparent border-none cursor-pointer p-0"
+                  >
+                    {pdfFileName}
+                  </button>
                 </div>
               </div>
             </div>
@@ -953,12 +949,20 @@ export function SendQuoteEmailModal({
               id: normalizedClientId ?? "client",
               name: clientName.trim() || trimmedClientEmail,
               email: trimmedClientEmail,
-              ...(clientLanguageKey != null ? { languageKey: clientLanguageKey } : {}),
+              ...(clientLanguageKey != null
+                ? { languageKey: clientLanguageKey }
+                : {}),
             }
           : null,
       contacts,
     });
-  }, [clientEmail, clientLanguageKey, clientName, contactsListRaw, normalizedClientId]);
+  }, [
+    clientEmail,
+    clientLanguageKey,
+    clientName,
+    contactsListRaw,
+    normalizedClientId,
+  ]);
 
   const primaryToAppliedRef = useRef(false);
   const [showCcField, setShowCcField] = useState(
@@ -1009,8 +1013,10 @@ export function SendQuoteEmailModal({
         currencyCode: effectiveTemplateContext.currencyCode,
         companyName: effectiveTemplateContext.companyName,
         companyEmail: effectiveTemplateContext.companyEmail,
-        companyPhoneCountryCode: effectiveTemplateContext.companyPhoneCountryCode,
-        companyPhoneNationalNumber: effectiveTemplateContext.companyPhoneNationalNumber,
+        companyPhoneCountryCode:
+          effectiveTemplateContext.companyPhoneCountryCode,
+        companyPhoneNationalNumber:
+          effectiveTemplateContext.companyPhoneNationalNumber,
       });
     }
     return templateVariablesProp;
@@ -1034,7 +1040,9 @@ export function SendQuoteEmailModal({
       ),
     );
   const [sendMeCopy, setSendMeCopy] = useState(defaultValues.sendMeCopy);
-  const [attachQuotePdf, setAttachQuotePdf] = useState(defaultValues.attach_quote_pdf);
+  const [attachQuotePdf, setAttachQuotePdf] = useState(
+    defaultValues.attach_quote_pdf,
+  );
   const [attachmentFiles, setAttachmentFiles] = useState<UploadedFile[]>(() =>
     filesToUploadedFiles(defaultValues.attachments),
   );
@@ -1045,7 +1053,6 @@ export function SendQuoteEmailModal({
     attachments?: string;
     byLanguage: LanguageFieldErrors;
   }>({ byLanguage: {} });
-  const [isPdfLoading, setIsPdfLoading] = useState(false);
   const attachmentFilesRef = useRef<UploadedFile[]>(attachmentFiles);
 
   useEffect(() => {
@@ -1061,7 +1068,6 @@ export function SendQuoteEmailModal({
       });
     };
   }, []);
-
 
   const mainClientLanguageKey = useMemo(() => {
     const primaryContact = contactOptions.find((contact) => contact.isPrimary);
@@ -1131,7 +1137,13 @@ export function SendQuoteEmailModal({
       }
       return resolvedDefaultReplyTo;
     });
-  }, [isOpen, isUsersLoading, replyToOptions, resolvedDefaultReplyTo, showReplyToField]);
+  }, [
+    isOpen,
+    isUsersLoading,
+    replyToOptions,
+    resolvedDefaultReplyTo,
+    showReplyToField,
+  ]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -1218,20 +1230,14 @@ export function SendQuoteEmailModal({
     }));
   };
 
-  const handleOpenQuotePdf = useCallback(async () => {
-    if (!quote?.id || isPdfLoading) return;
-    setIsPdfLoading(true);
-    try {
-      const blob = await fetchQuotePdfAsBlob(quote.id, activeLanguage);
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch {
-      // fail silently
-    } finally {
-      setIsPdfLoading(false);
-    }
-  }, [quote?.id, activeLanguage, isPdfLoading]);
+  const openQuotePdfInNewTab = useCallback(() => {
+    const lang = localStorage.getItem("lang") ?? "";
+    window.open(
+      `/quotes/${quote?.id}/pdf${lang ? `?lang=${activeLanguage}` : ""}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, [quote?.id, activeLanguage]);
 
   const handleSubmit = () => {
     const activeContent = contentByLanguage[activeLanguage];
@@ -1457,11 +1463,12 @@ export function SendQuoteEmailModal({
                   100,
               )}
               disabled={isSubmitting}
-              pdfFileName={quote ? buildQuotePdfFileName(quote.quoteNumber) : undefined}
+              pdfFileName={
+                quote ? buildQuotePdfFileName(quote.quoteNumber) : undefined
+              }
               attachQuotePdf={attachQuotePdf}
-              isPdfLoading={isPdfLoading}
               onAttachQuotePdfChange={setAttachQuotePdf}
-              onOpenPdf={handleOpenQuotePdf}
+              onOpenPdf={openQuotePdfInNewTab}
               onSubjectChange={(value) =>
                 updateLanguageContent(tabLanguage, "subject", value)
               }
