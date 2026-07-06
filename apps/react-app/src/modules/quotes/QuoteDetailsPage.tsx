@@ -17,7 +17,6 @@ import {
   useViewQuoteById,
   useSendQuoteMutation,
   useSendQuoteEmailMutation,
-  useConvertQuoteToJobMutation,
   useChangeQuoteStatusMutation,
   useDeleteQuoteMutation,
 } from "@/services/quote-service";
@@ -102,7 +101,6 @@ export function QuoteDetailsPage() {
 
   const deleteMutation = useDeleteQuoteMutation();
   const sendMutation = useSendQuoteMutation();
-  const convertMutation = useConvertQuoteToJobMutation();
   const changeStatusMutation = useChangeQuoteStatusMutation();
 
   const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
@@ -205,24 +203,8 @@ export function QuoteDetailsPage() {
 
   const handleConvertToJob = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
-    convertMutation.mutate(numericId, {
-      onSuccess: (result) => {
-        toast.success(intl.formatMessage({ id: "quotes.form.convertSuccess" }));
-        if (result.jobId) {
-          navigate(`/jobs/${result.jobId}`);
-        } else {
-          navigate("/quotes");
-        }
-      },
-      onError: (err) => {
-        toast.error(
-          err instanceof Error
-            ? err.message
-            : intl.formatMessage({ id: "auth.errorGeneric" }),
-        );
-      },
-    });
-  }, [convertMutation, intl, navigate, numericId]);
+    navigate(`/jobs/new?quote_id=${numericId}`);
+  }, [navigate, numericId]);
 
   const handleChangeStatus = useCallback(
     (statusKey: number) => {
@@ -389,7 +371,7 @@ export function QuoteDetailsPage() {
               isSendPending={
                 sendMutation.isPending || sendEmailMutation.isPending
               }
-              isConvertPending={convertMutation.isPending}
+              isConvertPending={false}
               isStatusChangePending={changeStatusMutation.isPending}
             />
           </div>
