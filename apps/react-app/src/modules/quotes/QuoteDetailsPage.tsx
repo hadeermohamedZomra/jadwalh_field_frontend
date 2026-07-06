@@ -473,7 +473,7 @@ export function QuoteDetailsPage() {
           modalTitle={intl.formatMessage(
             { id: "quotes.sendEmail.modalTitle" },
             {
-              quoteNumber: quote.quoteNumber,
+              quoteNumber: `#${quote.quoteNumber}`,
               clientName: quote.clientName?.trim() || "—",
             },
           )}

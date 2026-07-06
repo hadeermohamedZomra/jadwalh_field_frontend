@@ -709,18 +709,18 @@ function SendQuoteEmailLanguageContentPanel({
 
   const tabDir = isArabic ? "rtl" : "ltr";
   const textAlignClass = isArabic ? "text-right" : "text-left";
-  const fieldLabelClass = `send-quote-email-field-label text-sm font-medium text-[#374151] ${
+  const fieldLabelClass = `send-invoice-email-field-label text-sm font-medium text-[#374151] ${
     isArabic ? "block w-full text-right" : "text-left"
   }`;
-  const fieldHeadingClass = `send-quote-email-field-label text-sm font-semibold text-[#111827] ${
+  const fieldHeadingClass = `send-invoice-email-field-label text-sm font-semibold text-[#111827] ${
     isArabic ? "block w-full text-right" : "text-left"
   }`;
-  const fieldMetaClass = `send-quote-email-field-label text-xs text-[#6B7280] ${
+  const fieldMetaClass = `send-invoice-email-field-label text-xs text-[#6B7280] ${
     isArabic ? "block w-full text-right" : "text-left"
   }`;
   const tabPanelClass = [
     "flex flex-col gap-6 lg:flex-row",
-    isArabic ? "send-quote-email-tab-ar" : "send-quote-email-tab-en",
+    isArabic ? "send-invoice-email-tab-ar" : "send-invoice-email-tab-en",
   ].join(" ");
   const contentColumnClass = "flex min-w-0 basis-0 flex-[1.7] flex-col gap-4";
   const attachmentsColumnClass = "flex min-w-0 basis-0 flex-1 flex-col gap-4";
@@ -861,11 +861,18 @@ function SendQuoteEmailLanguageContentPanel({
           </div>
 
           {pdfFileName ? (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               <span className={fieldLabelClass}>
                 {tabIntl.formatMessage({ id: "invoices.sendEmail.pdfFile" })}
               </span>
-              <div className=" flex gap-2">
+              <div
+                dir={tabDir}
+                className={`flex items-start gap-2 ${
+                  isArabic
+                    ? "send-quote-email-ar-checkbox-row w-full [direction:rtl] justify-start"
+                    : ""
+                }`}
+              >
                 <SyncfusionCheckbox
                   checked={!!attachQuotePdf}
                   change={onAttachQuotePdfChange}
@@ -879,16 +886,18 @@ function SendQuoteEmailLanguageContentPanel({
                       : "send-quote-email-en-checkbox"
                   }
                 />
-                <div className="flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-2">
-                  <AttachmentTypeBadge fileName={pdfFileName} />
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={onOpenPdf}
-                    className="min-w-0 truncate text-sm text-[#111827] underline underline-offset-2 hover:opacity-80 disabled:opacity-50 bg-transparent border-none cursor-pointer p-0"
-                  >
-                    {pdfFileName}
-                  </button>
+                <div className="min-w-0 flex-1 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
+                  <div className={`flex items-center gap-2 ${isArabic ? "flex-row-reverse" : ""}`}>
+                    <AttachmentTypeBadge fileName={pdfFileName} />
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={onOpenPdf}
+                      className="min-w-0 truncate text-sm text-[#111827] underline underline-offset-2 hover:opacity-80 disabled:opacity-50 bg-transparent border-none cursor-pointer p-0"
+                    >
+                      {pdfFileName}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

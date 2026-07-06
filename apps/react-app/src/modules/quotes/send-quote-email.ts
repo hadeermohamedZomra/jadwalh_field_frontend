@@ -2,12 +2,15 @@ import type { IntlShape } from "react-intl";
 import type { UploadedFile } from "@/components/shared";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 import { resolveProfileCompanyName } from "@/utils/profile-company";
-  import { normalizeEmailTemplatePayload } from "@/services/email-templates-service";
-import type { ProfileDataApi, ProfileCurrencyValue, ClientViewApi } from "@/services/types";
+import { normalizeEmailTemplatePayload } from "@/services/email-templates-service";
+import type {
+  ProfileDataApi,
+  ProfileCurrencyValue,
+  ClientViewApi,
+} from "@/services/types";
 import {
   apiDateStringToIsoDate,
   formatDateWithRegionalPattern,
-  formatIsoDateWithRegionalPattern,
 } from "@/utils/date";
 import type { QuoteListItem } from "@/modules/quotes/types";
 
@@ -45,7 +48,9 @@ export type QuoteEmailTemplatesByLanguage = Record<
 >;
 
 export interface SendQuoteEmailDefaultsBundle {
-  defaults: Omit<SendQuoteEmailPayload, "attachments"> & { attachments: File[] };
+  defaults: Omit<SendQuoteEmailPayload, "attachments"> & {
+    attachments: File[];
+  };
   templatesByLanguage: QuoteEmailTemplatesByLanguage;
   contactOptions: SendQuoteEmailContactOption[];
   replyToOptions: SendQuoteEmailReplyToOption[];
@@ -89,7 +94,7 @@ export type SendQuoteEmailTemplateVariableKey =
   | "QUOTE_LABEL"
   | "DEPOSIT_AMOUNT"
   | "DISCOUNT_AMOUNT"
-  | "ADDRESS"
+  | "ADDRESS";
 
 export type SendQuoteEmailTemplateVariableGroupKey =
   | "general"
@@ -108,38 +113,136 @@ export const SEND_QUOTE_EMAIL_TEMPLATE_VARIABLE_GROUPS: ReadonlyArray<{
   groupKey: SendQuoteEmailTemplateVariableGroupKey;
   labelKey: string;
 }> = [
-  { groupKey: "general", labelKey: "invoices.sendEmail.variables.groupGeneral" },
+  {
+    groupKey: "general",
+    labelKey: "invoices.sendEmail.variables.groupGeneral",
+  },
   { groupKey: "client", labelKey: "invoices.sendEmail.variables.groupClient" },
-  { groupKey: "branding", labelKey: "invoices.sendEmail.variables.groupBranding" },
+  {
+    groupKey: "branding",
+    labelKey: "invoices.sendEmail.variables.groupBranding",
+  },
   { groupKey: "quote", labelKey: "quotes.sendEmail.variables.groupQuote" },
   { groupKey: "job", labelKey: "invoices.sendEmail.variables.groupJob" },
 ];
 
 export const SEND_QUOTE_EMAIL_TEMPLATE_VARIABLES: readonly SendQuoteEmailTemplateVariableDefinition[] =
   [
-    { key: "CURRENT_DATE", labelKey: "invoices.sendEmail.variables.currentDate", groupKey: "general" },
-    { key: "CLIENT_ACCOUNT_BALANCE", labelKey: "invoices.sendEmail.variables.clientAccountBalance", groupKey: "client" },
-    { key: "ACCOUNT_BALANCE", labelKey: "invoices.sendEmail.variables.clientAccountBalance", groupKey: "client" },
-    { key: "CLIENT_COMPANY_NAME", labelKey: "invoices.sendEmail.variables.clientCompanyName", groupKey: "client" },
-    { key: "CLIENT_NAME", labelKey: "invoices.sendEmail.variables.clientName", groupKey: "client" },
-    { key: "NAME", labelKey: "invoices.sendEmail.variables.clientName", groupKey: "client" },
-    { key: "CLIENT_FIRST_NAME", labelKey: "invoices.sendEmail.variables.clientFirstName", groupKey: "client" },
-    { key: "FIRST_NAME", labelKey: "invoices.sendEmail.variables.clientFirstName", groupKey: "client" },
-    { key: "CLIENT_LAST_NAME", labelKey: "invoices.sendEmail.variables.clientLastName", groupKey: "client" },
-    { key: "LAST_NAME", labelKey: "invoices.sendEmail.variables.clientLastName", groupKey: "client" },
-    { key: "CLIENT_TITLE", labelKey: "invoices.sendEmail.variables.clientTitle", groupKey: "client" },
-    { key: "TITLE", labelKey: "invoices.sendEmail.variables.clientTitle", groupKey: "client" },
-    { key: "COMPANY_NAME", labelKey: "invoices.sendEmail.variables.companyName", groupKey: "branding" },
-    { key: "DEFAULT_EMAIL", labelKey: "invoices.sendEmail.variables.defaultEmail", groupKey: "branding" },
-    { key: "COMPANY_PHONE", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
-    { key: "PHONE_NUMBER", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
-    { key: "NUMBER", labelKey: "quotes.sendEmail.variables.quoteNumber", groupKey: "quote" },
-    { key: "QUOTE_TOTAL", labelKey: "quotes.sendEmail.variables.quoteTotal", groupKey: "quote" },
-    { key: "QUOTE_SENT_DATE", labelKey: "quotes.sendEmail.variables.quoteSentDate", groupKey: "quote" },
-    { key: "QUOTE_LABEL", labelKey: "quotes.sendEmail.variables.quoteLabel", groupKey: "quote" },
-    { key: "DEPOSIT_AMOUNT", labelKey: "quotes.sendEmail.variables.depositAmount", groupKey: "quote" },
-    { key: "DISCOUNT_AMOUNT", labelKey: "quotes.sendEmail.variables.discountAmount", groupKey: "quote" },
-    { key: "ADDRESS", labelKey: "invoices.sendEmail.variables.clientAddress", groupKey: "client" },
+    {
+      key: "CURRENT_DATE",
+      labelKey: "invoices.sendEmail.variables.currentDate",
+      groupKey: "general",
+    },
+    {
+      key: "CLIENT_ACCOUNT_BALANCE",
+      labelKey: "invoices.sendEmail.variables.clientAccountBalance",
+      groupKey: "client",
+    },
+    {
+      key: "ACCOUNT_BALANCE",
+      labelKey: "invoices.sendEmail.variables.clientAccountBalance",
+      groupKey: "client",
+    },
+    {
+      key: "CLIENT_COMPANY_NAME",
+      labelKey: "invoices.sendEmail.variables.clientCompanyName",
+      groupKey: "client",
+    },
+    {
+      key: "CLIENT_NAME",
+      labelKey: "invoices.sendEmail.variables.clientName",
+      groupKey: "client",
+    },
+    {
+      key: "NAME",
+      labelKey: "invoices.sendEmail.variables.clientName",
+      groupKey: "client",
+    },
+    {
+      key: "CLIENT_FIRST_NAME",
+      labelKey: "invoices.sendEmail.variables.clientFirstName",
+      groupKey: "client",
+    },
+    {
+      key: "FIRST_NAME",
+      labelKey: "invoices.sendEmail.variables.clientFirstName",
+      groupKey: "client",
+    },
+    {
+      key: "CLIENT_LAST_NAME",
+      labelKey: "invoices.sendEmail.variables.clientLastName",
+      groupKey: "client",
+    },
+    {
+      key: "LAST_NAME",
+      labelKey: "invoices.sendEmail.variables.clientLastName",
+      groupKey: "client",
+    },
+    {
+      key: "CLIENT_TITLE",
+      labelKey: "invoices.sendEmail.variables.clientTitle",
+      groupKey: "client",
+    },
+    {
+      key: "TITLE",
+      labelKey: "invoices.sendEmail.variables.clientTitle",
+      groupKey: "client",
+    },
+    {
+      key: "COMPANY_NAME",
+      labelKey: "invoices.sendEmail.variables.companyName",
+      groupKey: "branding",
+    },
+    {
+      key: "DEFAULT_EMAIL",
+      labelKey: "invoices.sendEmail.variables.defaultEmail",
+      groupKey: "branding",
+    },
+    {
+      key: "COMPANY_PHONE",
+      labelKey: "invoices.sendEmail.variables.companyPhone",
+      groupKey: "branding",
+    },
+    {
+      key: "PHONE_NUMBER",
+      labelKey: "invoices.sendEmail.variables.companyPhone",
+      groupKey: "branding",
+    },
+    {
+      key: "NUMBER",
+      labelKey: "quotes.sendEmail.variables.quoteNumber",
+      groupKey: "quote",
+    },
+    {
+      key: "QUOTE_TOTAL",
+      labelKey: "quotes.sendEmail.variables.quoteTotal",
+      groupKey: "quote",
+    },
+    {
+      key: "QUOTE_SENT_DATE",
+      labelKey: "quotes.sendEmail.variables.quoteSentDate",
+      groupKey: "quote",
+    },
+    {
+      key: "QUOTE_LABEL",
+      labelKey: "quotes.sendEmail.variables.quoteLabel",
+      groupKey: "quote",
+    },
+    {
+      key: "DEPOSIT_AMOUNT",
+      labelKey: "quotes.sendEmail.variables.depositAmount",
+      groupKey: "quote",
+    },
+    {
+      key: "DISCOUNT_AMOUNT",
+      labelKey: "quotes.sendEmail.variables.discountAmount",
+      groupKey: "quote",
+    },
+    {
+      key: "ADDRESS",
+      labelKey: "invoices.sendEmail.variables.clientAddress",
+      groupKey: "client",
+    },
   ];
 
 export function formatSendQuoteEmailTemplatePlaceholder(
@@ -290,14 +393,22 @@ export function validateSendQuoteEmailPayload(
   payload: SendQuoteEmailPayload,
   intl: IntlShape,
 ): Partial<
-  Record<"to" | "cc" | "replyTo" | "subject" | "message" | "attachments", string>
+  Record<
+    "to" | "cc" | "replyTo" | "subject" | "message" | "attachments",
+    string
+  >
 > {
   const errors: Partial<
-    Record<"to" | "cc" | "replyTo" | "subject" | "message" | "attachments", string>
+    Record<
+      "to" | "cc" | "replyTo" | "subject" | "message" | "attachments",
+      string
+    >
   > = {};
 
   if (!payload.to.length) {
-    errors.to = intl.formatMessage({ id: "invoices.sendEmail.validation.toRequired" });
+    errors.to = intl.formatMessage({
+      id: "invoices.sendEmail.validation.toRequired",
+    });
   } else if (payload.to.some((email) => !isValidEmailAddress(email))) {
     errors.to = intl.formatMessage({ id: "emailInvalidFormat" });
   }
@@ -460,19 +571,6 @@ function formatSendQuoteTemplateMoney(
   return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? {});
 }
 
-function formatSendQuoteTemplateDate(
-  value: string | null | undefined,
-  dateFormat: string | undefined,
-  language: SendQuoteEmailLanguage,
-): string {
-  const trimmed = value?.trim() ?? "";
-  if (!trimmed) return "";
-  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmed)) return trimmed;
-  const iso = apiDateStringToIsoDate(trimmed);
-  if (!iso) return trimmed;
-  return formatIsoDateWithRegionalPattern(trimmed, dateFormat, language);
-}
-
 function formatSendQuoteTemplateCurrentDate(
   dateFormat: string | undefined,
   language: SendQuoteEmailLanguage,
@@ -481,7 +579,9 @@ function formatSendQuoteTemplateCurrentDate(
 }
 
 function stripQuoteNumberHash(value: string | undefined): string {
-  return String(value ?? "").trim().replace(/^#+\s*/, "");
+  return String(value ?? "")
+    .trim()
+    .replace(/^#+\s*/, "");
 }
 
 function formatSendQuoteTemplateQuoteNumber(value: string | undefined): string {
@@ -517,14 +617,30 @@ export function buildSendQuoteEmailTemplateVariables(
   const companyName = options?.companyName?.trim() || "";
   const defaultEmail = options?.companyEmail?.trim() ?? "";
 
-  console.log("quoteeeeeee", quote);
-
   const quoteNumber = formatSendQuoteTemplateQuoteNumber(quote.quoteNumber);
-  const quoteTotal = formatSendQuoteTemplateMoney(quote.totalAmount, intl, currencyCode);
-  const depositAmount = formatSendQuoteTemplateMoney(quote.depositAmount, intl, currencyCode);
-  const discountAmount = formatSendQuoteTemplateMoney(quote.discountAmount, intl, currencyCode);
-  const accountBalance = formatSendQuoteTemplateMoney(quote.balanceAmount, intl, currencyCode);
-
+  const quoteTotal = formatSendQuoteTemplateMoney(
+    quote.totalAmount,
+    intl,
+    currencyCode,
+  );
+  const depositAmount =
+    quote.payment_schedule?.payment_schedule_mode === "1"
+      ? `${quote.payment_schedule?.payment_schedule_value} %`
+      : formatSendQuoteTemplateMoney(
+          quote.payment_schedule?.monetary_value,
+          intl,
+          currencyCode,
+        );
+  const discountAmount = formatSendQuoteTemplateMoney(
+    quote.discountAmount,
+    intl,
+    currencyCode,
+  );
+  const accountBalance = formatSendQuoteTemplateMoney(
+    quote.balanceAmount,
+    intl,
+    currencyCode,
+  );
 
   const daysAgo = (() => {
     if (!quote.createdDate) return "";
@@ -561,8 +677,8 @@ export function buildSendQuoteEmailTemplateVariables(
     QUOTE_SENT_DATE: quote.sentDate ?? "",
     QUOTE_DAYS_AGO_SENT: daysAgo,
     QUOTE_LABEL: `-${quoteLabel}- quoteLabel`,
-    QUOTE_DEPOSIT_AMOUNT: `-${depositAmount}- depositAmount`,
-    QUOTE_DISCOUNT_AMOUNT: `-${discountAmount}- discountAmount`,
+    QUOTE_DEPOSIT_AMOUNT: `-${depositAmount}`,
+    QUOTE_DISCOUNT_AMOUNT: `-${discountAmount}`,
   };
 }
 
@@ -577,10 +693,16 @@ export function resolveSendQuoteEmailCompanyFromProfile(
   const company = profileData?.company;
   const companyName = resolveProfileCompanyName(profileData);
   const companyEmail = company?.email?.trim() ?? "";
-  const companyPhoneCountryCode = company?.phone_country_code?.trim() || undefined;
+  const companyPhoneCountryCode =
+    company?.phone_country_code?.trim() || undefined;
   const companyPhoneNationalNumber =
     company?.phone_national_number?.trim() || undefined;
-  return { companyName, companyEmail, companyPhoneCountryCode, companyPhoneNationalNumber };
+  return {
+    companyName,
+    companyEmail,
+    companyPhoneCountryCode,
+    companyPhoneNationalNumber,
+  };
 }
 
 export function buildSendQuoteEmailTemplateContextFromProfile(
@@ -607,7 +729,8 @@ export function buildSendQuoteEmailDefaultsBundle(options: {
 }): SendQuoteEmailDefaultsBundle {
   const { emailTemplatesRaw, quote, profileData, intl } = options;
 
-  const templateContext = buildSendQuoteEmailTemplateContextFromProfile(profileData);
+  const templateContext =
+    buildSendQuoteEmailTemplateContextFromProfile(profileData);
 
   const language = resolveSendQuoteEmailDefaultLanguage(intl.locale);
   const normalized = normalizeEmailTemplatePayload(emailTemplatesRaw);
@@ -634,16 +757,19 @@ export function buildSendQuoteEmailDefaultsBundle(options: {
   });
 
   const resolvedSubject = replaceSendQuoteEmailTemplateVariables(
-    templatesByLanguage[language].subject || intl.formatMessage({ id: "quotes.sendEmail.subject" }),
+    templatesByLanguage[language].subject ||
+      intl.formatMessage({ id: "quotes.sendEmail.subject" }),
     templateVariables,
   );
   const resolvedMessage = replaceSendQuoteEmailTemplateVariables(
-    templatesByLanguage[language].message || intl.formatMessage({ id: "quotes.sendEmail.message" }),
+    templatesByLanguage[language].message ||
+      intl.formatMessage({ id: "quotes.sendEmail.message" }),
     templateVariables,
   );
 
   const clientEmail = quote.clientEmail?.trim();
-  const to = clientEmail && isValidEmailAddress(clientEmail) ? [clientEmail] : [];
+  const to =
+    clientEmail && isValidEmailAddress(clientEmail) ? [clientEmail] : [];
 
   return {
     defaults: {
@@ -677,13 +803,16 @@ export function replaceSendQuoteEmailTemplateVariables(
   variables: SendQuoteEmailTemplateVariables,
 ): string {
   if (!text) return text;
-  return text.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (match, rawKey: string) => {
-    const key = rawKey.toUpperCase();
-    if (Object.prototype.hasOwnProperty.call(variables, key)) {
-      return variables[key] ?? "";
-    }
-    return match;
-  });
+  return text.replace(
+    /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g,
+    (match, rawKey: string) => {
+      const key = rawKey.toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(variables, key)) {
+        return variables[key] ?? "";
+      }
+      return match;
+    },
+  );
 }
 
 export function resolveSendQuoteEmailTemplates(
@@ -692,12 +821,24 @@ export function resolveSendQuoteEmailTemplates(
 ): QuoteEmailTemplatesByLanguage {
   return {
     en: {
-      subject: replaceSendQuoteEmailTemplateVariables(templates.en.subject, variables),
-      message: replaceSendQuoteEmailTemplateVariables(templates.en.message, variables),
+      subject: replaceSendQuoteEmailTemplateVariables(
+        templates.en.subject,
+        variables,
+      ),
+      message: replaceSendQuoteEmailTemplateVariables(
+        templates.en.message,
+        variables,
+      ),
     },
     ar: {
-      subject: replaceSendQuoteEmailTemplateVariables(templates.ar.subject, variables),
-      message: replaceSendQuoteEmailTemplateVariables(templates.ar.message, variables),
+      subject: replaceSendQuoteEmailTemplateVariables(
+        templates.ar.subject,
+        variables,
+      ),
+      message: replaceSendQuoteEmailTemplateVariables(
+        templates.ar.message,
+        variables,
+      ),
     },
   };
 }
@@ -709,8 +850,14 @@ export function prepareSendQuoteEmailPayloadForSubmit(
   if (!templateVariables) return payload;
   return {
     ...payload,
-    subject: replaceSendQuoteEmailTemplateVariables(payload.subject, templateVariables),
-    message: replaceSendQuoteEmailTemplateVariables(payload.message, templateVariables),
+    subject: replaceSendQuoteEmailTemplateVariables(
+      payload.subject,
+      templateVariables,
+    ),
+    message: replaceSendQuoteEmailTemplateVariables(
+      payload.message,
+      templateVariables,
+    ),
   };
 }
 
@@ -732,8 +879,7 @@ export function mapSendQuoteContactOptionsFromList(
 
     const idRaw = row.id ?? row.contact_id;
     const id = idRaw != null ? `contact-${String(idRaw)}` : `contact-${key}`;
-    const name =
-      String(row.name ?? row.first_name ?? "").trim() || email;
+    const name = String(row.name ?? row.first_name ?? "").trim() || email;
     const isPrimary = row.is_primary === true || row.isPrimary === true;
     const languageKeyRaw = row.language_key ?? row.languageKey;
     const languageKey =
@@ -758,8 +904,14 @@ export function resolveSendQuoteEmailTemplatePair(
   variables: SendQuoteEmailTemplateVariables,
 ): { subject: string; message: string } {
   return {
-    subject: replaceSendQuoteEmailTemplateVariables(template.subject, variables),
-    message: replaceSendQuoteEmailTemplateVariables(template.message, variables),
+    subject: replaceSendQuoteEmailTemplateVariables(
+      template.subject,
+      variables,
+    ),
+    message: replaceSendQuoteEmailTemplateVariables(
+      template.message,
+      variables,
+    ),
   };
 }
 
