@@ -181,11 +181,13 @@ export function InvoiceFormFinancialSummaryCard({
     [taxCatalog, effectiveTaxId, staleTaxSnapshot],
   );
 
-  const formatMoney = (amount: number) =>
-    formatNumber(round2(amount), {
+  const formatMoney = (amount: number) => {
+    const formatted = formatNumber(round2(amount), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+    return currency ? `${formatted} ${currency}` : formatted;
+  };
 
   const financials = useMemo(
     () =>
