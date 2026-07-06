@@ -676,9 +676,9 @@ export function buildSendQuoteEmailTemplateVariables(
     QUOTE_TOTAL: quoteTotal,
     QUOTE_SENT_DATE: quote.sentDate ?? "",
     QUOTE_DAYS_AGO_SENT: daysAgo,
-    QUOTE_LABEL: `-${quoteLabel}- quoteLabel`,
-    QUOTE_DEPOSIT_AMOUNT: `-${depositAmount}`,
-    QUOTE_DISCOUNT_AMOUNT: `-${discountAmount}`,
+    QUOTE_LABEL: `${quoteLabel}`,
+    QUOTE_DEPOSIT_AMOUNT: `${depositAmount}`,
+    QUOTE_DISCOUNT_AMOUNT: `${discountAmount}`,
   };
 }
 
