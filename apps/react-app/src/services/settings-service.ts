@@ -620,15 +620,15 @@ export function useDeleteCompanyTax() {
 }
 
 export interface ClientHubSettingsData {
-  show_quotes_invoices: boolean;
-  require_client_signature: boolean;
-  clients_can_request_changes: boolean;
-  show_scheduled_time: boolean;
+  show_quotes_invoices_menu: boolean;
+  require_signature_on_approval: boolean;
+  allow_request_changes_on_quote: boolean;
+  show_scheduled_appointment: boolean;
   request_form_id: number | null;
   booking_form_id: number | null;
   primary_button: "requests" | "bookings";
   clients_can_refer: boolean;
-  client_hub_url: string;
+  client_hub_login_url: string;
 }
 
 /** GET `…/member/settings/client-hub` */
@@ -647,13 +647,14 @@ export function useGetClientHubSettings() {
       }
       const raw = (payload ?? {}) as Record<string, unknown>;
       return {
-        show_quotes_invoices: raw.show_quotes_invoices === true || raw.show_quotes_invoices === 1,
-        require_client_signature:
-          raw.require_client_signature === true || raw.require_client_signature === 1,
-        clients_can_request_changes:
-          raw.clients_can_request_changes === true || raw.clients_can_request_changes === 1,
-        show_scheduled_time:
-          raw.show_scheduled_time === true || raw.show_scheduled_time === 1,
+        show_quotes_invoices_menu:
+          raw.show_quotes_invoices_menu === true || raw.show_quotes_invoices_menu === 1,
+        require_signature_on_approval:
+          raw.require_signature_on_approval === true || raw.require_signature_on_approval === 1,
+        allow_request_changes_on_quote:
+          raw.allow_request_changes_on_quote === true || raw.allow_request_changes_on_quote === 1,
+        show_scheduled_appointment:
+          raw.show_scheduled_appointment === true || raw.show_scheduled_appointment === 1,
         request_form_id:
           raw.request_form_id != null ? Number(raw.request_form_id) || null : null,
         booking_form_id:
@@ -662,7 +663,7 @@ export function useGetClientHubSettings() {
           raw.primary_button === "bookings" ? "bookings" : "requests",
         clients_can_refer:
           raw.clients_can_refer === true || raw.clients_can_refer === 1,
-        client_hub_url: String(raw.client_hub_url ?? raw.clientHubUrl ?? ""),
+        client_hub_login_url: String(raw.client_hub_login_url ?? raw.client_hub_url ?? raw.clientHubUrl ?? ""),
       };
     },
     enabled: !!getAuthTenant(),

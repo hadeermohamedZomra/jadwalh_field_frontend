@@ -29,9 +29,7 @@ export type EmailTemplateVariable =
   | "QUOTE_ADDRESS"
   | "QUOTE_NUMBER"
   | "QUOTE_SENT_DATE"
-  | "QUOTE_CONSUMER_FINANCING"
   | "QUOTE_TOTAL"
-  | "QUOTE_DAYS_AGO_SENT"
   | "QUOTE_LABEL";
 
 /** @deprecated Use EmailTemplateVariable */
@@ -356,25 +354,11 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         previewValueAr: "٢٥ يونيو ٢٠٢٦",
       },
       {
-        placeholder: "QUOTE_CONSUMER_FINANCING",
-        labelEn: "Consumer Financing",
-        labelAr: "تمويل المستهلك",
-        previewValueEn: "Financing available: Up to 12 months 0% APR",
-        previewValueAr: "متاح خيار التقسيط حتى ١٢ شهرًا بدون فوائد",
-      },
-      {
         placeholder: "QUOTE_TOTAL",
         labelEn: "Total",
         labelAr: "الإجمالي",
         previewValueEn: "$1,500.00",
         previewValueAr: "٥,٠٠٠ ريال",
-      },
-      {
-        placeholder: "QUOTE_DAYS_AGO_SENT",
-        labelEn: "Days ago quote was sent",
-        labelAr: "عدد الأيام منذ إرسال عرض السعر",
-        previewValueEn: "3 days ago",
-        previewValueAr: "٣ أيام",
       },
       {
         placeholder: "QUOTE_LABEL",
@@ -428,7 +412,7 @@ export const DEFAULT_QUOTE_TEMPLATE_EN = {
 
 Thank you for asking us to quote on your project.
 
-The quote total is {{QUOTE_TOTAL}} as of {{QUOTE_SENT_DATE}}. {{QUOTE_CONSUMER_FINANCING}}
+The quote total is {{QUOTE_TOTAL}} as of {{QUOTE_SENT_DATE}}.
 
 If you have any questions or concerns regarding this quote, please don't hesitate to get in touch with us at {{DEFAULT_EMAIL}}.`,
 };
@@ -439,7 +423,7 @@ export const DEFAULT_QUOTE_TEMPLATE_AR = {
 
 شكرًا لطلبك الحصول على عرض سعر لمشروعك.
 
-إجمالي عرض السعر هو {{QUOTE_TOTAL}} بتاريخ {{QUOTE_SENT_DATE}}. {{QUOTE_CONSUMER_FINANCING}}
+إجمالي عرض السعر هو {{QUOTE_TOTAL}} بتاريخ {{QUOTE_SENT_DATE}}.
 
 إذا كان لديك أي أسئلة أو استفسارات بشأن عرض السعر هذا، فلا تتردد في التواصل معنا عبر {{DEFAULT_EMAIL}}.`,
 };

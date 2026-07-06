@@ -13,6 +13,7 @@ export interface VerifyEmailPromptModalProps {
   onClose: () => void;
 }
 
+
 export function VerifyEmailPromptModal({
   isOpen,
   email,
@@ -39,9 +40,10 @@ export function VerifyEmailPromptModal({
       toast.success(
         intl.formatMessage({ id: "auth.verifyEmailPrompt.sent" }),
       );
-      onClose();
     } catch {
       toast.error(intl.formatMessage({ id: "auth.errorGeneric" }));
+    } finally {
+      onClose();
     }
   };
 

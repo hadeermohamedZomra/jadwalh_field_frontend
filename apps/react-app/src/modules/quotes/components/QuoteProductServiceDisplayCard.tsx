@@ -1,11 +1,15 @@
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { HiOutlineBanknotes, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import {
+  HiOutlineBanknotes,
+  HiOutlineEllipsisHorizontal,
+} from "react-icons/hi2";
 import { DropdownMenu, SyncfusionCheckbox } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
 import type { QuoteProductServiceItem } from "../components/addQuote/types";
+import type { PaymentSchedule } from "../types";
 
 const EM_DASH = "—";
 
@@ -47,6 +51,7 @@ export interface QuoteProductServiceDisplayCardProps {
   vatAmount?: number | null;
   balanceAmount?: number | null;
   depositAmount?: number | null;
+  paymentSchedule?: PaymentSchedule | null;
   onEdit?: () => void;
   onDelete?: (itemId: string) => void;
   onAdd?: () => void;
@@ -60,8 +65,7 @@ export function QuoteProductServiceDisplayCard({
   subtotalAmount,
   discountAmount,
   vatAmount,
-  balanceAmount,
-  depositAmount,
+  paymentSchedule,
   onEdit,
   onDelete,
   onAdd,
@@ -95,16 +99,11 @@ export function QuoteProductServiceDisplayCard({
   const vat =
     vatAmount != null && Number.isFinite(vatAmount) ? vatAmount : null;
 
-  const deposit =
-    depositAmount != null && Number.isFinite(depositAmount)
-      ? depositAmount
-      : null;
 
   const total =
     totalAmount != null && Number.isFinite(totalAmount)
       ? totalAmount
       : subtotal;
-
 
   const moneyCell = (n: number | null | undefined) => {
     if (n == null || !Number.isFinite(n)) return EM_DASH;
@@ -125,8 +124,8 @@ export function QuoteProductServiceDisplayCard({
         ? moneyCell(0)
         : EM_DASH;
 
-  const hasPaymentInfo = false;
 
+  const hasPaymentInfo = paymentSchedule != null;
 
   const hasItems = serviceItems.length > 0;
 
@@ -305,7 +304,21 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
-              
+              {hasPaymentInfo && paymentSchedule && (
+                <>
+                  <SummaryRow
+                    label={intl.formatMessage({
+                      id: "quotes.detail.requiredDeposit",
+                    })}
+                    value={
+                      paymentSchedule?.monetary_value != null
+                        ? moneyCell(paymentSchedule?.monetary_value)
+                        : EM_DASH
+                    }
+                  />
+                </>
+              )}
+
               {/* <SummaryRow
                 label={intl.formatMessage({
                   id: "invoices.detail.invoiceBalance",
@@ -320,15 +333,83 @@ export function QuoteProductServiceDisplayCard({
           </div>
         )}
 
-        {hasPaymentInfo && (
-          <div className="border-t-[0.5px] border-[#3C3C434A] bg-white px-6 py-4">
-            <div className="flex items-start gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
-              <HiOutlineBanknotes className="mt-0.5 h-5 w-5 shrink-0 text-[#4F46E5]" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <p className="text-sm font-medium text-[#111827]">
-                  {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
-                </p>
-              </div>
+        {hasPaymentInfo && paymentSchedule && (
+          <div className="border-t-[0.5px] border-[#3C3C434A] bg-white p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <HiOutlineBanknotes className="h-5 w-5 text-[#4F46E5]" />
+              <p className="text-sm font-medium text-[#111827]">
+                {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
+              </p>
+            </div>
+
+            <div className="w-full overflow-hidden rounded-lg border border-[#E5E7EB]">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-[#F3F4F6]">
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                      {intl.formatMessage({
+                        id: "quotes.detail.paymentScheduleColPercent",
+                      })}
+                    </th>
+                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                      {intl.formatMessage({
+                        id: "quotes.detail.paymentScheduleColDescription",
+                      })}
+                    </th>
+                    <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                      {intl.formatMessage({
+                        id: "quotes.detail.paymentScheduleColTotal",
+                      })}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    {
+                      index: 1,
+                      value: paymentSchedule.payment_schedule_value,
+                      monetary_value: paymentSchedule.monetary_value,
+                      description: paymentSchedule.payment_schedule_description,
+                      isDeposit: paymentSchedule.is_deposit_required,
+                    },
+                    ...(paymentSchedule?.payment_schedule_rows?.map((row, i) => ({
+                      index: i + 2,
+                      value: row.value,
+                      monetary_value: row.monetary_value,
+                      description: row.description,
+                      isDeposit: false,
+                    })) ?? []),
+                  ]?.map((row) => (
+                    <tr key={row.index} className="border-t border-[#E5E7EB]">
+                      <td className="px-4 py-3 text-sm tabular-nums text-[#374151]">
+                        {row.value}%
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-sm text-[#374151]">
+                            {row.description ??
+                              intl.formatMessage(
+                                { id: "quotes.detail.paymentItem" },
+                                { number: row.index },
+                              )}
+                          </span>
+                          {row.isDeposit && (
+                            <span className="inline-flex text-xs font-medium text-[#4F46E5]">
+                              {intl.formatMessage({
+                                id: "quotes.detail.requiredQuoteDeposit",
+                              })}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-[#111827]">
+                        {formatMoney(intl, row.monetary_value)}
+                        {currencySuffix}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

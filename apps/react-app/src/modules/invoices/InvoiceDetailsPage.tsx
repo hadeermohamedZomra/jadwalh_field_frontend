@@ -527,9 +527,6 @@ export function InvoiceDetailsPage() {
         email={resolveProfileEmailAddress(profileData)}
         onClose={() => {
           setVerifyEmailModalOpen(false);
-          if (!pendingSendEmailAfterVerifyRef.current) return;
-          pendingSendEmailAfterVerifyRef.current = false;
-          void attemptOpenSendEmailModal();
         }}
       />
       {showDeleteConfirm ? (

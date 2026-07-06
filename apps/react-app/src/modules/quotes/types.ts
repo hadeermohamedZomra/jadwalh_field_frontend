@@ -3,6 +3,22 @@ import type { ClientStatus } from "../clients/types";
 import type { QuoteDatePeriodFilter } from "./quote-list-filters";
 import type { ClientCustomFieldViewRow } from "@/services/types";
 
+export interface PaymentScheduleRow {
+  description: string | null;
+  value: number;
+  monetary_value: number;
+}
+
+export interface PaymentSchedule {
+  is_deposit_required: boolean;
+  monetary_value: number;
+  payment_schedule_description: string | null;
+  payment_schedule_mode: string;
+  payment_schedule_rows: PaymentScheduleRow[];
+  payment_schedule_value: number;
+  payment_schedule_value_type: string;
+}
+
 export interface QuoteListItem {
   id: number;
   status: StatusBadgeStatus;
@@ -17,6 +33,7 @@ export interface QuoteListItem {
   clientTitle?: string;
   clientTitleKey?: number;
   clientId?: number;
+  sentDate?: string | null;
   clientStatus: ClientStatus;
   clientStatusKey: number;
   clientStatusLabel: string;
@@ -38,6 +55,7 @@ export interface QuoteListItem {
   salesPerson?: string | null;
   /** From show/view API `custom_fields[]`. */
   customFields?: ClientCustomFieldViewRow[];
+  payment_schedule?: PaymentSchedule | null;
 }
 
 export interface QuotesFilters {
