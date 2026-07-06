@@ -676,7 +676,8 @@ export function useUpdateClientHubSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (values: ClientHubSettingsData) => {
-      await instance.put(clientHubSettingsUrl(), values);
+      const { client_hub_login_url, ...payload } = values;
+      await instance.put(clientHubSettingsUrl(), payload);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({

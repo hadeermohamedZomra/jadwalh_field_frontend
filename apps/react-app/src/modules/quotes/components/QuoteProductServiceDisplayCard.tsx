@@ -99,7 +99,6 @@ export function QuoteProductServiceDisplayCard({
   const vat =
     vatAmount != null && Number.isFinite(vatAmount) ? vatAmount : null;
 
-
   const total =
     totalAmount != null && Number.isFinite(totalAmount)
       ? totalAmount
@@ -124,8 +123,7 @@ export function QuoteProductServiceDisplayCard({
         ? moneyCell(0)
         : EM_DASH;
 
-
-  const hasPaymentInfo = paymentSchedule != null;
+  const hasPaymentInfo = paymentSchedule?.payment_schedule_mode !== "1";
 
   const hasItems = serviceItems.length > 0;
 
@@ -304,7 +302,7 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
-              {hasPaymentInfo && paymentSchedule && (
+              {paymentSchedule?.payment_schedule_mode === "2" && (
                 <>
                   <SummaryRow
                     label={intl.formatMessage({
@@ -312,23 +310,24 @@ export function QuoteProductServiceDisplayCard({
                     })}
                     value={
                       paymentSchedule?.monetary_value != null
-                        ? moneyCell(paymentSchedule?.monetary_value)
+                        ?  paymentSchedule.payment_schedule_value_type === "1" ? `${paymentSchedule.payment_schedule_value} %` : moneyCell(paymentSchedule?.monetary_value)
                         : EM_DASH
                     }
                   />
                 </>
               )}
-
-              {/* <SummaryRow
-                label={intl.formatMessage({
-                  id: "invoices.detail.invoiceBalance",
-                })}
-                value={
-                  invoiceBalance != null ? moneyCell(invoiceBalance) : EM_DASH
-                }
-                labelClassName="text-[14px] font-medium text-[#374151]"
-                valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
-              /> */}
+              {paymentSchedule?.payment_schedule_mode === "1" && (
+                <SummaryRow
+                  label={intl.formatMessage({
+                    id: "quotes.detail.requiredDeposit",
+                  })}
+                  value={
+                    paymentSchedule?.payment_schedule_value != null
+                      ? paymentSchedule.payment_schedule_value_type === "1" ? `${paymentSchedule.payment_schedule_value} %` : moneyCell(paymentSchedule?.payment_schedule_value)
+                      : EM_DASH
+                  }
+                />
+              )}
             </div>
           </div>
         )}
@@ -372,13 +371,15 @@ export function QuoteProductServiceDisplayCard({
                       description: paymentSchedule.payment_schedule_description,
                       isDeposit: paymentSchedule.is_deposit_required,
                     },
-                    ...(paymentSchedule?.payment_schedule_rows?.map((row, i) => ({
-                      index: i + 2,
-                      value: row.value,
-                      monetary_value: row.monetary_value,
-                      description: row.description,
-                      isDeposit: false,
-                    })) ?? []),
+                    ...(paymentSchedule?.payment_schedule_rows?.map(
+                      (row, i) => ({
+                        index: i + 2,
+                        value: row.value,
+                        monetary_value: row.monetary_value,
+                        description: row.description,
+                        isDeposit: false,
+                      }),
+                    ) ?? []),
                   ]?.map((row) => (
                     <tr key={row.index} className="border-t border-[#E5E7EB]">
                       <td className="px-4 py-3 text-sm tabular-nums text-[#374151]">

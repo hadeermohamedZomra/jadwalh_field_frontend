@@ -39,13 +39,17 @@ export function TemplateDetailsSection({
             name="name"
             control={control}
             rules={{
-              required: formatMessage({
-                id: "quotes.templates.validation.nameRequired",
-              }),
               maxLength: {
                 value: TEMPLATE_NAME_MAX_LENGTH,
                 message: formatMessage({
                   id: "quotes.form.validation.nameMaxLength",
+                }),
+              },
+              pattern: {
+                value:
+                  /^[\w\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF-]*$/,
+                message: formatMessage({
+                  id: "addRequest.validation.titleNoSpecialChars",
                 }),
               },
             }}
