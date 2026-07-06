@@ -81,6 +81,7 @@ import {
   type AddJobFormData,
 } from "./components/addJob/constants";
 import { parseAddJobNavigationPrefill } from "./components/addJob/navigationPrefill";
+import { mapQuoteProductsToJobServiceItems } from "./components/addJob/quote-to-job-prefill";
 import {
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
@@ -101,6 +102,8 @@ import {
 } from "@/services/request-service";
 import type { ServiceRequestViewApi } from "@/services/types";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
+import { useQuoteShow } from "@/services/quote-service";
+import { buildQuoteEditHydrateState } from "@/modules/quotes/quote-edit-hydrate";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -290,19 +293,26 @@ export function AddJobForm() {
   const [searchParams] = useSearchParams();
   const { jobId } = useParams<{ jobId?: string }>();
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+  const quoteIdFromQuery = searchParams.get("quote_id")?.trim() ?? "";
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
   const createNavigationPrefillRef = useRef<
     ReturnType<typeof parseAddJobNavigationPrefill> | null | undefined
   >(undefined);
   if (createNavigationPrefillRef.current === undefined) {
     createNavigationPrefillRef.current =
-      isEditMode || requestIdFromQuery !== ""
+      isEditMode ||
+      requestIdFromQuery !== "" ||
+      quoteIdFromQuery !== ""
         ? null
         : parseAddJobNavigationPrefill(location.state, searchParams);
   }
   const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
   const requestPrefillId =
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
+  const quotePrefillId =
+    !isEditMode && quoteIdFromQuery !== "" && /^\d+$/.test(quoteIdFromQuery)
+      ? Number(quoteIdFromQuery)
+      : undefined;
   const { data: productCatalog = [] } = useGetProductServices(undefined);
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
@@ -324,6 +334,8 @@ export function AddJobForm() {
   } = useGetJobDetailsForEdit(isEditMode && jobId ? jobId : "");
   const { data: requestPrefillData, isLoading: isRequestPrefillLoading } =
     useServiceRequestShow(requestPrefillId);
+  const { data: quotePrefillData, isLoading: isQuotePrefillLoading } =
+    useQuoteShow(quotePrefillId);
   const { data: jobCustomFieldsResponse = [] } = useGetCustomFieldsByModule("job");
   const jobCustomFieldDefinitions = useMemo(
     () => buildCustomFieldRenderDefinitions(jobCustomFieldsResponse),
@@ -437,6 +449,7 @@ export function AddJobForm() {
   const queryClient = useQueryClient();
   const editHydratedRef = useRef(false);
   const requestPrefillHydratedRef = useRef<string | null>(null);
+  const quotePrefillHydratedRef = useRef<string | null>(null);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const nextJobNumberRequestedRef = useRef(false);
   const nextJobNumberInFlightRef = useRef(false);
@@ -735,6 +748,38 @@ export function AddJobForm() {
   }, [isEditMode, requestPrefillId, requestPrefillData, setValue]);
 
   useEffect(() => {
+    if (isEditMode) {
+      quotePrefillHydratedRef.current = null;
+      return;
+    }
+    if (quotePrefillId == null) {
+      quotePrefillHydratedRef.current = null;
+      return;
+    }
+    const quotePrefillKey = String(quotePrefillId);
+    if (
+      !quotePrefillData?.raw ||
+      quotePrefillHydratedRef.current === quotePrefillKey
+    ) {
+      return;
+    }
+
+    const hydrate = buildQuoteEditHydrateState(quotePrefillData.raw);
+    setValue("client_id", hydrate.formValues.client_id);
+    setValue("address_id", hydrate.formValues.property_id);
+    setValue("user_id", "");
+    setNotes([]);
+    setServiceItems(
+      mapQuoteProductsToJobServiceItems(quotePrefillData.raw, quotePrefillId),
+    );
+    setDeletedJobProductLineIds([]);
+    setSelectedClientName(hydrate.selectedClientName);
+    setSelectedPropertyText(hydrate.selectedPropertyText);
+    setForceShowClientPropertySelects(false);
+    quotePrefillHydratedRef.current = quotePrefillKey;
+  }, [isEditMode, quotePrefillId, quotePrefillData, setValue]);
+
+  useEffect(() => {
     if (!clientId) {
       setValue("address_id", "");
       setSelectedPropertyText(null);
@@ -742,7 +787,7 @@ export function AddJobForm() {
   }, [clientId, setValue]);
 
   useEffect(() => {
-    if (isEditMode || requestPrefillId || !createNavigationPrefill?.clientId) {
+    if (isEditMode || requestPrefillId || quotePrefillId || !createNavigationPrefill?.clientId) {
       return;
     }
 
@@ -781,12 +826,13 @@ export function AddJobForm() {
     isEditMode,
     propertyPages,
     requestPrefillId,
+    quotePrefillId,
     selectedClientName,
     selectedPropertyText,
   ]);
 
   useEffect(() => {
-    if (isEditMode || requestPrefillId || !addressId || !/^\d+$/.test(addressId)) {
+    if (isEditMode || requestPrefillId || quotePrefillId || !addressId || !/^\d+$/.test(addressId)) {
       return;
     }
     const option = propertyOptions.find((o) => o.value === addressId);
@@ -806,6 +852,7 @@ export function AddJobForm() {
     isEditMode,
     propertyOptions,
     requestPrefillId,
+    quotePrefillId,
     selectedPropertyText,
   ]);
 
@@ -1089,6 +1136,10 @@ export function AddJobForm() {
       !isEditMode && requestPrefillId && /^\d+$/.test(requestPrefillId)
         ? requestPrefillId
         : undefined;
+    const quoteIdForPayload =
+      !isEditMode && quoteIdFromQuery !== "" && /^\d+$/.test(quoteIdFromQuery)
+        ? quoteIdFromQuery
+        : undefined;
 
     const formData = buildJobFormData({
       data: {
@@ -1102,6 +1153,7 @@ export function AddJobForm() {
       ...(serviceRequestIdForPayload != null
         ? { serviceRequestId: serviceRequestIdForPayload }
         : {}),
+      ...(quoteIdForPayload != null ? { quoteId: quoteIdForPayload } : {}),
       ...(isEditMode && jobId
         ? {
             editJobId: jobId,
@@ -1259,6 +1311,11 @@ export function AddJobForm() {
     Boolean(requestPrefillId) &&
     isRequestPrefillLoading &&
     !requestPrefillData;
+  const showQuotePrefillSkeleton =
+    !isEditMode &&
+    quotePrefillId != null &&
+    isQuotePrefillLoading &&
+    !quotePrefillData;
 
   const jobFormMainVisible =
     !isEditMode ||
@@ -1271,7 +1328,7 @@ export function AddJobForm() {
     rootRef: jobFormScrollRef,
   });
 
-  if (showRequestPrefillSkeleton) {
+  if (showRequestPrefillSkeleton || showQuotePrefillSkeleton) {
     return <FormPageSkeleton />;
   }
 

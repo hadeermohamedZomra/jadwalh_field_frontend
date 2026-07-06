@@ -22,7 +22,6 @@ import {
   useInfiniteQuotes,
   useDeleteQuoteMutation,
   useSendQuoteMutation,
-  useConvertQuoteToJobMutation,
 } from "@/services";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -71,9 +70,6 @@ export function QuotesListPage() {
     number | null
   >(null);
   const [sendingQuoteId, setSendingQuoteId] = useState<number | null>(null);
-  const [convertingQuoteId, setConvertingQuoteId] = useState<number | null>(
-    null,
-  );
   const [templatesDrawerOpen, setTemplatesDrawerOpen] = useState(false);
   const [newQuoteModalOpen, setNewQuoteModalOpen] = useState(false);
 
@@ -268,8 +264,6 @@ export function QuotesListPage() {
 
   const deleteQuoteMutation = useDeleteQuoteMutation();
   const sendQuoteMutation = useSendQuoteMutation();
-  const convertQuoteMutation = useConvertQuoteToJobMutation();
-
   const handleQuoteClick = (quote: QuoteListItem) => {
     if (!canOpenQuote) return;
     navigate(`/quotes/${quote.id}`, { state: { quote } });
@@ -309,24 +303,9 @@ export function QuotesListPage() {
 
   const handleConvertQuote = useCallback(
     (quote: QuoteListItem) => {
-      setConvertingQuoteId(quote.id);
-      convertQuoteMutation.mutate(quote.id, {
-        onSuccess: (result) => {
-          toast.success(
-            intl.formatMessage({ id: "quotes.form.convertSuccess" }),
-          );
-          if (result.jobId) {
-            navigate(`/jobs/${result.jobId}`);
-          }
-        },
-        onError: (err: unknown) => {
-          const msg = getBackendErrorMessage(err);
-          if (msg) toast.error(msg);
-        },
-        onSettled: () => setConvertingQuoteId(null),
-      });
+      navigate(`/jobs/new?quote_id=${quote.id}`);
     },
-    [convertQuoteMutation, intl, navigate],
+    [navigate],
   );
 
   const handleDeleteQuote = useCallback((quote: QuoteListItem) => {
@@ -500,10 +479,6 @@ export function QuotesListPage() {
                       isSending={
                         sendingQuoteId === quote.id &&
                         sendQuoteMutation.isPending
-                      }
-                      isConverting={
-                        convertingQuoteId === quote.id &&
-                        convertQuoteMutation.isPending
                       }
                     />
                   ) : undefined
