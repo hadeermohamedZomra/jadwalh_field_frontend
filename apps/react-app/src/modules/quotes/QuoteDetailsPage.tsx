@@ -91,8 +91,6 @@ export function QuoteDetailsPage() {
     quoteFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
 
-  console.log("quoteFromApi", quoteFromApi);
-
   const hasUpdate = useHasPermission("quotes.update");
   const hasDestroy = useHasPermission("quotes.delete");
   const hasStore = useHasPermission("quotes.store");
@@ -424,6 +422,7 @@ export function QuoteDetailsPage() {
                 vatAmount={quote.vatAmount}
                 balanceAmount={quote.balanceAmount}
                 depositAmount={quote.depositAmount}
+                paymentSchedule={quote.payment_schedule}
               />
             </div>
 
@@ -481,17 +480,15 @@ export function QuoteDetailsPage() {
           templateVariables={sendEmailBundle.templateVariables}
         />
       ) : null}
-
-      <VerifyEmailPromptModal
-        isOpen={verifyEmailModalOpen}
-        email={resolveProfileEmailAddress(profileData)}
-        onClose={() => {
-          setVerifyEmailModalOpen(false);
-          if (!pendingSendEmailAfterVerifyRef.current) return;
-          pendingSendEmailAfterVerifyRef.current = false;
-          void attemptOpenSendEmailModal();
-        }}
-      />
+      {verifyEmailModalOpen && (
+        <VerifyEmailPromptModal
+          isOpen={verifyEmailModalOpen}
+          email={resolveProfileEmailAddress(profileData)}
+          onClose={() => {
+            setVerifyEmailModalOpen(false);
+          }}
+        />
+      )}
 
       {showDeleteConfirm && (
         <QuoteDeleteConfirmationModal

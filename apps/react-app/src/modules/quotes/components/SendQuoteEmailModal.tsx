@@ -11,7 +11,7 @@ import {
   SyncfusionCheckbox,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
-import { FileUpload, type UploadedFile } from "@/components/shared";
+import { AttachmentTypeBadge, FileUpload, type UploadedFile } from "@/components/shared";
 import {
   SEND_QUOTE_BLOCKED_ATTACHMENT_EXTENSIONS,
   SEND_QUOTE_EMAIL_MAX_ATTACHMENTS_BYTES,
@@ -32,8 +32,8 @@ import {
   buildSendQuoteReplyToOptionsFromTeamMembers,
   buildSendQuoteEmailContactOptions,
   mapSendQuoteContactOptionsFromList,
+  parseSendQuoteEmailLanguage,
   serializeSendQuoteEmailLanguage,
-  resolveSendQuoteEmailDefaultLanguage,
   type SendQuoteEmailTemplateVariables,
   type SendQuoteEmailContactOption,
   type SendQuoteEmailLanguage,
@@ -46,7 +46,10 @@ import type { QuoteListItem } from "@/modules/quotes/types";
 import { getProfileData } from "@/store/profile.slice";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useGetContactsList } from "@/services/client-service";
+import { fetchQuotePdfAsBlob } from "@/services/quote-service";
+import { buildQuotePdfFileName } from "@/modules/quotes/send-quote-email";
 import { messages } from "@/providers/IntlProvider";
+import { resolveSendInvoiceEmailLanguageFromToRecipients } from "@/modules/invoices/send-invoice-email";
 
 const SEND_QUOTE_EMAIL_INTL_BY_LANGUAGE: Record<
   SendQuoteEmailLanguage,
@@ -664,10 +667,15 @@ function SendQuoteEmailLanguageContentPanel({
   usagePercent,
   disabled,
   hidden,
+  pdfFileName,
+  attachQuotePdf,
+  isPdfLoading,
   onSubjectChange,
   onMessageChange,
   onSendMeCopyChange,
   onAttachmentFilesChange,
+  onAttachQuotePdfChange,
+  onOpenPdf,
 }: {
   language: SendQuoteEmailLanguage;
   subject: string;
@@ -681,10 +689,15 @@ function SendQuoteEmailLanguageContentPanel({
   usagePercent: number;
   disabled?: boolean;
   hidden: boolean;
+  pdfFileName?: string;
+  attachQuotePdf?: boolean;
+  isPdfLoading?: boolean;
   onSubjectChange: (value: string) => void;
   onMessageChange: (value: string) => void;
   onSendMeCopyChange: (checked: boolean) => void;
   onAttachmentFilesChange: (files: UploadedFile[]) => void;
+  onAttachQuotePdfChange?: (checked: boolean) => void;
+  onOpenPdf?: () => void;
 }) {
   const appIntl = useIntl();
   const isArabic = language === "ar";
@@ -847,6 +860,43 @@ function SendQuoteEmailLanguageContentPanel({
               />
             </div>
           </div>
+
+          {pdfFileName ? (
+            <div className="flex flex-col gap-1.5">
+              <span className={fieldLabelClass}>
+                {tabIntl.formatMessage({ id: "invoices.sendEmail.pdfFile" })}
+              </span>
+              {/* flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-2" */}
+              <div className=" flex gap-2">
+                <SyncfusionCheckbox
+                  checked={!!attachQuotePdf}
+                  change={onAttachQuotePdfChange}
+                  disabled={disabled}
+                  label=""
+                  enableRtl={isArabic}
+                  labelPosition="After"
+                  className={
+                    isArabic
+                      ? "send-quote-email-ar-checkbox"
+                      : "send-quote-email-en-checkbox"
+                  }
+                />
+                <div className="flex items-center gap-2 rounded-md border border-[#E5E7EB] bg-white px-3 py-2">
+                <AttachmentTypeBadge fileName={pdfFileName} />
+                <button
+                  type="button"
+                  disabled={isPdfLoading || disabled}
+                  onClick={onOpenPdf}
+                  className="min-w-0 truncate text-sm text-[#111827] underline underline-offset-2 hover:opacity-80 disabled:opacity-50 bg-transparent border-none cursor-pointer p-0"
+                >
+                  {isPdfLoading
+                    ? tabIntl.formatMessage({ id: "loading" })
+                    : pdfFileName}
+                </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>
@@ -984,6 +1034,7 @@ export function SendQuoteEmailModal({
       ),
     );
   const [sendMeCopy, setSendMeCopy] = useState(defaultValues.sendMeCopy);
+  const [attachQuotePdf, setAttachQuotePdf] = useState(defaultValues.attach_quote_pdf);
   const [attachmentFiles, setAttachmentFiles] = useState<UploadedFile[]>(() =>
     filesToUploadedFiles(defaultValues.attachments),
   );
@@ -994,6 +1045,7 @@ export function SendQuoteEmailModal({
     attachments?: string;
     byLanguage: LanguageFieldErrors;
   }>({ byLanguage: {} });
+  const [isPdfLoading, setIsPdfLoading] = useState(false);
   const attachmentFilesRef = useRef<UploadedFile[]>(attachmentFiles);
 
   useEffect(() => {
@@ -1010,6 +1062,7 @@ export function SendQuoteEmailModal({
     };
   }, []);
 
+
   const mainClientLanguageKey = useMemo(() => {
     const primaryContact = contactOptions.find((contact) => contact.isPrimary);
     return clientLanguageKey ?? primaryContact?.languageKey;
@@ -1017,12 +1070,17 @@ export function SendQuoteEmailModal({
 
   const applyLanguageFromToRecipients = useCallback(
     (toEmails: string[]) => {
-      const language = resolveSendQuoteEmailDefaultLanguage(intl.locale);
+      const language = resolveSendInvoiceEmailLanguageFromToRecipients({
+        toEmails,
+        contactOptions,
+        mainClientLanguageKey,
+        fallback: defaultLanguage,
+      });
       if (language) {
         setActiveLanguage(language);
       }
     },
-    [intl.locale],
+    [contactOptions, defaultLanguage, mainClientLanguageKey],
   );
 
   useEffect(() => {
@@ -1086,7 +1144,7 @@ export function SendQuoteEmailModal({
     setReplyTo(defaultValues.replyTo?.trim() || "");
     setShowCcField((defaultValues.cc?.length ?? 0) > 0);
     setShowReplyToField(Boolean(defaultValues.replyTo?.trim()));
-    setActiveLanguage(defaultValues.language === 1 ? "ar" : "en");
+    setActiveLanguage(parseSendQuoteEmailLanguage(defaultValues.language));
     setContentByLanguage(
       buildInitialContentByLanguage(
         defaultValues,
@@ -1098,6 +1156,7 @@ export function SendQuoteEmailModal({
       ),
     );
     setSendMeCopy(defaultValues.sendMeCopy);
+    setAttachQuotePdf(defaultValues.attach_quote_pdf);
     setAttachmentFiles((prev) => {
       prev.forEach((file) => {
         if (file.url.startsWith("blob:")) {
@@ -1141,6 +1200,39 @@ export function SendQuoteEmailModal({
     setFieldErrors((prev) => ({ ...prev, replyTo: undefined }));
   };
 
+  const updateLanguageContent = (
+    language: SendQuoteEmailLanguage,
+    field: "subject" | "message",
+    value: string,
+  ) => {
+    setContentByLanguage((prev) => ({
+      ...prev,
+      [language]: { ...prev[language], [field]: value },
+    }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      byLanguage: {
+        ...prev.byLanguage,
+        [language]: { ...prev.byLanguage[language], [field]: undefined },
+      },
+    }));
+  };
+
+  const handleOpenQuotePdf = useCallback(async () => {
+    if (!quote?.id || isPdfLoading) return;
+    setIsPdfLoading(true);
+    try {
+      const blob = await fetchQuotePdfAsBlob(quote.id, activeLanguage);
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      // fail silently
+    } finally {
+      setIsPdfLoading(false);
+    }
+  }, [quote?.id, activeLanguage, isPdfLoading]);
+
   const handleSubmit = () => {
     const activeContent = contentByLanguage[activeLanguage];
     const attachments = extractFilesFromUploadedFiles(attachmentFiles);
@@ -1151,6 +1243,7 @@ export function SendQuoteEmailModal({
         subject: activeContent.subject,
         message: activeContent.message,
         sendMeCopy,
+        attach_quote_pdf: attachQuotePdf,
         attachments,
         ...(showCcField && cc.length > 0 ? { cc } : {}),
         ...(showReplyToField && replyTo.trim()
@@ -1364,17 +1457,16 @@ export function SendQuoteEmailModal({
                   100,
               )}
               disabled={isSubmitting}
+              pdfFileName={quote ? buildQuotePdfFileName(quote.quoteNumber) : undefined}
+              attachQuotePdf={attachQuotePdf}
+              isPdfLoading={isPdfLoading}
+              onAttachQuotePdfChange={setAttachQuotePdf}
+              onOpenPdf={handleOpenQuotePdf}
               onSubjectChange={(value) =>
-                setContentByLanguage((prev) => ({
-                  ...prev,
-                  [tabLanguage]: { ...prev[tabLanguage], subject: value },
-                }))
+                updateLanguageContent(tabLanguage, "subject", value)
               }
               onMessageChange={(value) =>
-                setContentByLanguage((prev) => ({
-                  ...prev,
-                  [tabLanguage]: { ...prev[tabLanguage], message: value },
-                }))
+                updateLanguageContent(tabLanguage, "message", value)
               }
               onSendMeCopyChange={setSendMeCopy}
               onAttachmentFilesChange={(files) => {

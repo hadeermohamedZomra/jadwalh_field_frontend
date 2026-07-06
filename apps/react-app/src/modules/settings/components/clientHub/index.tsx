@@ -326,22 +326,13 @@ export default function ClientHubTab() {
   const intl = useIntl();
   const navigate = useNavigate();
 
-  // const {
-  //   data: settingsData,
-  //   isPending,
-  //   isError,
-  //   refetch,
-  // } = useGetClientHubSettings();
-
-  const isPending = false;
-  const isError = false;
-  const settingsData = useMemo(() => ({
-    show_quotes_invoices: true,
-    require_client_signature: true,
-    clients_can_request_changes: true,
-    show_scheduled_time: true,
-  }), []);
-  const refetch = () => { };
+  const {
+    data: settingsData,
+    isPending,
+    isError,
+    refetch,
+  } = useGetClientHubSettings();
+  console.log("settingsData", settingsData);
 
   const saveMutation = useUpdateClientHubSettings();
 
@@ -435,9 +426,9 @@ export default function ClientHubTab() {
           <SettingRow
             title={intl.formatMessage({ id: "settings.clientHub.quotesAndInvoices" })}
             description={intl.formatMessage({ id: "settings.clientHub.quotesAndInvoicesDesc" })}
-            checked={settings.show_quotes_invoices}
-            onChange={(v) => patch({ show_quotes_invoices: v })}
-            preview={<MenuPreview showQuotesInvoices={settings.show_quotes_invoices} />}
+            checked={settings.show_quotes_invoices_menu}
+            onChange={(v) => patch({ show_quotes_invoices_menu: v })}
+            preview={<MenuPreview showQuotesInvoices={settings.show_quotes_invoices_menu} />}
           />
         </GroupSection>
 
@@ -449,9 +440,9 @@ export default function ClientHubTab() {
           <SettingRow
             title={intl.formatMessage({ id: "settings.clientHub.requireSignature" })}
             description={intl.formatMessage({ id: "settings.clientHub.requireSignatureDesc" })}
-            checked={settings.require_client_signature}
-            onChange={(v) => patch({ require_client_signature: v })}
-            preview={<SignaturePreview requireSignature={settings.require_client_signature} />}
+            checked={settings.require_signature_on_approval}
+            onChange={(v) => patch({ require_signature_on_approval: v })}
+            preview={<SignaturePreview requireSignature={settings.require_signature_on_approval} />}
           />
           {/* CSS: ._settingRow + ._settingRow → mt-2 pt-5 border-top */}
           <SettingRow
@@ -459,10 +450,10 @@ export default function ClientHubTab() {
             description={intl.formatMessage({
               id: "settings.clientHub.clientsRequestChangesDesc",
             })}
-            checked={settings.clients_can_request_changes}
-            onChange={(v) => patch({ clients_can_request_changes: v })}
+            checked={settings.allow_request_changes_on_quote}
+            onChange={(v) => patch({ allow_request_changes_on_quote: v })}
             preview={
-              <TotalsPreview showRequestChanges={settings.clients_can_request_changes} />
+              <TotalsPreview showRequestChanges={settings.allow_request_changes_on_quote} />
             }
             borderTop
           />
@@ -476,21 +467,19 @@ export default function ClientHubTab() {
           <SettingRow
             title={intl.formatMessage({ id: "settings.clientHub.showScheduledTime" })}
             description={intl.formatMessage({ id: "settings.clientHub.showScheduledTimeDesc" })}
-            checked={settings.show_scheduled_time}
-            onChange={(v) => patch({ show_scheduled_time: v })}
-            preview={<AppointmentPreview showTime={settings.show_scheduled_time} />}
+            checked={settings.show_scheduled_appointment}
+            onChange={(v) => patch({ show_scheduled_appointment: v })}
+            preview={<AppointmentPreview showTime={settings.show_scheduled_appointment} />}
           />
         </GroupSection>
       </Card>
 
       {/* ── Request and booking forms ── */}
-      <Card title={intl.formatMessage({ id: "settings.clientHub.requestBookingForms" })}>
-        {/* _helper: 13px gray-500 line-height:1.5 */}
+      {/* <Card title={intl.formatMessage({ id: "settings.clientHub.requestBookingForms" })}>
         <p className="text-[13px] leading-[1.5] text-[#6B7280]">
           {intl.formatMessage({ id: "settings.clientHub.requestBookingFormsDesc" })}
         </p>
 
-        {/* Request form – _field: flex-col gap-2; _label: 13px medium gray-700 */}
         <div className="flex flex-col gap-2">
           <label className="text-[13px] font-medium text-[#374151]">
             {intl.formatMessage({ id: "settings.clientHub.requestForm" })}
@@ -504,7 +493,6 @@ export default function ClientHubTab() {
           />
         </div>
 
-        {/* Booking form */}
         <div className="flex flex-col gap-2">
           <label className="text-[13px] font-medium text-[#374151]">
             {intl.formatMessage({ id: "settings.clientHub.bookingForm" })}
@@ -518,21 +506,16 @@ export default function ClientHubTab() {
           />
         </div>
 
-        {/* Choose primary button – _subBlock: pt-2 border-top gap-3 flex-col */}
         <div className="flex flex-col gap-3 border-t border-[#E5E7EB] pt-2">
-          {/* _subTitle: 14px bold gray-900 */}
           <span className="text-[14px] font-bold text-[#111827]">
             {intl.formatMessage({ id: "settings.clientHub.primaryButton" })}
           </span>
-          {/* _radioGroup: flex-col gap-3 */}
           <div className="flex flex-col gap-3">
-            {/* Requests radio – _radioRow: items-start gap-3 cursor-pointer */}
             <button
               type="button"
               onClick={() => patch({ primary_button: "requests" })}
               className="flex cursor-pointer items-start gap-3 border-none bg-transparent p-0 text-left"
             >
-              {/* _radio: 18×18 border-2 rounded-full; _radioOn: border-indigo border-5px */}
               <span
                 className="mt-[1px] h-[18px] w-[18px] flex-shrink-0 rounded-full transition-colors"
                 style={{
@@ -552,7 +535,6 @@ export default function ClientHubTab() {
               </div>
             </button>
 
-            {/* Bookings radio */}
             <button
               type="button"
               onClick={() => patch({ primary_button: "bookings" })}
@@ -578,13 +560,11 @@ export default function ClientHubTab() {
             </button>
           </div>
         </div>
-      </Card>
+      </Card> */}
 
       {/* ── Referrals settings ── */}
-      <Card title={intl.formatMessage({ id: "settings.clientHub.referrals" })}>
-        {/* _referHead: justify-between items-center gap-4 */}
+      {/* <Card title={intl.formatMessage({ id: "settings.clientHub.referrals" })}>
         <div className="flex items-center justify-between gap-4">
-          {/* _subTitle: 14px bold gray-900 */}
           <span className="text-[14px] font-bold text-[#111827]">
             {intl.formatMessage({ id: "settings.clientHub.clientsCanRefer" })}
           </span>
@@ -594,7 +574,6 @@ export default function ClientHubTab() {
             label={intl.formatMessage({ id: "settings.clientHub.clientsCanRefer" })}
           />
         </div>
-        {/* _helper paragraphs */}
         <p className="text-[13px] leading-[1.5] text-[#6B7280]">
           {intl.formatMessage({ id: "settings.clientHub.clientsCanReferDesc" })}
         </p>
@@ -609,7 +588,6 @@ export default function ClientHubTab() {
           </button>
           .
         </p>
-        {/* _referTemplates: justify-between items-start gap-4 pt-3 border-top */}
         <div className="flex items-start justify-between gap-4 border-t border-[#E5E7EB] pt-3">
           <div className="flex flex-col" style={{ gap: "2px" }}>
             <span className="text-[14px] font-bold text-[#111827]">
@@ -619,7 +597,6 @@ export default function ClientHubTab() {
               {intl.formatMessage({ id: "settings.clientHub.templatesDesc" })}
             </p>
           </div>
-          {/* _linkStrong: 14px semibold indigo */}
           <button
             type="button"
             onClick={() => navigate("/settings/emails-text-messages")}
@@ -628,21 +605,20 @@ export default function ClientHubTab() {
             {intl.formatMessage({ id: "settings.clientHub.edit" })}
           </button>
         </div>
-      </Card>
+      </Card> */}
 
       {/* ── Share login page ── */}
-      <Card title={intl.formatMessage({ id: "settings.clientHub.shareLoginPage" })}>
+       <Card title={intl.formatMessage({ id: "settings.clientHub.shareLoginPage" })}>
         <p className="text-[13px] leading-[1.5] text-[#6B7280]">
           {intl.formatMessage({ id: "settings.clientHub.shareLoginPageDesc" })}
         </p>
-        {/* _shareRow: gap-3 */}
         <div className="flex items-center gap-3">
           <SyncfusionButton
             variant="outline"
-            disabled={!settings.client_hub_url}
+            disabled={!settings.client_hub_login_url}
             onClick={() => {
-              if (!settings.client_hub_url) return;
-              void navigator.clipboard.writeText(settings.client_hub_url);
+              if (!settings.client_hub_login_url) return;
+              void navigator.clipboard.writeText(settings.client_hub_login_url);
               toast.success(intl.formatMessage({ id: "settings.clientHub.urlCopied" }));
             }}
           >
@@ -653,13 +629,13 @@ export default function ClientHubTab() {
           </SyncfusionButton>
           <input
             readOnly
-            value={settings.client_hub_url || ""}
+            value={settings.client_hub_login_url || ""}
             placeholder="—"
             className="min-w-0 flex-1 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-[13px] text-[#374151] outline-none focus:border-[#4F46E5]"
             style={{ height: "38px" }}
           />
         </div>
-      </Card>
+      </Card> 
 
       {/* ── Unsaved-changes blocker ── */}
       <Modal

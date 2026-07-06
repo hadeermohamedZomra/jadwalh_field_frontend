@@ -2,8 +2,8 @@ import type { IntlShape } from "react-intl";
 import type { UploadedFile } from "@/components/shared";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 import { resolveProfileCompanyName } from "@/utils/profile-company";
-import { normalizeEmailTemplatePayload } from "@/services/email-templates-service";
-import type { ProfileDataApi, ProfileCurrencyValue } from "@/services/types";
+  import { normalizeEmailTemplatePayload } from "@/services/email-templates-service";
+import type { ProfileDataApi, ProfileCurrencyValue, ClientViewApi } from "@/services/types";
 import {
   apiDateStringToIsoDate,
   formatDateWithRegionalPattern,
@@ -35,6 +35,7 @@ export interface SendQuoteEmailPayload {
   subject: string;
   message: string;
   sendMeCopy: boolean;
+  attach_quote_pdf: boolean;
   attachments: File[];
 }
 
@@ -85,14 +86,10 @@ export type SendQuoteEmailTemplateVariableKey =
   | "NUMBER"
   | "QUOTE_TOTAL"
   | "QUOTE_SENT_DATE"
-  | "DAYS_AGO_QUOTE_SENT"
   | "QUOTE_LABEL"
   | "DEPOSIT_AMOUNT"
   | "DISCOUNT_AMOUNT"
   | "ADDRESS"
-  | "JOB_TITLE"
-  | "JOB_NUMBER"
-  | "QUOTE_CONSUMER_FINANCING";
 
 export type SendQuoteEmailTemplateVariableGroupKey =
   | "general"
@@ -136,18 +133,13 @@ export const SEND_QUOTE_EMAIL_TEMPLATE_VARIABLES: readonly SendQuoteEmailTemplat
     { key: "DEFAULT_EMAIL", labelKey: "invoices.sendEmail.variables.defaultEmail", groupKey: "branding" },
     { key: "COMPANY_PHONE", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
     { key: "PHONE_NUMBER", labelKey: "invoices.sendEmail.variables.companyPhone", groupKey: "branding" },
-    { key: "QUOTE_NUMBER", labelKey: "quotes.sendEmail.variables.quoteNumber", groupKey: "quote" },
     { key: "NUMBER", labelKey: "quotes.sendEmail.variables.quoteNumber", groupKey: "quote" },
     { key: "QUOTE_TOTAL", labelKey: "quotes.sendEmail.variables.quoteTotal", groupKey: "quote" },
     { key: "QUOTE_SENT_DATE", labelKey: "quotes.sendEmail.variables.quoteSentDate", groupKey: "quote" },
-    { key: "DAYS_AGO_QUOTE_SENT", labelKey: "quotes.sendEmail.variables.daysAgoQuoteSent", groupKey: "quote" },
     { key: "QUOTE_LABEL", labelKey: "quotes.sendEmail.variables.quoteLabel", groupKey: "quote" },
     { key: "DEPOSIT_AMOUNT", labelKey: "quotes.sendEmail.variables.depositAmount", groupKey: "quote" },
     { key: "DISCOUNT_AMOUNT", labelKey: "quotes.sendEmail.variables.discountAmount", groupKey: "quote" },
     { key: "ADDRESS", labelKey: "invoices.sendEmail.variables.clientAddress", groupKey: "client" },
-    { key: "JOB_TITLE", labelKey: "invoices.sendEmail.variables.jobTitle", groupKey: "job" },
-    { key: "JOB_NUMBER", labelKey: "invoices.sendEmail.variables.jobNumber", groupKey: "job" },
-    { key: "QUOTE_CONSUMER_FINANCING", labelKey: "quotes.sendEmail.variables.quoteConsumerFinancing", groupKey: "quote" },
   ];
 
 export function formatSendQuoteEmailTemplatePlaceholder(
@@ -233,6 +225,7 @@ export function createEmptySendQuoteEmailDefaultsBundle(): SendQuoteEmailDefault
       subject: "",
       message: "",
       sendMeCopy: false,
+      attach_quote_pdf: false,
       attachments: [],
     },
     templatesByLanguage,
@@ -287,6 +280,7 @@ export function appendSendQuoteEmailToFormData(
   formData.append("subject", email.subject.trim());
   formData.append("message", email.message.trim());
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
+  formData.append("attach_quote_pdf", email.attach_quote_pdf ? "1" : "0");
   email.attachments.forEach((file, index) => {
     formData.append(`attachments[${index}]`, file, file.name);
   });
@@ -495,15 +489,6 @@ function formatSendQuoteTemplateQuoteNumber(value: string | undefined): string {
   return digits ? `#${digits}` : "";
 }
 
-function formatSendQuoteTemplateJobNumber(value: string | undefined): string {
-  const parts = String(value ?? "")
-    .split(",")
-    .map((part) => stripQuoteNumberHash(part.trim()))
-    .filter(Boolean);
-  if (parts.length === 0) return "";
-  return parts.map((part) => `#${part}`).join(", ");
-}
-
 export function buildSendQuoteEmailTemplateVariables(
   quote: QuoteListItem,
   intl: IntlShape,
@@ -532,13 +517,14 @@ export function buildSendQuoteEmailTemplateVariables(
   const companyName = options?.companyName?.trim() || "";
   const defaultEmail = options?.companyEmail?.trim() ?? "";
 
+  console.log("quoteeeeeee", quote);
+
   const quoteNumber = formatSendQuoteTemplateQuoteNumber(quote.quoteNumber);
   const quoteTotal = formatSendQuoteTemplateMoney(quote.totalAmount, intl, currencyCode);
   const depositAmount = formatSendQuoteTemplateMoney(quote.depositAmount, intl, currencyCode);
   const discountAmount = formatSendQuoteTemplateMoney(quote.discountAmount, intl, currencyCode);
   const accountBalance = formatSendQuoteTemplateMoney(quote.balanceAmount, intl, currencyCode);
 
-  const sentDate = formatSendQuoteTemplateDate(quote.createdDate, dateFormat, language);
 
   const daysAgo = (() => {
     if (!quote.createdDate) return "";
@@ -572,13 +558,11 @@ export function buildSendQuoteEmailTemplateVariables(
     QUOTE_NUMBER: quoteNumber,
     NUMBER: quoteNumber,
     QUOTE_TOTAL: quoteTotal,
-    QUOTE_SENT_DATE: sentDate,
+    QUOTE_SENT_DATE: quote.sentDate ?? "",
     QUOTE_DAYS_AGO_SENT: daysAgo,
     QUOTE_LABEL: `-${quoteLabel}- quoteLabel`,
     QUOTE_DEPOSIT_AMOUNT: `-${depositAmount}- depositAmount`,
     QUOTE_DISCOUNT_AMOUNT: `-${discountAmount}- discountAmount`,
-    QUOTE_JOB_TITLE: "",
-    QUOTE_CONSUMER_FINANCING: "",
   };
 }
 
@@ -670,6 +654,7 @@ export function buildSendQuoteEmailDefaultsBundle(options: {
       subject: resolvedSubject,
       message: resolvedMessage,
       sendMeCopy: false,
+      attach_quote_pdf: false,
       attachments: [],
     },
     templatesByLanguage,
@@ -680,6 +665,11 @@ export function buildSendQuoteEmailDefaultsBundle(options: {
     templateVariables,
     templateContext,
   };
+}
+
+export function buildQuotePdfFileName(quoteNumber: string | undefined): string {
+  const num = (quoteNumber ?? "").trim().replace(/^#+/, "");
+  return num ? `quote_${num}.pdf` : "quote.pdf";
 }
 
 export function replaceSendQuoteEmailTemplateVariables(

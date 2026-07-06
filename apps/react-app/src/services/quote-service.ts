@@ -206,13 +206,14 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
       unknown
     >,
   );
-
   const id = Number(flat.id ?? flat.quote_id) || 0;
   const quoteStatus = resolveQuoteStatus({
     status_key: flat.status_key,
     status_value: flat.status_value,
     status: flat.status_value,
   });
+
+  const payment_schedule = flat.payment_schedule;
 
   const client = resolveQuoteNestedClient(flat);
 
@@ -234,7 +235,7 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 
   const clientName = (clientNameFromNested ?? clientNameFromFlat ?? "").trim();
 
-  const clientCompanyName = client?.company_name ?? "";
+  const clientCompanyName = client?.company_name ?? undefined;
   const clientEmail = client?.email ?? "";
 
   const titleKeyRaw = readQuoteClientField(client, flat, "title_key", [
@@ -275,8 +276,8 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   ]);
   const quoteTitle =
     quoteTitleRaw ??
-    (quoteNumberRaw ? `#${quoteNumberRaw.replace(/^#+\s*/, "")}` : undefined);
-  const quoteNumber = quoteNumberRaw ? `#${quoteNumberRaw}` : undefined;
+    (quoteNumberRaw ? `${quoteNumberRaw.replace(/^#+\s*/, "")}` : undefined);
+  const quoteNumber = quoteNumberRaw ? `${quoteNumberRaw}` : undefined;
 
   const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
   const clientIdNum = Number(clientIdRaw);
@@ -347,6 +348,35 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
 
+  const isDepositRequired =
+    flat.is_deposit_required === true ||
+    flat.is_deposit_required === "true" ||
+    flat.is_deposit_required === 1;
+  const paymentSchedule =
+    flat.payment_schedule_mode != null
+      ? {
+          mode: String(flat.payment_schedule_mode ?? ""),
+          value_type: String(flat.payment_schedule_value_type ?? ""),
+          value: Number(flat.payment_schedule_value) || 0,
+          monetary_value: Number(flat.monetary_value) || 0,
+          description:
+            flat.payment_schedule_description != null
+              ? String(flat.payment_schedule_description)
+              : null,
+          is_deposit_required: isDepositRequired,
+          rows: Array.isArray(flat.payment_schedule_rows)
+            ? (
+                flat.payment_schedule_rows as Array<Record<string, unknown>>
+              ).map((row: Record<string, unknown>) => ({
+                description:
+                  row.description != null ? String(row.description) : null,
+                value: Number(row.value) || 0,
+                monetary_value: Number(row.monetary_value) || 0,
+              }))
+            : [],
+        }
+      : undefined;
+
   return {
     id,
     status: quoteStatus.status,
@@ -354,13 +384,15 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     statusLabel: quoteStatus.statusLabel,
     ...(quoteTitle ? { quoteTitle } : {}),
     ...(quoteNumber ? { quoteNumber } : {}),
-    ...(clientCompanyName ? { clientCompanyName } : {}),
+    ...(clientCompanyName != null ? { clientCompanyName } : undefined),
     clientName,
     clientTitle,
     ...(clientFirstName ? { clientFirstName } : {}),
     ...(clientLastName ? { clientLastName } : {}),
+    ...(payment_schedule ? { payment_schedule: payment_schedule } : {}),
     clientTitleKey: title_key,
     clientId,
+    sentDate: flat.sent_at != null ? String(flat.sent_at) : null,
     clientStatus: clientBadgeStatus(clientStatusKey, clientStatusLabel),
     clientStatusKey,
     clientStatusLabel,
@@ -380,6 +412,7 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(salesPerson ? { salesPerson } : {}),
     ...(salesPersonId != null ? { salesPersonId } : {}),
     ...(customFields.length ? { customFields } : {}),
+    ...(paymentSchedule ? { payment_schedule: paymentSchedule } : {}),
   };
 }
 
@@ -599,7 +632,6 @@ export function useSendQuoteMutation() {
       email?: SendQuoteEmailPayload;
     }) => sendQuoteById(quoteId, email),
     onSuccess: (_data, quoteId) => {
-      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
       void queryClient.invalidateQueries({
         queryKey: ["quotes", "view", quoteId],
       });
@@ -617,10 +649,6 @@ export function useSendQuoteEmailMutation(
       sendQuoteById(quoteId!, email),
     onSuccess: () => {
       toast.success(formatMessage({ id: "quotes.form.sendSuccess" }));
-      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
-      void queryClient.invalidateQueries({
-        queryKey: ["quotes", "show", quoteId],
-      });
       void queryClient.invalidateQueries({
         queryKey: ["quotes", "view", quoteId],
       });
@@ -805,9 +833,26 @@ export async function viewQuoteById(
   return mapApiToQuoteListItem(payload);
 }
 
+export async function fetchQuotePdfAsBlob(
+  quoteId: number,
+  language?: string,
+): Promise<Blob> {
+  const url = `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/pdf${language ? `?lang=${encodeURIComponent(language)}` : ""}`;
+  const res = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${getAuthToken()}`,
+      "Accept-Language": language ?? "",
+    },
+  });
+  if (!res.ok) throw new Error(`PDF fetch failed (${res.status})`);
+  return res.blob();
+}
+
 export function useViewQuoteById(quoteId: number | undefined) {
   return useQuery({
     queryKey: ["quotes", "view", quoteId],
+
     queryFn: ({ signal }) =>
       quoteId != null && quoteId > 0
         ? viewQuoteById(quoteId, { signal })
