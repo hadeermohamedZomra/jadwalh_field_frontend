@@ -75,7 +75,7 @@ export function VerifyEmailPromptModal({
         </>
       }
     >
-      <p className="text-sm text-[#374151]">
+      <p className="text-sm text-[#374151] mb-5">
         {intl.formatMessage({ id: "auth.verifyEmailPrompt.description" })}
       </p>
     </Modal>
