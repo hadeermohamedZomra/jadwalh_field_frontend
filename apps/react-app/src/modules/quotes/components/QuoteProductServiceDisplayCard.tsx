@@ -159,7 +159,7 @@ export function QuoteProductServiceDisplayCard({
                 Number.isFinite(item.unitPrice) && item.unitPrice > 0;
               const isOptional = item.is_optional;
               const isTextOnly = item.is_text_only;
-              const hasSelectedFlag = item.is_selected !== undefined;
+              const hasSelectedFlag = item.is_selected;
 
               return (
                 <div
@@ -182,7 +182,7 @@ export function QuoteProductServiceDisplayCard({
                           {item.description.trim()}
                         </p>
                       ) : null}
-                      {(isOptional || hasSelectedFlag) && (
+                      {isOptional && (
                         <p className="mt-1 text-xs text-[#6B7280]">
                           {intl.formatMessage({
                             id: isTextOnly

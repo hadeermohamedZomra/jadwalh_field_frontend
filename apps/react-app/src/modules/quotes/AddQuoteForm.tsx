@@ -1402,7 +1402,7 @@ export function AddQuoteForm() {
 
   return (
     <div
-      className="flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] px-4 pb-8 md:px-6"
+      className="flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] pb-8"
     >
       <div
         ref={scrollRootRef}
