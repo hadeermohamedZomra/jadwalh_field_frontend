@@ -833,19 +833,50 @@ export async function viewQuoteById(
   return mapApiToQuoteListItem(payload);
 }
 
+export class QuotePdfError extends Error {
+  status: number;
+
+  constructor(status: number, message?: string) {
+    super(message ?? `PDF fetch failed (${status})`);
+    this.name = "QuotePdfError";
+    this.status = status;
+  }
+}
+
 export async function fetchQuotePdfAsBlob(
   quoteId: number,
   language?: string,
+  signal?: AbortSignal,
 ): Promise<Blob> {
-  const url = `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/pdf${language ? `?lang=${encodeURIComponent(language)}` : ""}`;
+  const params = new URLSearchParams();
+  if (language) params.set("lang", language);
+  params.set("_", String(Date.now()));
+  const url = `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/pdf?${params.toString()}`;
   const res = await fetch(url, {
     method: "GET",
+    signal,
+    cache: "no-store",
     headers: {
       Authorization: `Bearer ${getAuthToken()}`,
       "Accept-Language": language ?? "",
+      Accept: "application/pdf",
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache",
     },
   });
-  if (!res.ok) throw new Error(`PDF fetch failed (${res.status})`);
+  if (!res.ok) {
+    let message: string | undefined;
+    const contentType = res.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      try {
+        const body = (await res.json()) as { message?: string };
+        message = body.message;
+      } catch {
+        // ignore malformed JSON error bodies
+      }
+    }
+    throw new QuotePdfError(res.status, message);
+  }
   return res.blob();
 }
 
