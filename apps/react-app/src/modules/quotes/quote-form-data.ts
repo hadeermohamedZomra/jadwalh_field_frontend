@@ -2,10 +2,16 @@ import type {
   CreateQuoteItemPayload,
   CreateQuotePayload,
 } from "@/modules/quotes/quote-create-payload";
+import type { UploadedFile } from "@/components/shared";
 import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
 import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
+import { collectPersistedUploadedFileIds } from "@/modules/quotes/quote-edit-hydrate";
 import type { DepositPaymentScheduleApiPayload } from "@/modules/quotes/deposit-payment-schedule/types";
-import type { RequestNote } from "@/modules/requests/components/note/types";
+import type {
+  RequestNote,
+  RequestNoteImage,
+} from "@/modules/requests/components/note/types";
+import { appendNoteRelatedLinksToFormData } from "@/modules/requests/components/note/noteRelatedLinks";
 import {
   appendCustomFieldsToFormData,
   type CustomFieldRenderDefinition,
@@ -116,6 +122,17 @@ export interface BuildQuoteFormDataOptions {
   customFieldValues?: CustomFieldsFormMap;
   /** When creating a quote from a template (`POST …/quotes`). */
   quoteTemplateId?: number;
+  /** Source quote id when creating a similar quote (`POST …/quotes` → `source_id`). */
+  sourceId?: number;
+  /** Persisted source-quote attachment ids kept on create-similar (`keep_attachment_ids`). */
+  keepSourceAttachmentIds?: number[];
+  /** Persisted source-quote image ids kept on create-similar (`keep_image_ids`). */
+  keepSourceImageIds?: number[];
+  /** When creating similar: keep the source introduction image (`1`) or not (`0`). */
+  keepSourceIntroductionImage?: boolean;
+  /** Full attachment/image state for create-similar keep-id derivation. */
+  sourceQuoteAttachmentFiles?: UploadedFile[];
+  sourceQuoteImageFiles?: UploadedFile[];
   /** Persisted template file ids when creating a quote from a template (`POST …/quotes`). */
   keepTemplateAttachmentIds?: number[];
   keepTemplateImageIds?: number[];
@@ -134,6 +151,71 @@ function appendNumericIdArray(
   });
 }
 
+function parsePersistedServerAttachmentId(
+  attachment: RequestNoteImage,
+): number | null {
+  if (attachment.file != null) return null;
+  if (!/^\d+$/.test(attachment.id)) return null;
+  const id = Number(attachment.id);
+  return Number.isFinite(id) && id > 0 ? id : null;
+}
+
+function collectPersistedNoteAttachmentIds(note: RequestNote): number[] {
+  return (note.attachments ?? [])
+    .map(parsePersistedServerAttachmentId)
+    .filter((id): id is number => id != null);
+}
+
+/** Notes payload for create-similar (`notes[n][details]`, `notes[n][keep_attachment_ids]`). */
+function appendSimilarQuoteNotesToFormData(
+  formData: FormData,
+  notes: RequestNote[],
+): void {
+  let index = 0;
+  for (const note of notes) {
+    const details = note.content?.trim() ?? "";
+    const keepAttachmentIds = collectPersistedNoteAttachmentIds(note);
+    const newUploads = (note.attachments ?? []).filter(
+      (attachment): attachment is RequestNoteImage & { file: File } =>
+        attachment.file != null,
+    );
+
+    if (!details && keepAttachmentIds.length === 0 && newUploads.length === 0) {
+      continue;
+    }
+
+    const base = `notes[${index}]`;
+    if (details) {
+      formData.append(`${base}[details]`, details);
+    }
+
+    keepAttachmentIds.forEach((id, attachmentIndex) => {
+      formData.append(
+        `${base}[keep_attachment_ids][${attachmentIndex}]`,
+        String(id),
+      );
+    });
+
+    newUploads.forEach((attachment, attachmentIndex) => {
+      formData.append(
+        `${base}[attachments][${attachmentIndex}]`,
+        attachment.file,
+        attachment.name || attachment.file.name,
+      );
+    });
+
+    if (note.related_links != null) {
+      appendNoteRelatedLinksToFormData(
+        formData,
+        `${base}[related_links]`,
+        note.related_links,
+      );
+    }
+
+    index += 1;
+  }
+}
+
 /** Multipart body for POST/PUT `…/member/quotes`. */
 export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData {
   const {
@@ -150,6 +232,12 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     customFieldDefinitions,
     customFieldValues,
     quoteTemplateId,
+    sourceId,
+    keepSourceAttachmentIds,
+    keepSourceImageIds,
+    keepSourceIntroductionImage,
+    sourceQuoteAttachmentFiles,
+    sourceQuoteImageFiles,
     keepTemplateAttachmentIds,
     keepTemplateImageIds,
     keepIntroductionImage,
@@ -161,6 +249,35 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
 
   if (quoteTemplateId != null && quoteTemplateId > 0) {
     formData.append("quote_template_id", String(quoteTemplateId));
+  }
+
+  if (sourceId != null && sourceId > 0) {
+    formData.append("source_id", String(sourceId));
+  }
+
+  const resolvedKeepSourceAttachmentIds =
+    keepSourceAttachmentIds ??
+    (sourceId != null
+      ? collectPersistedUploadedFileIds(sourceQuoteAttachmentFiles ?? [])
+      : undefined);
+  const resolvedKeepSourceImageIds =
+    keepSourceImageIds ??
+    (sourceId != null
+      ? collectPersistedUploadedFileIds(sourceQuoteImageFiles ?? [])
+      : undefined);
+
+  appendNumericIdArray(
+    formData,
+    "keep_attachment_ids",
+    resolvedKeepSourceAttachmentIds,
+  );
+  appendNumericIdArray(formData, "keep_image_ids", resolvedKeepSourceImageIds);
+  if (keepSourceIntroductionImage != null) {
+    appendIfPresent(
+      formData,
+      "keep_introduction_image",
+      keepSourceIntroductionImage,
+    );
   }
 
   appendNumericIdArray(
@@ -246,7 +363,11 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     });
   }
 
-  appendInvoiceNotesToFormData(formData, notes, isEdit);
+  if (sourceId != null && sourceId > 0) {
+    appendSimilarQuoteNotesToFormData(formData, notes);
+  } else {
+    appendInvoiceNotesToFormData(formData, notes, isEdit);
+  }
 
   attachmentFiles.forEach((file, i) => {
     formData.append(`attachments[${i}]`, file, file.name);

@@ -310,6 +310,8 @@ export interface BuildJobFormDataInput {
   customFieldValues?: CustomFieldsFormMap;
   /** Service request id when creating a job from request prefill. */
   serviceRequestId?: string;
+  /** Quote id when creating a job from quote conversion. */
+  quoteId?: string | number;
   /** When set, includes update-only fields (note ids, product line ids, delete_attachments, etc.). */
   editJobId?: string;
   /** Existing line ids the user removed in the editor (multipart `deleted_products[]`). */
@@ -335,6 +337,7 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
     customFieldDefinitions,
     customFieldValues,
     serviceRequestId,
+    quoteId,
     editJobId,
     deletedProductLineIds,
   } = input;
@@ -348,6 +351,9 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   formData.append("address_id", data.address_id);
   if (serviceRequestId != null && serviceRequestId.trim() !== "") {
     formData.append("service_request_id", serviceRequestId.trim());
+  }
+  if (quoteId != null && String(quoteId).trim() !== "") {
+    formData.append("quote_id", String(quoteId).trim());
   }
   if (data.user_id.trim() !== "") {
     formData.append("user_id", data.user_id);

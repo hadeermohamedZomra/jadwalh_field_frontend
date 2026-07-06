@@ -158,3 +158,62 @@ export function getQuoteDetailActionGroup(
 ): QuoteDetailActionGroup | null {
   return ACTION_GROUPS[statusKey] ?? null;
 }
+
+export interface QuoteDetailActionGroupOptions {
+  canCreateSimilar?: boolean;
+}
+
+const PRIMARY_ACTION_IDS = new Set<QuoteDetailPrimaryActionId>([
+  "send_email",
+  "convert_to_job",
+  "create_similar",
+  "unarchive",
+]);
+
+function isPrimaryActionId(
+  id: QuoteDetailPrimaryActionId | QuoteDetailMoreActionId,
+): id is QuoteDetailPrimaryActionId {
+  return PRIMARY_ACTION_IDS.has(id as QuoteDetailPrimaryActionId);
+}
+
+/** Filters `create_similar` when the user cannot create quotes. */
+export function resolveQuoteDetailActionGroup(
+  statusKey: number,
+  options: QuoteDetailActionGroupOptions = {},
+): QuoteDetailActionGroup | null {
+  const group = getQuoteDetailActionGroup(statusKey);
+  if (group == null) return null;
+  if (options.canCreateSimilar !== false) return group;
+
+  const moreActions = group.moreActions.filter(
+    (action) => action.id !== "create_similar",
+  );
+
+  if (group.primaryAction.id !== "create_similar") {
+    return {
+      primaryAction: group.primaryAction,
+      moreActions,
+    };
+  }
+
+  const fallbackPrimaryIndex = moreActions.findIndex((action) =>
+    isPrimaryActionId(action.id),
+  );
+  if (fallbackPrimaryIndex < 0) {
+    return moreActions.length > 0 ? { primaryAction: SEND_AS_PRIMARY, moreActions } : null;
+  }
+
+  const fallbackPrimary = moreActions[fallbackPrimaryIndex];
+  const remainingMore = [
+    ...moreActions.slice(0, fallbackPrimaryIndex),
+    ...moreActions.slice(fallbackPrimaryIndex + 1),
+  ];
+
+  return {
+    primaryAction: {
+      id: fallbackPrimary.id as QuoteDetailPrimaryActionId,
+      labelKey: fallbackPrimary.labelKey,
+    },
+    moreActions: remainingMore,
+  };
+}

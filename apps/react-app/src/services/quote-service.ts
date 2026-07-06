@@ -613,28 +613,6 @@ export async function sendQuoteById(
   );
 }
 
-export async function convertQuoteToJob(
-  quoteId: number,
-): Promise<{ jobId?: number }> {
-  const { data: body } = await instance.post<unknown>(
-    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/convert-to-job`,
-    {},
-    {
-      headers: { Authorization: `Bearer ${getAuthToken()}` },
-    },
-  );
-  if (body != null && typeof body === "object") {
-    const o = body as Record<string, unknown>;
-    const jobId = Number(
-      o.job_id ??
-        o.jobId ??
-        (o.data as Record<string, unknown> | undefined)?.id,
-    );
-    if (Number.isFinite(jobId) && jobId > 0) return { jobId };
-  }
-  return {};
-}
-
 export function useDeleteQuoteMutation() {
   return useMutation({
     mutationFn: deleteQuote,
@@ -679,16 +657,6 @@ export function useSendQuoteEmailMutation(
     onError: (error: unknown) => {
       const msg = getBackendErrorMessage(error);
       if (msg) toast.error(msg);
-    },
-  });
-}
-
-export function useConvertQuoteToJobMutation() {
-  return useMutation({
-    mutationFn: convertQuoteToJob,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
-      void queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
 }
