@@ -22,6 +22,7 @@ import {
   AddQuoteForm,
   QuotesListPage,
   QuoteDetailsPage,
+  QuotePdfViewerPage,
   AddTemplateForm,
 } from "../modules/quotes";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
@@ -100,6 +101,13 @@ export const routeConfig: RouteConfigMap = {
     title: (intl) => intl.formatMessage({ id: "quotes.title" }),
     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
     sideBarActiveState: "quotes",
+  },
+  quotePdf: {
+    component: <QuotePdfViewerPage />,
+    path: "/quotes/:quoteId/pdf",
+    privileges: true,
+    to: ({ quoteId }: { quoteId: string | number }) =>
+      `/quotes/${quoteId}/pdf`,
   },
   quoteAdd: {
     component: <AddQuoteForm />,

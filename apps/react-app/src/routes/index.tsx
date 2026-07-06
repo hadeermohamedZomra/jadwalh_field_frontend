@@ -283,6 +283,16 @@ export const router = createBrowserRouter([
         ],
       },
       {
+        path: '/quotes/:quoteId/pdf',
+        element: (
+          <ProtectedRoute>
+            <RequirePermission permission="clients.service_requests.show">
+              {routeConfig.quotePdf.component}
+            </RequirePermission>
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: routeConfig.settings.path,
         element: (
           <ProtectedRoute>

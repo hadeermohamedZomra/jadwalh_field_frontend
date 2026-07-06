@@ -248,13 +248,20 @@ export function QuoteDetailsPage() {
     });
   }, [hydrateState, navigate, numericId]);
 
+  const openQuotePdfInNewTab = useCallback(() => {
+    const lang = localStorage.getItem("lang") ?? "";
+    window.open(
+      `/quotes/${numericId}/pdf${lang ? `?lang=${lang}` : ""}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, [numericId]);
+
   const handlePreview = useCallback(() => {
     toast.info(intl.formatMessage({ id: "quotes.detail.previewComingSoon" }));
   }, [intl]);
 
-  const handlePrint = useCallback(() => {
-    window.print();
-  }, []);
+  const handlePrint = openQuotePdfInNewTab;
 
   useEffect(() => {
     setHideSidebar(true);
