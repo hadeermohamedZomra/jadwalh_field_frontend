@@ -1,7 +1,5 @@
 import type { IntlShape } from "react-intl";
 import type { QuoteListItem } from "./types";
-import type { ProfileCurrencyValue } from "@/services/types";
-import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 export function quoteListCardPropertyLine(
   quote: QuoteListItem,
@@ -23,18 +21,12 @@ export function quoteListCardPropertyLine(
 /** Top-right amount — API `balance` string first, then total fallbacks. */
 export function formatQuoteListTotalAmount(
   quote: QuoteListItem,
-  intl: IntlShape,
-  currency: ProfileCurrencyValue,
+  currency: string,
 ): string | undefined {
   const balanceDisplay = quote.balanceDisplay?.trim();
-  if (balanceDisplay) return balanceDisplay;
-
+  if (balanceDisplay) return balanceDisplay.split(" ")[0] + " " + currency;
   if (quote.balanceAmount != null && Number.isFinite(quote.balanceAmount)) {
-    return formatAmountWithProfileCurrency(
-      Number(quote.balanceAmount),
-      intl,
-      currency,
-    );
+    return  Number(quote.balanceAmount) + " " + currency;
   }
 
   const totalDisplay = quote.totalDisplay?.trim();
@@ -44,11 +36,7 @@ export function formatQuoteListTotalAmount(
     quote.totalAmount != null &&
     Number.isFinite(Number(quote.totalAmount))
   ) {
-    return formatAmountWithProfileCurrency(
-      Number(quote.totalAmount),
-      intl,
-      currency,
-    );
+      return Number(quote.totalAmount) + " " + currency;
   }
 
   return undefined;

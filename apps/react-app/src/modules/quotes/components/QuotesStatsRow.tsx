@@ -6,6 +6,10 @@ import {
   type OverviewStatusItem,
 } from "@jadwalh-field/ui";
 import type { QuotesListMetrics } from "../types";
+import { useSelector } from "react-redux";
+import { getProfileData } from "../../../store/profile.slice";
+import { getProfileCurrencyCode } from "@/utils/profile-currency";
+
 
 export interface QuotesOverviewItem {
   labelKey: string;
@@ -48,6 +52,7 @@ function QuoteMetricCard({
   showInfo?: boolean;
   infoTooltip?: string;
 }) {
+
   return (
     <div
       className="flex min-w-0 flex-1 flex-col overflow-hidden"
@@ -112,6 +117,13 @@ export function QuotesStatsRow({
   className = "",
 }: QuotesStatsRowProps) {
   const intl = useIntl();
+  const profileData = useSelector(getProfileData);
+  
+  const currencyCode = getProfileCurrencyCode(
+    profileData?.currency ?? "",
+    intl.locale,
+  );
+
 
   const conversionRate =
     metrics?.conversion_rate ??
@@ -119,13 +131,8 @@ export function QuotesStatsRow({
   const conversionDelta =
     metrics?.conversion_rate_delta ??
     intl.formatMessage({ id: "quotes.stats.conversionRateDelta" });
-  const sentValue =
-    metrics?.sent ?? intl.formatMessage({ id: "quotes.stats.sentValue" });
   const sentDelta =
     metrics?.sent_delta ?? intl.formatMessage({ id: "quotes.stats.sentDelta" });
-  const convertedValue =
-    metrics?.converted ??
-    intl.formatMessage({ id: "quotes.stats.convertedValue" });
   const convertedDelta =
     metrics?.converted_delta ??
     intl.formatMessage({ id: "quotes.stats.convertedDelta" });
@@ -155,13 +162,13 @@ export function QuotesStatsRow({
       <QuoteMetricCard
         title={intl.formatMessage({ id: "quotes.stats.sent" })}
         periodLabel={periodLabel}
-        value={sentValue}
+        value={`12 ${currencyCode}`}
         percentageChange={sentDelta}
       />
       <QuoteMetricCard
         title={intl.formatMessage({ id: "quotes.stats.converted" })}
         periodLabel={periodLabel}
-        value={convertedValue}
+        value={`12 ${currencyCode}`}
         percentageChange={convertedDelta}
       />
     </div>

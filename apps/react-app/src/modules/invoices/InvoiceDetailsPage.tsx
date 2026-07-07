@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
@@ -16,7 +21,7 @@ import {
   useDeleteInvoice,
   useSendInvoiceById,
   useViewInvoiceById,
-  purgeInvoiceDeleteCheckQuery
+  purgeInvoiceDeleteCheckQuery,
 } from "@/services/invoice-service";
 import { useGetProfileData } from "@/services/client-service";
 import { settingsService } from "@/services/settings-service";
@@ -112,7 +117,8 @@ export function InvoiceDetailsPage() {
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [sendEmailBundle, setSendEmailBundle] =
     useState<SendInvoiceEmailDefaultsBundle | null>(null);
-  const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
+  const { data: profileData, refetch: refetchProfileData } =
+    useGetProfileData();
 
   const closeSendEmailModal = useCallback(() => {
     setSendEmailBundle(null);
@@ -169,31 +175,29 @@ export function InvoiceDetailsPage() {
 
       const profileEmail = resolveProfileEmailAddress(profileData).trim();
       const defaultReplyTo =
-        fetchedBundle.defaultReplyTo ??
-        (profileEmail || undefined);
+        fetchedBundle.defaultReplyTo ?? (profileEmail || undefined);
 
       const clientEmail = invoice.clientEmail?.trim();
-      const templateContext = buildSendInvoiceEmailTemplateContextFromProfile(
-        profileData,
-      );
+      const templateContext =
+        buildSendInvoiceEmailTemplateContextFromProfile(profileData);
 
-      const templateVariables = buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
-        {
-          invoice,
-          language: fetchedBundle.defaults.language,
-          ...templateContext,
-        },
-        intl,
-      );
+      const templateVariables =
+        buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
+          {
+            invoice,
+            language: fetchedBundle.defaults.language,
+            ...templateContext,
+          },
+          intl,
+        );
 
       let templatesByLanguage = createEmptyInvoiceEmailTemplatesByLanguage();
       try {
         const emailTemplateBody = await settingsService.getEmailTemplate(
           NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
         );
-        templatesByLanguage = mapNewInvoiceEmailTemplatesFromApi(
-          emailTemplateBody,
-        );
+        templatesByLanguage =
+          mapNewInvoiceEmailTemplatesFromApi(emailTemplateBody);
       } catch {
         // Keep empty templates when settings template is unavailable.
       }
@@ -239,7 +243,8 @@ export function InvoiceDetailsPage() {
         defaults,
         templatesByLanguage,
         defaultReplyTo,
-        clientDisplayName: fetchedBundle.clientDisplayName ?? invoice.clientName,
+        clientDisplayName:
+          fetchedBundle.clientDisplayName ?? invoice.clientName,
         templateVariables,
         templateContext,
       };
@@ -283,7 +288,9 @@ export function InvoiceDetailsPage() {
 
     navigate(location.pathname, {
       replace: true,
-      state: locationState.invoice ? { invoice: locationState.invoice } : undefined,
+      state: locationState.invoice
+        ? { invoice: locationState.invoice }
+        : undefined,
     });
   }, [location.pathname, locationState, navigate]);
 
@@ -503,7 +510,7 @@ export function InvoiceDetailsPage() {
             {
               invoiceNumber: invoice.invoiceNumberDisplay?.trim() || "—",
               clientName:
-                sendEmailBundle.clientDisplayName ||
+                `${invoice.clientTitleKey !== 0 ? `${invoice.clientTitle} ` : ""}${sendEmailBundle.clientDisplayName}` ||
                 invoice.clientName?.trim() ||
                 "—",
             },

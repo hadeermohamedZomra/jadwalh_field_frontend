@@ -317,7 +317,6 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   );
 
   const depositAmount = parseInvoiceAmount(flat.deposit ?? flat.deposit_amount);
-
   const balanceRaw = flat.balance ?? flat.quote_balance;
   const balanceDisplay =
     typeof balanceRaw === "string" && balanceRaw.trim() !== ""

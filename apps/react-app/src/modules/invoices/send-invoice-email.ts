@@ -333,7 +333,7 @@ export function createEmptySendInvoiceEmailDefaultsBundle(): SendInvoiceEmailDef
       subject: "",
       message: "",
       sendMeCopy: false,
-      attachInvoicePdf: true,
+      attachInvoicePdf: false,
       attachments: [],
     },
     templatesByLanguage,

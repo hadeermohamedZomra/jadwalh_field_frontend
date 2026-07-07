@@ -45,6 +45,7 @@ import {
   quoteListCardPropertyLine,
 } from "./quote-list-card-display";
 import { getProfileData } from "@/store/profile.slice";
+import { getProfileCurrencyCode } from "@/utils/profile-currency";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "created_date";
@@ -61,7 +62,10 @@ export function QuotesListPage() {
   const intl = useIntl();
   const isRTL = intl.locale.startsWith("ar");
   const profileData = useSelector(getProfileData);
-  const currency = profileData?.currency ?? {};
+  const currency = getProfileCurrencyCode(
+    profileData?.currency ?? "",
+    intl.locale,
+  );
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -269,13 +273,6 @@ export function QuotesListPage() {
     navigate(`/quotes/${quote.id}`, { state: { quote } });
   };
 
-  const handleEditQuote = useCallback(
-    (quote: QuoteListItem) => {
-      navigate(`/quotes/${quote.id}/edit`);
-    },
-    [navigate],
-  );
-
   const handleNewQuote = () => {
     setNewQuoteModalOpen(true);
   };
@@ -287,7 +284,7 @@ export function QuotesListPage() {
   const handleSendQuote = useCallback(
     (quote: QuoteListItem) => {
       setSendingQuoteId(quote.id);
-      sendQuoteMutation.mutate(quote.id, {
+      sendQuoteMutation.mutate({ quoteId: quote.id }, {
         onSuccess: () => {
           toast.success(intl.formatMessage({ id: "quotes.form.sendSuccess" }));
         },
@@ -457,7 +454,6 @@ export function QuotesListPage() {
                 propertyLine={quoteListCardPropertyLine(quote, intl)}
                 amountDisplay={formatQuoteListTotalAmount(
                   quote,
-                  intl,
                   currency,
                 )}
                 createdDateLine={quoteListCardCreatedDateLine(quote)}
@@ -471,7 +467,6 @@ export function QuotesListPage() {
                       canConvert={hasStore}
                       canDelete={hasStore}
                       canOpen={canOpenQuote}
-                      onEdit={handleEditQuote}
                       onSend={handleSendQuote}
                       onConvert={handleConvertQuote}
                       onDelete={handleDeleteQuote}

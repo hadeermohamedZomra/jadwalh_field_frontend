@@ -474,7 +474,9 @@ export function QuoteDetailsPage() {
             { id: "quotes.sendEmail.modalTitle" },
             {
               quoteNumber: `#${quote.quoteNumber}`,
-              clientName: quote.clientName?.trim() || "—",
+              clientName:
+                `${quote.clientTitleKey !== 0 ? `${quote.clientTitle} ` : ""}${quote.clientName}` ||
+                "—",
             },
           )}
           defaultValues={sendEmailBundle.defaults}
