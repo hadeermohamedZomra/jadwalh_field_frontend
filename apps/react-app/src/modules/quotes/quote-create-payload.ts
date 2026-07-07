@@ -64,6 +64,8 @@ export interface CreateQuotePayload {
     description?: string;
     value: number;
   }>;
+  /** When true, send deposit/payment schedule keys with empty values to clear server state. */
+  clearDepositPaymentSchedule?: boolean;
 }
 
 function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | null {
@@ -175,6 +177,7 @@ export interface BuildCreateQuoteInput {
   taxCatalog?: InvoiceTaxCatalog;
   forUpdate?: boolean;
   depositPaymentConfig?: DepositPaymentConfig | null;
+  clearDepositPaymentSchedule?: boolean;
 }
 
 export function validateQuoteProducts(
@@ -286,6 +289,8 @@ export function buildCreateQuotePayload(
     if (depositFields.payment_schedule_rows?.length) {
       payload.payment_schedule_rows = depositFields.payment_schedule_rows;
     }
+  } else if (input.clearDepositPaymentSchedule) {
+    payload.clearDepositPaymentSchedule = true;
   }
 
   return payload;

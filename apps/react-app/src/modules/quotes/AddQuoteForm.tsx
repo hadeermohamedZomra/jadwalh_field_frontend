@@ -400,6 +400,14 @@ export function AddQuoteForm() {
     useState<InvoiceSelectSnapshot | null>(null);
   const [depositPaymentConfig, setDepositPaymentConfig] =
     useState<DepositPaymentConfig | null>(null);
+  const [depositPaymentCleared, setDepositPaymentCleared] = useState(false);
+  const handleDepositPaymentConfigChange = useCallback(
+    (config: DepositPaymentConfig | null) => {
+      setDepositPaymentConfig(config);
+      setDepositPaymentCleared(config == null);
+    },
+    [],
+  );
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
@@ -552,6 +560,7 @@ export function AddQuoteForm() {
     setIsTaxSectionOpen(false);
     setStaleTaxSnapshot(null);
     setDepositPaymentConfig(null);
+    setDepositPaymentCleared(false);
     setNotes([]);
     if (!isEditMode && !hasQuoteTemplate && !hasSourceQuote) {
       reset({
@@ -700,6 +709,7 @@ export function AddQuoteForm() {
     setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
     setServiceItems(hydrated.serviceItems);
     setDepositPaymentConfig(hydrated.depositPaymentConfig);
+    setDepositPaymentCleared(false);
     setNotes([]);
     setSelectedClientName(
       hydrated.selectedClientName ?? navPrefill?.clientName ?? null,
@@ -761,6 +771,7 @@ export function AddQuoteForm() {
     setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
     setServiceItems(hydrated.serviceItems);
     setDepositPaymentConfig(hydrated.depositPaymentConfig);
+    setDepositPaymentCleared(false);
     setNotes(hydrated.notes);
     setSelectedClientName(hydrated.selectedClientName);
     setSelectedPropertyText(hydrated.selectedPropertyText);
@@ -1049,6 +1060,9 @@ export function AddQuoteForm() {
           savedSettingsPayload?.description ?? pendingFlow.draft.description,
         unitPrice:
           savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+        unitCost: savedSettingsPayload?.cost ?? pendingFlow.draft.unitCost,
+        markupPercent:
+          savedSettingsPayload?.markup ?? pendingFlow.draft.markupPercent,
       });
       applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem);
       setCreateCatalogProductApiErrors(null);
@@ -1109,6 +1123,7 @@ export function AddQuoteForm() {
         taxCatalog,
         forUpdate: isEditMode,
         depositPaymentConfig,
+        clearDepositPaymentSchedule: depositPaymentCleared,
       });
 
       const introFile = introductionImage.find((f) => f.file)?.file ?? null;
@@ -1269,7 +1284,7 @@ export function AddQuoteForm() {
       }}
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
       depositPaymentConfig={depositPaymentConfig}
-      onDepositPaymentConfigChange={setDepositPaymentConfig}
+      onDepositPaymentConfigChange={handleDepositPaymentConfigChange}
     />
   );
 

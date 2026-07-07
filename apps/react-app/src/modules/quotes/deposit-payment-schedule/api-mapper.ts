@@ -158,3 +158,11 @@ export function hasDepositPaymentConfig(
   const source = resolvePaymentScheduleSource(raw);
   return parseNumeric(source.payment_schedule_mode) != null;
 }
+
+export const DEPOSIT_PAYMENT_SCHEDULE_CLEAR_KEYS = [
+  "payment_schedule_mode",
+  "payment_schedule_value_type",
+  "payment_schedule_value",
+  "payment_schedule_description",
+  "is_deposit_required",
+] as const;

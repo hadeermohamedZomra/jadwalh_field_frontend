@@ -6,6 +6,7 @@ import type { UploadedFile } from "@/components/shared";
 import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
 import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
 import { collectPersistedUploadedFileIds } from "@/modules/quotes/quote-edit-hydrate";
+import { DEPOSIT_PAYMENT_SCHEDULE_CLEAR_KEYS } from "@/modules/quotes/deposit-payment-schedule/api-mapper";
 import type { DepositPaymentScheduleApiPayload } from "@/modules/quotes/deposit-payment-schedule/types";
 import type {
   RequestNote,
@@ -81,6 +82,13 @@ function appendTaxDetailsToFormData(
     formData.append(`${base}[rate]`, String(item.rate));
     formData.append(`${base}[value]`, String(item.value));
   }
+}
+
+function appendClearDepositPaymentScheduleToFormData(formData: FormData): void {
+  DEPOSIT_PAYMENT_SCHEDULE_CLEAR_KEYS.forEach((key) => {
+    formData.append(key, "");
+  });
+  formData.append("payment_schedule_rows", "");
 }
 
 function appendDepositPaymentScheduleToFormData(
@@ -307,7 +315,9 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     appendTaxDetailsToFormData(formData, payload.tax_details);
   }
 
-  if (
+  if (payload.clearDepositPaymentSchedule) {
+    appendClearDepositPaymentScheduleToFormData(formData);
+  } else if (
     payload.payment_schedule_mode != null &&
     payload.payment_schedule_value_type != null &&
     payload.payment_schedule_value != null

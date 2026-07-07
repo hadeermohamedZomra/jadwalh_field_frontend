@@ -33,5 +33,8 @@ export function productServiceShowToModalInitial(
           },
         ]
       : [],
+    ...(row.is_optional === true
+      ? { is_optional: true, is_selected: row.is_selected === true }
+      : {}),
   };
 }

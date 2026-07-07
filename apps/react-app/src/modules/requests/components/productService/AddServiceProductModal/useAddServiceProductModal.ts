@@ -63,6 +63,7 @@ export function useAddServiceProductModal({
   onClearBackendError,
   closeModalOnSave = true,
   integerQty = true,
+  showQuoteOptionalControls = false,
 }: AddServiceProductModalProps) {
   const CREATE_NEW_PRODUCT_ROW_ID = "__create_new_product__";
   const { formatMessage } = useIntl();
@@ -607,6 +608,8 @@ export function useAddServiceProductModal({
         lineTotal:
           Math.round((initialData.qty || 0) * (price || 0) * 100) / 100,
         attachments: "",
+        is_optional: initialData.is_optional === true,
+        is_selected: initialData.is_selected === true,
       });
       pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
         cost: hasExplicitCost
@@ -1003,6 +1006,15 @@ export function useAddServiceProductModal({
       ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
       ...(prepared.remove_image ? { remove_image: true } : {}),
       attachments: prepared.attachments,
+      ...(showQuoteOptionalControls
+        ? {
+            is_optional: submitted.is_optional === true,
+            is_selected:
+              submitted.is_optional === true
+                ? submitted.is_selected === true
+                : true,
+          }
+        : {}),
     };
     onSave(payload);
     if (closeModalOnSave) {
@@ -1050,6 +1062,15 @@ export function useAddServiceProductModal({
       ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
       ...(prepared.remove_image ? { remove_image: true } : {}),
       attachments: prepared.attachments,
+      ...(showQuoteOptionalControls
+        ? {
+            is_optional: getValuesRef.current().is_optional === true,
+            is_selected:
+              getValuesRef.current().is_optional === true
+                ? getValuesRef.current().is_selected === true
+                : true,
+          }
+        : {}),
     };
     /**
      * Close the outer modal first and only open the nested create-product modal
@@ -1068,6 +1089,7 @@ export function useAddServiceProductModal({
     onClose,
     onCreateNewProduct,
     prepareSaveSnapshotFromDom,
+    showQuoteOptionalControls,
   ]);
 
   const handleSaveRef = useRef(handleSave);
@@ -1126,5 +1148,7 @@ export function useAddServiceProductModal({
     applyLineTotalEdit,
     productFiles,
     trigger,
+    showQuoteOptionalControls,
+    watch,
   };
 }

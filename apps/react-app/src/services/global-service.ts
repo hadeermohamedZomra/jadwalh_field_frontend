@@ -24,6 +24,7 @@ import type {
   JobProductLineItem,
 } from "@/modules/jobs/types";
 import type { ModuleType } from "./moduleType";
+import { MODULE } from "./moduleType";
 
 function pickNum(v: unknown, fallback = 0): number {
   const n = Number(v);
@@ -235,7 +236,7 @@ function lineShowImageFromPayload(
  */
 function normalizeLineItemShowPayload(
   raw: unknown,
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
 ): productServiceFormData {
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<
@@ -273,6 +274,11 @@ function normalizeLineItemShowPayload(
 
   const mod = o.module;
   const mid = o.module_id;
+  const isOptional =
+    o.is_optional === true || o.is_optional === 1 || o.is_optional === "1";
+  const isSelected =
+    o.is_selected === true || o.is_selected === 1 || o.is_selected === "1";
+
   return {
     title,
     description,
@@ -282,14 +288,20 @@ function normalizeLineItemShowPayload(
     markup,
     image,
     module:
-      mod === "client" || mod === "service_request" || mod === "job"
-        ? mod
+      mod === "client" ||
+      mod === "service_request" ||
+      mod === "job" ||
+      mod === MODULE.QUOTE
+        ? (mod as ModuleType)
         : module,
     module_id: typeof mid === "string" && mid ? mid : moduleId,
     remove_image:
       typeof o.remove_image === "boolean" ? o.remove_image : undefined,
     product_id: catalogId,
     product_and_service_id: pickNum(o.product_and_service_id, 0) || undefined,
+    ...(isOptional
+      ? { is_optional: true, is_selected: isSelected }
+      : { is_selected: true }),
   };
 }
 
@@ -326,6 +338,18 @@ function buildLineItemsQueryString(
     ...extraParams,
   });
   return params.toString();
+}
+
+function lineItemsListUrl(
+  module: ModuleType,
+  moduleId: string,
+  extraParams?: Record<string, string>,
+): string {
+  return `${productsAndServicesUrl()}?${buildLineItemsQueryString(
+    module,
+    moduleId,
+    extraParams,
+  )}`;
 }
 
 const LINE_ITEM_CREATE_STRIPPED_KEYS = new Set([
@@ -368,46 +392,33 @@ export const globalService = {
     return data.data;
   },
 
-  getProductsAndServices: async (
-    module: "client" | "service_request" | "job",
-    moduleId: string,
-  ) => {
-    const url = `${productsAndServicesUrl()}?${buildLineItemsQueryString(
-      module,
-      moduleId,
-    )}`;
+  getProductsAndServices: async (module: ModuleType, moduleId: string) => {
+    const url = lineItemsListUrl(module, moduleId);
     const { data: body } = await instance.get<unknown>(url);
     const rows = extractLineItemsDataArray(body);
     return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
   },
 
   getProductsAndServicesPage: async (
-    module: "client" | "service_request" | "job",
+    module: ModuleType,
     moduleId: string,
     page: number,
     perPage: number,
   ) => {
-    const url = `${productsAndServicesUrl()}?${buildLineItemsQueryString(
-      module,
-      moduleId,
-      {
-        page: String(page),
-        limit: String(perPage),
-      },
-    )}`;
+    const url = lineItemsListUrl(module, moduleId, {
+      page: String(page),
+      limit: String(perPage),
+    });
     const { data: body } = await instance.get<unknown>(url);
     return parseLineItemsPaginatedBody(body);
   },
 
   showProductsAndService: async (
     id: number,
-    module: "client" | "service_request" | "job",
+    module: ModuleType,
     moduleId: string,
   ) => {
-    const url = `${productsAndServicesUrl()}/${id}?${buildLineItemsQueryString(
-      module,
-      moduleId,
-    )}`;
+    const url = `${productsAndServicesUrl()}/${id}`;
     const { data } = await instance.get<unknown>(url);
     const inner = unwrapLineItemShowBody(data);
     return normalizeLineItemShowPayload(inner, module, moduleId);
@@ -415,13 +426,10 @@ export const globalService = {
 
   async deleteProductService(
     id: number,
-    module: "client" | "service_request" | "job",
-    moduleId: string,
+    _module: ModuleType,
+    _moduleId: string,
   ): Promise<unknown> {
-    const url = `${productsAndServicesUrl()}/${id}?${buildLineItemsQueryString(
-      module,
-      moduleId,
-    )}`;
+    const url = `${productsAndServicesUrl()}/${id}`;
     const { data } = await instance.delete(url);
     return data;
   },
@@ -448,7 +456,7 @@ export const globalService = {
 
 export function useShowProductsAndService(
   id: number,
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
 ) {
   return useQuery({
@@ -458,13 +466,13 @@ export function useShowProductsAndService(
   });
 }
 export function useGetProductsAndServices(
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
 ) {
   return useQuery({
     queryKey: ["productAndService", module, moduleId],
     queryFn: () => globalService.getProductsAndServices(module, moduleId),
-    enabled: !!getAuthTenant() && !!moduleId,
+    enabled: !!getAuthTenant() && !!module && !!moduleId,
   });
 }
 
@@ -472,7 +480,7 @@ const DEFAULT_LINE_ITEMS_PER_PAGE = 10;
 
 /** Infinite scroll: GET line-items with `page` / `per_page` (Laravel-style). Falls back to one page if API omits meta. */
 export function useInfiniteGetProductsAndServices(
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
   options?: { perPage?: number; enabled?: boolean },
 ) {
@@ -488,7 +496,7 @@ export function useInfiniteGetProductsAndServices(
         perPage,
       ),
     initialPageParam: 1,
-    enabled: !!getAuthTenant() && !!moduleId && enabled,
+    enabled: !!getAuthTenant() && !!module && !!moduleId && enabled,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta;
       const current = Number(m.current_page);
@@ -505,6 +513,7 @@ export function useInfiniteGetProductsAndServices(
 export function useUpdateProductService(
   onSuccess?: () => void,
   onError?: (error: unknown) => void,
+  options?: { invalidateQuoteId?: number },
 ) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
@@ -528,6 +537,14 @@ export function useUpdateProductService(
 
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
+      if (options?.invalidateQuoteId != null) {
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "view", options.invalidateQuoteId],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "show", options.invalidateQuoteId],
+        });
+      }
       const message =
         getResponseMessage(data) ??
         formatMessage({ id: "changedSuccessfully" });
@@ -549,10 +566,11 @@ export function useUpdateProductService(
 }
 
 export function useDeleteProductService(
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
   onSuccess?: () => void,
   onError?: (error: unknown) => void,
+  options?: { invalidateQuoteId?: number },
 ) {
   const queryClient = useQueryClient();
   return useMutation<unknown, Error, number>({
@@ -561,6 +579,14 @@ export function useDeleteProductService(
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
+      if (options?.invalidateQuoteId != null) {
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "view", options.invalidateQuoteId],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "show", options.invalidateQuoteId],
+        });
+      }
       onSuccess?.();
     },
     onError: (err) => {
@@ -618,6 +644,7 @@ export const useGetTimezone = () => {
 export function useCreateProductService(
   onSuccess?: () => void,
   onError?: (error: unknown) => void,
+  options?: { invalidateQuoteId?: number },
 ) {
   const queryClient = useQueryClient();
   const { formatMessage } = useIntl();
@@ -629,6 +656,14 @@ export function useCreateProductService(
       ),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
+      if (options?.invalidateQuoteId != null) {
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "view", options.invalidateQuoteId],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ["quotes", "show", options.invalidateQuoteId],
+        });
+      }
       const message =
         getResponseMessage(data) ??
         formatMessage({ id: "changedSuccessfully" });

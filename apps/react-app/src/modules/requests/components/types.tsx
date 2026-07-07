@@ -98,6 +98,9 @@ export interface RequestNoteImage {
     name: string;
     /** 1 = product, 2 = service — used when creating catalog rows from a typed line. */
     item_type?: 1 | 2;
+    /** Quote optional line flags preserved through catalog create flow. */
+    is_optional?: boolean;
+    is_selected?: boolean;
     /** Attachments to preserve when continuing the flow after catalog creation. */
     attachments?: ProductAttachment[];
     /** New image file to preserve when continuing the flow after catalog creation. */
@@ -122,9 +125,13 @@ export interface RequestNoteImage {
     remove_image?: boolean;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];
+    /** Quote line: mark as optional. */
+    is_optional?: boolean;
+    /** Quote line: selected by default when optional. */
+    is_selected?: boolean;
     /** Invoice line service date (yyyy-mm-dd). */
     serviceDate?: string;
-    module?: "client" | "service_request" | "job";
+    module?: "client" | "service_request" | "job" | "quote";
     module_id?: string;
   }
 
@@ -139,12 +146,14 @@ export interface RequestNoteImage {
     is_private?: boolean;
     item_type?: 1 | 2;
     image?: ProductAttachment;
-    module: "client" | "service_request" | "job";
+    module: "client" | "service_request" | "job" | "quote";
     module_id: string;
     remove_image?: boolean;
     /** Catalog id (products-and-services). Show API may send `product_and_service_id` instead. */
     product_id?: number;
     product_and_service_id?: number;
+    is_optional?: boolean;
+    is_selected?: boolean;
   }
   
   export interface ProductServiceFormValues {
@@ -158,6 +167,9 @@ export interface RequestNoteImage {
     lineTotal: number;
     /** Server-only: maps API `attachments` / `attachments.N` on the product line. */
     attachments: string;
+    /** Quote optional line flag (only used when showQuoteOptionalControls). */
+    is_optional?: boolean;
+    /** Quote optional line selected-by-default (only when is_optional). */
+    is_selected?: boolean;
   }
-  
 

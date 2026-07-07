@@ -3,9 +3,9 @@ import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import {
   HiOutlineBanknotes,
-  HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
-import { DropdownMenu, SyncfusionCheckbox } from "@jadwalh-field/ui";
+import { FiMoreVertical, FiPlus } from "react-icons/fi";
+import { DropdownMenu, SyncfusionButton, SyncfusionCheckbox } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
 import type { QuoteProductServiceItem } from "../components/addQuote/types";
@@ -43,6 +43,139 @@ function SummaryRow({
   );
 }
 
+function DisplayLine({
+  item,
+  canUpdate,
+  currencySuffix,
+  intl,
+  onEdit,
+  onDelete,
+}: {
+  item: QuoteProductServiceItem;
+  canUpdate: boolean;
+  currencySuffix: string;
+  intl: ReturnType<typeof useIntl>;
+  onEdit?: (itemId: string) => void;
+  onDelete?: (itemId: string) => void;
+}) {
+  const lineTotal = item.qty * item.unitPrice;
+  const hasPricing = Number.isFinite(item.unitPrice) && item.unitPrice > 0;
+  const isOptional = item.is_optional;
+  const isTextOnly = item.is_text_only;
+  const isSelected = item.is_selected === true;
+
+  return (
+    <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            {isOptional ? (
+              <SyncfusionCheckbox checked={isSelected} disabled={true} />
+            ) : null}
+            <p className="m-0 text-sm font-medium leading-[20px] text-[#111827]">
+              {item.title || item.name || EM_DASH}
+            </p>
+          </div>
+            {item.description?.trim() ? (
+              <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
+                {item.description.trim()}
+              </p>
+            ) : null}
+            {(isOptional || isTextOnly) && (
+              <p className="mt-1 text-xs text-[#6B7280]">
+                {intl.formatMessage({
+                  id: isTextOnly
+                    ? "quotes.form.textOnlyLine"
+                    : "quotes.form.optionalLine",
+                })}
+              </p>
+            )}
+        </div>
+
+        {canUpdate && (onEdit || onDelete) && (
+          <DropdownMenu
+            width={160}
+            isRTL={intl.locale === "ar"}
+            trigger={
+              <button
+                type="button"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-300"
+                aria-label={intl.formatMessage({
+                  id: "invoices.list.moreActions",
+                })}
+              >
+                <FiMoreVertical size={16} aria-hidden />
+              </button>
+            }
+          >
+            {(close) => (
+              <>
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onEdit(item.id);
+                      close();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-start gap-2 border-none bg-transparent px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50"
+                  >
+                    {intl.formatMessage({ id: "quotes.list.edit" })}
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDelete(item.id);
+                      close();
+                    }}
+                    className="flex w-full cursor-pointer items-center justify-start gap-2 border-none bg-transparent px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50"
+                  >
+                    {intl.formatMessage({ id: "quotes.detail.delete" })}
+                  </button>
+                )}
+              </>
+            )}
+          </DropdownMenu>
+        )}
+      </div>
+
+      {!isTextOnly && hasPricing ? (
+        <p
+          className="mt-3 text-base tabular-nums text-[#374151]"
+          dir="ltr"
+        >
+          <span className="inline-flex flex-wrap items-baseline gap-x-1">
+            <span className="text-[16px] font-normal text-[#374151]">
+              {intl.formatNumber(item.qty, { maximumFractionDigits: 0 })}
+            </span>
+            <span
+              className="text-[16px] font-normal text-[#374151]"
+              aria-hidden
+            >
+              x
+            </span>
+            <span className="text-[16px] font-normal text-[#374151]">
+              {formatMoney(intl, item.unitPrice)}
+              {Number.isFinite(item.unitPrice) ? currencySuffix : ""}
+            </span>
+            <span
+              className="text-[16px] font-normal text-[#374151]"
+              aria-hidden
+            >
+              =
+            </span>
+            <span className="text-[16px] font-semibold text-[#111827]">
+              {formatMoney(intl, lineTotal)}
+              {Number.isFinite(lineTotal) ? currencySuffix : ""}
+            </span>
+          </span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export interface QuoteProductServiceDisplayCardProps {
   serviceItems: QuoteProductServiceItem[];
   totalAmount?: number | null;
@@ -52,7 +185,7 @@ export interface QuoteProductServiceDisplayCardProps {
   balanceAmount?: number | null;
   depositAmount?: number | null;
   paymentSchedule?: PaymentSchedule | null;
-  onEdit?: () => void;
+  onEdit?: (itemId: string) => void;
   onDelete?: (itemId: string) => void;
   onAdd?: () => void;
   canUpdate?: boolean;
@@ -124,7 +257,6 @@ export function QuoteProductServiceDisplayCard({
         : EM_DASH;
 
   const hasPaymentInfo = paymentSchedule?.payment_schedule_mode !== "1";
-
   const hasItems = serviceItems.length > 0;
 
   return (
@@ -134,13 +266,17 @@ export function QuoteProductServiceDisplayCard({
           {intl.formatMessage({ id: "quotes.form.productService" })}
         </h3>
         {canUpdate && onAdd && (
-          <button
+          <SyncfusionButton
             type="button"
+            variant="outline"
             onClick={onAdd}
-            className="m-0 flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
+            className="!min-h-8"
           >
-            {intl.formatMessage({ id: "quotes.form.add" })}
-          </button>
+            <span className="flex items-center gap-1.5">
+              <FiPlus size={16} aria-hidden />
+              {intl.formatMessage({ id: "quotes.form.add" })}
+            </span>
+          </SyncfusionButton>
         )}
       </div>
 
@@ -152,133 +288,18 @@ export function QuoteProductServiceDisplayCard({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3 p-3 bg-[#F9FAFB]">
-            {serviceItems.map((item) => {
-              const lineTotal = item.qty * item.unitPrice;
-              const hasPricing =
-                Number.isFinite(item.unitPrice) && item.unitPrice > 0;
-              const isOptional = item.is_optional;
-              const isTextOnly = item.is_text_only;
-              const hasSelectedFlag = item.is_selected;
-
-              return (
-                <div
-                  key={item.id}
-                  className="rounded-lg border border-[#E5E7EB] bg-white p-4"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <SyncfusionCheckbox
-                          checked={hasSelectedFlag}
-                          disabled={true}
-                        />
-                        <p className="m-0 text-sm font-medium leading-[20px] text-[#111827]">
-                          {item.title || item.name || EM_DASH}
-                        </p>
-                      </div>
-                      {item.description?.trim() ? (
-                        <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
-                          {item.description.trim()}
-                        </p>
-                      ) : null}
-                      {isOptional && (
-                        <p className="mt-1 text-xs text-[#6B7280]">
-                          {intl.formatMessage({
-                            id: isTextOnly
-                              ? "quotes.form.textOnlyLine"
-                              : "quotes.form.optionalLine",
-                          })}
-                        </p>
-                      )}
-                    </div>
-
-                    {canUpdate && (onEdit || onDelete) && (
-                      <DropdownMenu
-                        width={160}
-                        trigger={
-                          <button
-                            type="button"
-                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
-                            aria-label="More options"
-                          >
-                            <HiOutlineEllipsisHorizontal className="h-4 w-4" />
-                          </button>
-                        }
-                      >
-                        {(close) => (
-                          <>
-                            {onEdit && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onEdit();
-                                  close();
-                                }}
-                                className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                              >
-                                {intl.formatMessage({ id: "quotes.list.edit" })}
-                              </button>
-                            )}
-                            {onDelete && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  onDelete(item.id);
-                                  close();
-                                }}
-                                className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                              >
-                                {intl.formatMessage({
-                                  id: "quotes.detail.delete",
-                                })}
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </DropdownMenu>
-                    )}
-                  </div>
-
-                  {!isTextOnly && hasPricing ? (
-                    <p
-                      className="mt-3 text-base tabular-nums text-[#374151]"
-                      dir="ltr"
-                    >
-                      <span className="inline-flex flex-wrap items-baseline gap-x-1">
-                        <span className="text-[16px] font-normal text-[#374151]">
-                          {intl.formatNumber(item.qty, {
-                            maximumFractionDigits: 0,
-                          })}
-                        </span>
-                        <span
-                          className="text-[16px] font-normal text-[#374151]"
-                          aria-hidden
-                        >
-                          x
-                        </span>
-                        <span className="text-[16px] font-normal text-[#374151]">
-                          {formatMoney(intl, item.unitPrice)}
-                          {Number.isFinite(item.unitPrice)
-                            ? currencySuffix
-                            : ""}
-                        </span>
-                        <span
-                          className="text-[16px] font-normal text-[#374151]"
-                          aria-hidden
-                        >
-                          =
-                        </span>
-                        <span className="text-[16px] font-semibold text-[#111827]">
-                          {formatMoney(intl, lineTotal)}
-                          {Number.isFinite(lineTotal) ? currencySuffix : ""}
-                        </span>
-                      </span>
-                    </p>
-                  ) : null}
-                </div>
-              );
-            })}
+          <div className="flex flex-col gap-3 bg-[#F9FAFB] p-3">
+            {serviceItems.map((item) => (
+              <DisplayLine
+                key={item.id}
+                item={item}
+                canUpdate={canUpdate}
+                currencySuffix={currencySuffix}
+                intl={intl}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
           </div>
         )}
 
@@ -338,7 +359,7 @@ export function QuoteProductServiceDisplayCard({
 
         {hasPaymentInfo && paymentSchedule && (
           <div className="border-t-[0.5px] border-[#3C3C434A] bg-white p-6">
-            <div className="flex items-center gap-2 mb-4">
+            <div className="mb-4 flex items-center gap-2">
               <HiOutlineBanknotes className="h-5 w-5 text-[#4F46E5]" />
               <p className="text-sm font-medium text-[#111827]">
                 {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}

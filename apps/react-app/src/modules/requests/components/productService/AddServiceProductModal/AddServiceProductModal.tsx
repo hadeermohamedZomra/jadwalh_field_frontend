@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Modal } from "@jadwalh-field/ui";
+import { Modal, SyncfusionCheckbox } from "@jadwalh-field/ui";
 import type { AddServiceProductModalProps } from "./types";
 import { useAddServiceProductModal } from "./useAddServiceProductModal";
 import { CatalogComboField } from "./CatalogComboField";
@@ -117,6 +117,27 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
               m.clearErrors("attachments");
             }}
           />
+        ) : null}
+        {props.showQuoteOptionalControls ? (
+          <div className="flex flex-col gap-3 border-t border-[#E5E7EB] pt-4">
+            <SyncfusionCheckbox
+              checked={m.watch("is_optional") === true}
+              change={(checked) => {
+                m.setValue("is_optional", checked);
+                if (!checked) {
+                  m.setValue("is_selected", false);
+                }
+              }}
+              label={m.formatMessage({ id: "quotes.form.markAsOptional" })}
+            />
+            {m.watch("is_optional") === true ? (
+              <SyncfusionCheckbox
+                checked={m.watch("is_selected") === true}
+                change={(checked) => m.setValue("is_selected", checked)}
+                label={m.formatMessage({ id: "quotes.form.selectedByDefault" })}
+              />
+            ) : null}
+          </div>
         ) : null}
       </form>
     </Modal>

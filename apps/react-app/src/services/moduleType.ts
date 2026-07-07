@@ -1,9 +1,10 @@
-export type ModuleType = "client" | "service_request" | "job";
+export type ModuleType = "client" | "service_request" | "job" | "quote";
 
 export const MODULE = {
   CLIENT: "client",
   SERVICE_REQUEST: "service_request",
   JOB: "job",
+  QUOTE: "quote",
 } as const;
 
 export function scopedModuleParams(

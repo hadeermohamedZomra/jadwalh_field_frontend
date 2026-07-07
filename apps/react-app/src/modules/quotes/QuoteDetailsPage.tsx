@@ -5,6 +5,7 @@ import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
+import { useQueryClient } from "@tanstack/react-query";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
@@ -22,6 +23,37 @@ import {
 } from "@/services/quote-service";
 import { useGetProfileData } from "@/services/client-service";
 import { settingsService } from "@/services/settings-service";
+import {
+  globalService,
+  useCreateProductService,
+  useDeleteProductService,
+  useUpdateProductService,
+} from "@/services/global-service";
+import { MODULE } from "@/services/moduleType";
+import { AddServiceProductModal } from "@/modules/requests/components/productService/AddServiceProductModal";
+import type { AddServiceProductInitialData } from "@/modules/requests/components/productService/AddServiceProductModal";
+import { AddProductServiceModal } from "@/modules/settings/components/productsServices/AddProductServiceModal";
+import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
+import type {
+  AddServiceProductCreateDraft,
+  AddServiceProductSavePayload,
+} from "@/modules/requests/components/types";
+import {
+  createdProductToLineItemPayload,
+  lineDraftToSettingsProductPayload,
+} from "@/modules/requests/components/productService/productFlowMappings";
+import {
+  getProductServiceItemFromMutationResponse,
+  useCreateProductService as useCreateSettingsProductService,
+  useGetProductsAndServicesSettings,
+} from "@/services/product-service";
+import { productServiceShowToModalInitial } from "@/modules/jobs/components/detail/jobLineToModalInitial";
+import type { QuoteProductServiceItem } from "./components/addQuote/types";
+import {
+  buildQuoteLineItemFormData,
+  parseQuoteLineItemId,
+  quoteLinePayloadAsFormData,
+} from "./quote-details-line-items";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import {
   isProfileEmailVerificationPending,
@@ -96,6 +128,199 @@ export function QuoteDetailsPage() {
   const hasStore = useHasPermission("quotes.store");
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+  const [editingServiceItem, setEditingServiceItem] =
+    useState<QuoteProductServiceItem | null>(null);
+  const [productModalBackendError, setProductModalBackendError] =
+    useState<unknown>(null);
+  const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
+    draft: AddServiceProductCreateDraft;
+    editingLineId: number | null;
+  } | null>(null);
+  const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
+    useState(false);
+  const [createCatalogProductApiErrors, setCreateCatalogProductApiErrors] =
+    useState<Record<string, string[]> | null>(null);
+  const createCatalogProductPayloadRef =
+    useRef<ProductServiceSettingsPayload | null>(null);
+  const lineModalSnapshotForDeleteImageRef =
+    useRef<AddServiceProductInitialData | null>(null);
+
+  const queryClient = useQueryClient();
+  const quoteIdStr =
+    Number.isFinite(numericId) && numericId > 0 ? String(numericId) : "";
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const showCosts = productsServicesSettings?.show_costs ?? true;
+
+  const invalidateOpts =
+    Number.isFinite(numericId) && numericId > 0
+      ? { invalidateQuoteId: numericId }
+      : undefined;
+
+  const closeServiceModal = useCallback(() => {
+    setIsAddServiceModalOpen(false);
+    setEditingServiceItem(null);
+    setProductModalBackendError(null);
+    lineModalSnapshotForDeleteImageRef.current = null;
+  }, []);
+
+  const createLineMutation = useCreateProductService(
+    closeServiceModal,
+    (err) => setProductModalBackendError(err),
+    invalidateOpts,
+  );
+  const updateLineMutation = useUpdateProductService(
+    closeServiceModal,
+    (err) => setProductModalBackendError(err),
+    invalidateOpts,
+  );
+  const deleteLineMutation = useDeleteProductService(
+    MODULE.QUOTE,
+    quoteIdStr,
+    undefined,
+    undefined,
+    invalidateOpts,
+  );
+
+  const handleAddLine = useCallback(
+    (data: AddServiceProductSavePayload) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      const formData = buildQuoteLineItemFormData(data, numericId, {
+        editingLineId: null,
+        modalInitial: null,
+      });
+      createLineMutation.mutate(quoteLinePayloadAsFormData(formData));
+    },
+    [createLineMutation, numericId],
+  );
+
+  const handleUpdateLine = useCallback(
+    (data: AddServiceProductSavePayload, lineIdOverride?: number) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      const lineId =
+        lineIdOverride ??
+        (editingServiceItem
+          ? parseQuoteLineItemId(editingServiceItem.id)
+          : undefined);
+      if (lineId == null || lineId <= 0) return;
+      const formData = buildQuoteLineItemFormData(data, numericId, {
+        editingLineId: lineId,
+        modalInitial:
+          lineModalSnapshotForDeleteImageRef.current ??
+          (editingServiceItem
+            ? {
+                lineId: editingServiceItem.id,
+                productId: editingServiceItem.productId,
+                title: editingServiceItem.title,
+                description: editingServiceItem.description,
+                qty: editingServiceItem.qty,
+                unitPrice: editingServiceItem.unitPrice,
+                unitCost: editingServiceItem.unitCost,
+                markupPercent: editingServiceItem.markupPercent,
+                attachments: editingServiceItem.attachments,
+                is_optional: editingServiceItem.is_optional,
+                is_selected: editingServiceItem.is_selected,
+              }
+            : null),
+      });
+      updateLineMutation.mutate({
+        productId: lineId,
+        payload: quoteLinePayloadAsFormData(formData),
+      });
+    },
+    [editingServiceItem, numericId, updateLineMutation],
+  );
+
+  const createCatalogProductMutation = useCreateSettingsProductService(
+    (data) => {
+      const created = getProductServiceItemFromMutationResponse(data);
+      const pendingFlow = pendingCreatedProductFlow;
+      const savedSettingsPayload = createCatalogProductPayloadRef.current;
+      if (!created || !pendingFlow) {
+        toast.error(intl.formatMessage({ id: "productsServices.errorLoading" }));
+        return;
+      }
+      const nextLinePayload = createdProductToLineItemPayload(created, {
+        ...pendingFlow.draft,
+        title:
+          savedSettingsPayload?.name?.trim() ||
+          pendingFlow.draft.title.trim() ||
+          pendingFlow.draft.name.trim(),
+        name:
+          savedSettingsPayload?.name?.trim() || pendingFlow.draft.name.trim(),
+        description:
+          savedSettingsPayload?.description ?? pendingFlow.draft.description,
+        unitPrice:
+          savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+        unitCost: savedSettingsPayload?.cost ?? pendingFlow.draft.unitCost,
+        markupPercent:
+          savedSettingsPayload?.markup ?? pendingFlow.draft.markupPercent,
+        is_optional: pendingFlow.draft.is_optional,
+        is_selected: pendingFlow.draft.is_selected,
+      });
+      if (pendingFlow.editingLineId != null && pendingFlow.editingLineId > 0) {
+        handleUpdateLine(nextLinePayload, pendingFlow.editingLineId);
+      } else {
+        handleAddLine(nextLinePayload);
+      }
+      setCreateCatalogProductApiErrors(null);
+      setPendingCreatedProductFlow(null);
+      setIsCreateCatalogProductModalOpen(false);
+      createCatalogProductPayloadRef.current = null;
+    },
+    (err: unknown) => {
+      const errors = (err as { response?: { data?: { errors?: unknown } } })
+        ?.response?.data?.errors;
+      if (errors && typeof errors === "object") {
+        setCreateCatalogProductApiErrors(errors as Record<string, string[]>);
+      }
+    },
+  );
+
+  const openEditLine = useCallback(
+    async (itemId: string) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      const lineId = parseQuoteLineItemId(itemId);
+      if (lineId == null) return;
+      try {
+        const row = await queryClient.fetchQuery({
+          queryKey: ["productAndService", "view", MODULE.QUOTE, quoteIdStr, lineId],
+          queryFn: () =>
+            globalService.showProductsAndService(
+              lineId,
+              MODULE.QUOTE,
+              quoteIdStr,
+            ),
+        });
+        setProductModalBackendError(null);
+        const item =
+          hydrateState?.serviceItems.find((i) => i.id === itemId) ?? null;
+        setEditingServiceItem(item);
+        const initial: AddServiceProductInitialData = {
+          ...productServiceShowToModalInitial(row),
+          lineId: itemId,
+        };
+        lineModalSnapshotForDeleteImageRef.current = {
+          ...initial,
+          attachments: (initial.attachments ?? []).map((a) => ({ ...a })),
+        };
+        setIsAddServiceModalOpen(true);
+      } catch {
+        toast.error(intl.formatMessage({ id: "auth.errorGeneric" }));
+      }
+    },
+    [hydrateState?.serviceItems, intl, numericId, queryClient, quoteIdStr],
+  );
+
+  const handleDeleteLine = useCallback(
+    (itemId: string) => {
+      const lineId = parseQuoteLineItemId(itemId);
+      if (lineId == null) return;
+      deleteLineMutation.mutate(lineId);
+    },
+    [deleteLineMutation],
+  );
 
   const deleteMutation = useDeleteQuoteMutation();
   const sendMutation = useSendQuoteMutation();
@@ -430,6 +655,18 @@ export function QuoteDetailsPage() {
                 balanceAmount={quote.balanceAmount}
                 depositAmount={quote.depositAmount}
                 paymentSchedule={quote.payment_schedule}
+                canUpdate={hasUpdate}
+                onAdd={() => {
+                  setEditingServiceItem(null);
+                  setProductModalBackendError(null);
+                  lineModalSnapshotForDeleteImageRef.current = null;
+                  setIsAddServiceModalOpen(true);
+                }}
+                onEdit={(itemId) => {
+                  void openEditLine(itemId);
+                }}
+                onDelete={handleDeleteLine}
+                quoteId={numericId}
               />
             </div>
 
@@ -507,6 +744,76 @@ export function QuoteDetailsPage() {
           confirmDisabled={deleteMutation.isPending}
         />
       )}
+
+      <AddServiceProductModal
+        isOpen={isAddServiceModalOpen}
+        showCosts={showCosts}
+        showQuoteOptionalControls
+        closeModalOnSave={false}
+        backendError={productModalBackendError ?? undefined}
+        onClearBackendError={() => setProductModalBackendError(null)}
+        onClose={closeServiceModal}
+        initialData={
+          editingServiceItem
+            ? {
+                lineId: editingServiceItem.id,
+                productId: editingServiceItem.productId,
+                title: editingServiceItem.title,
+                description: editingServiceItem.description,
+                qty: editingServiceItem.qty,
+                unitPrice: editingServiceItem.unitPrice,
+                unitCost: editingServiceItem.unitCost,
+                markupPercent: editingServiceItem.markupPercent,
+                attachments: editingServiceItem.attachments,
+                is_optional: editingServiceItem.is_optional,
+                is_selected: editingServiceItem.is_selected,
+              }
+            : null
+        }
+        onSave={(payload) => {
+          if (editingServiceItem && parseQuoteLineItemId(editingServiceItem.id)) {
+            handleUpdateLine(payload);
+          } else {
+            handleAddLine(payload);
+          }
+        }}
+        onCreateNewProduct={(draft) => {
+          setPendingCreatedProductFlow({
+            draft,
+            editingLineId: editingServiceItem
+              ? parseQuoteLineItemId(editingServiceItem.id) ?? null
+              : null,
+          });
+          createCatalogProductPayloadRef.current =
+            lineDraftToSettingsProductPayload(draft);
+          setIsAddServiceModalOpen(false);
+          setIsCreateCatalogProductModalOpen(true);
+        }}
+      />
+
+      <AddProductServiceModal
+        isOpen={isCreateCatalogProductModalOpen}
+        onClose={() => {
+          if (createCatalogProductMutation.isPending) return;
+          setIsCreateCatalogProductModalOpen(false);
+          setCreateCatalogProductApiErrors(null);
+          setPendingCreatedProductFlow(null);
+          createCatalogProductPayloadRef.current = null;
+        }}
+        onSave={(payload) => {
+          createCatalogProductPayloadRef.current = payload;
+          setCreateCatalogProductApiErrors(null);
+          createCatalogProductMutation.mutate(payload);
+        }}
+        prefillData={
+          pendingCreatedProductFlow
+            ? lineDraftToSettingsProductPayload(pendingCreatedProductFlow.draft)
+            : null
+        }
+        apiErrors={createCatalogProductApiErrors}
+        showCosts={showCosts}
+        savePending={createCatalogProductMutation.isPending}
+      />
     </div>
   );
 }

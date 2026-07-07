@@ -22,6 +22,10 @@ export interface AddServiceProductInitialData {
   markupPercent?: number;
   /** Existing attachments to show in the modal (url/name; file when re-editing with new file). */
   attachments?: ProductAttachment[];
+  /** Quote line: optional line flag (edit hydrate). */
+  is_optional?: boolean;
+  /** Quote line: selected-by-default when optional (edit hydrate). */
+  is_selected?: boolean;
 }
 
 export interface AddServiceProductModalProps {
@@ -51,4 +55,6 @@ export interface AddServiceProductModalProps {
    * Default true: calls `onClose()` after `onSave` (e.g. AddRequestForm adds a local line and closes).
    */
   closeModalOnSave?: boolean;
+  /** Quote details page: show optional / selected-by-default controls. Default false. */
+  showQuoteOptionalControls?: boolean;
 }

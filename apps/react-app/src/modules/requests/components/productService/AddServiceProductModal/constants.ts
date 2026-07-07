@@ -15,4 +15,6 @@ export const DEFAULT_VALUES: ProductServiceFormValues = {
   markupPercent: DEFAULT_MARKUP_PERCENT,
   lineTotal: 0,
   attachments: "",
+  is_optional: false,
+  is_selected: false,
 };

@@ -382,6 +382,9 @@ export function AddTemplateForm() {
           savedSettingsPayload?.description ?? pendingFlow.draft.description,
         unitPrice:
           savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+        unitCost: savedSettingsPayload?.cost ?? pendingFlow.draft.unitCost,
+        markupPercent:
+          savedSettingsPayload?.markup ?? pendingFlow.draft.markupPercent,
       });
       applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem);
       setCreateCatalogProductApiErrors(null);
