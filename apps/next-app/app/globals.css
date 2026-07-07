@@ -6,6 +6,40 @@
   --background: #ffffff;
   --foreground: #171717;
   --font-inter: 'Vazirmatn', sans-serif;
+  --app-header-height: 4rem;
+  --app-viewport-height: 100svh;
+  --app-content-height: calc(var(--app-viewport-height) - var(--app-header-height));
+
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --gray-50: #f9fafb;
+  --gray-100: #f3f4f6;
+  --gray-200: #e5e7eb;
+  --gray-300: #d1d5db;
+  --gray-400: #9ca3af;
+  --gray-500: #6b7280;
+  --gray-600: #4b5563;
+  --gray-700: #374151;
+  --gray-900: #111827;
+  --white: #fff;
+  --accent-indigo: #4f46e5;
+  --accent-indigo-50: #efeeff;
+  --success: #15803d;
+  --success-bg: #f0fdf4;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --warning: #c2410c;
+  --warning-bg: #fff7ed;
+  --border-hairline: 1px solid var(--gray-200);
+  --border-input: 1px solid var(--gray-300);
+  --shadow-card: 0 1px 2px #1018280d;
+  --shadow-pop: 0 4px 12px #1018281a;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 9999px;
+  --font-sans: 'Vazirmatn', sans-serif;
 }
 
 /* Tailwind theme: same semantic tokens as react-app for shared @jadwalh-field/ui */
@@ -82,4 +116,44 @@ body {
   border-radius: var(--radius-md);
   padding: 10px 16px;
   font-weight: 500;
+}
+
+/* Sidebar shell layout */
+.app-sidebar-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-sidebar-shell__nav {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+
+.app-sidebar-shell__footer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Thin scrollbar */
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 3px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB transparent;
 }

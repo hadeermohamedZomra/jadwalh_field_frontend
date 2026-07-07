@@ -1,4 +1,5 @@
 {
+  "locale": "en",
   "app": {
     "title": "Next.js App",
     "welcome": "Welcome"
@@ -32,7 +33,80 @@
     "changeEmail": "Wrong email?",
     "changeEmailLink": "Change email",
     "noEmailFound": "No email found",
+    "emailNotRecognized": "Sorry, we don't recognize that email. Please check the spelling and try again.",
+    "wrongPassword": "Wrong password.",
     "goBack": "Go back",
     "logout": "Log out"
+  },
+  "header": {
+    "search": "Search"
+  },
+  "sidebar": {
+    "newRequest": "New Request",
+    "requests": "Requests",
+    "quotes": "Quotes",
+    "appointments": "Appointments",
+    "invoices": "Invoices",
+    "contactUs": "Contact us",
+    "logout": "Log out",
+    "referAFriend": "Refer a Friend",
+    "settings": "Settings"
+  },
+  "listPage": {
+    "searchPlaceholder": "Search…",
+    "filterButton": "Filter",
+    "loading": "Loading...",
+    "noSearchResults": "No results match your search.",
+    "noItems": "No items with the current filters."
+  },
+  "requests": {
+    "title": "Requests",
+    "subtitle": "Track the status of your service requests",
+    "newRequest": "New Request",
+    "emptyState": "No requests yet",
+    "emptyStateHint": "Create your first service request to get started.",
+    "back": "Back",
+    "lastActiveAt": "Last active",
+    "requestedDate": "Requested",
+    "loadingMore": "Loading more...",
+    "details": {
+      "title": "Request",
+      "notFound": "Request not found",
+      "edit": "Edit",
+      "archive": "Archive",
+      "delete": "Delete",
+      "convertToJob": "Convert to job",
+      "convertToQuote": "Convert to quote",
+      "archiveConfirmTitle": "Archive request",
+      "archiveConfirmMessage": "Are you sure you want to archive this request?",
+      "deleteConfirmTitle": "Delete request",
+      "deleteConfirmMessage": "Are you sure you want to delete this request? This action cannot be undone.",
+      "deleteError": "Failed to delete request"
+    }
+  },
+  "addRequest": {
+    "title": "New Request",
+    "editTitle": "Edit Request",
+    "description": "Create a new service request"
+  },
+  "quotes": {
+    "title": "Quotations",
+    "subtitle": "Review and approve quotations sent to you",
+    "newQuote": "New Quote",
+    "emptyState": "No quotations yet",
+    "emptyStateHint": "Quotations from your service requests will appear here."
+  },
+  "appointments": {
+    "title": "Appointments",
+    "subtitle": "Your upcoming and past service visits",
+    "emptyState": "No appointments yet",
+    "emptyStateHint": "Scheduled service visits will appear here."
+  },
+  "invoices": {
+    "title": "Invoices",
+    "subtitle": "View and pay your invoices",
+    "emptyState": "No invoices yet",
+    "emptyStateHint": "Invoices from your service requests will appear here.",
+    "fromTotal": "From total of {total}"
   }
 }

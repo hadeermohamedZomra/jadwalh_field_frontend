@@ -1,230 +1,163 @@
 'use client'
 
-import { useForm, FormProvider, Controller } from 'react-hook-form'
-import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
-import { useMutation } from '@tanstack/react-query'
-import { ErrorMessage } from '@hookform/error-message'
-import { toast } from 'react-toastify'
-import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwalh-field/ui'
-import { authService } from '@/app/services/auth-service'
-import { useEffect, useState } from 'react'
-
-interface OtpForm {
-  otp: string
-}
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useMutation } from "@tanstack/react-query";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { authService } from "@/app/services/auth-service";
 
 export default function VerifyEmailPage() {
-  const params = useParams()
-  const router = useRouter()
-  const locale = (params?.locale as string) || 'en'
-  const t = useTranslations('auth')
-  const homePath = `/${locale}`
-  const loginPath = `/${locale}/login`
+  const t = useTranslations("auth");
+  const router = useRouter();
+  const params = useParams();
+  const locale = (params?.locale as string) || "en";
 
-  const [email, setEmail] = useState('')
+  const loginPath = `/${locale}/login`;
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const stored =
-      typeof window !== 'undefined'
-        ? sessionStorage.getItem('login_email')
-        : null
-    if (stored) setEmail(stored)
-  }, [])
-
-  const methods = useForm<OtpForm>({
-    mode: 'onSubmit',
-    defaultValues: { otp: '' },
-  })
-  const {
-    control,
-    handleSubmit,
-    formState: { errors },
-    setError,
-    clearErrors,
-  } = methods
+      typeof window !== "undefined"
+        ? sessionStorage.getItem("login_email")
+        : null;
+    if (stored) setEmail(stored);
+  }, []);
 
   const verifyOtp = useMutation({
-    mutationFn: authService.verifyOtp,
+    mutationFn: () => authService.verifyOtp({ email, otp: code }),
     onSuccess: () => {
-      if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('login_email')
-      }
-      router.push(homePath)
+      sessionStorage.removeItem("login_email");
+      router.push(`/${locale}/requests`);
     },
     onError: (err: unknown) => {
       const e = err as {
-        response?: {
-          data?: {
-            errors?: { otp?: string[]; code?: string[] }
-            error?: string
-          }
-        }
-      }
-      const errs = e?.response?.data?.errors
+        response?: { data?: { errors?: { otp?: string[]; code?: string[] }; error?: string; message?: string } };
+      };
+      const errs = e?.response?.data?.errors;
       const msg =
         errs?.otp?.[0] ??
         errs?.code?.[0] ??
         e?.response?.data?.error ??
-        t('errorGeneric')
-      setError('otp', { message: msg })
+        e?.response?.data?.message ??
+        t("errorGeneric");
+      setError(msg);
     },
-  })
+  });
 
-  const resendOtp = useMutation({
-    mutationFn: (email: string) => authService.signIn('resend', { email }),
-    onSuccess: () => {
-      toast.success(t('resendCodeCompleted'))
-    },
-    onError: (err: unknown) => {
-      const e = err as {
-        response?: { data?: { errors?: { email?: string[] } } }
-      }
-      setError('otp', {
-        message:
-          e?.response?.data?.errors?.email?.[0] ?? t('errorGeneric'),
-      })
-    },
-  })
-
-  const onSubmit = (data: OtpForm) => {
-    if (email) verifyOtp.mutate({ email, otp: data.otp })
-  }
+  const handleResend = () => {
+    setCode("");
+    setError("");
+  };
 
   if (!email) {
     return (
-      <div className="flex flex-col gap-4 w-full max-w-md mx-auto text-center px-4 py-8 text-gray-600">
-        <p>{t('noEmailFound')}</p>
+      <div className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4 px-4 py-12 text-center">
+        <p className="text-sm text-gray-500">{t("noEmailFound")}</p>
         <Link
           href={loginPath}
-          className="text-black font-medium hover:underline"
+          className="text-sm font-semibold text-gray-900 no-underline hover:underline"
         >
-          {t('goBack')}
+          {t("goBack")}
         </Link>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="flex flex-col gap-6 w-full max-w-md mx-auto text-start px-4 py-8">
-      <div className="flex items-center gap-3">
-        <Link
-          href={loginPath}
-          className="text-gray-600 hover:text-gray-900"
-          aria-label={t('goBack')}
-        >
-          ← {t('goBack')}
-        </Link>
-        <h2 className="text-xl font-semibold text-gray-900 min-w-0">
-          {t('confirmEmailTitle')}
-        </h2>
+    <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6 px-4 py-12">
+      <Link
+        href={loginPath}
+        className="inline-flex items-center gap-1.5 text-sm text-gray-500 no-underline hover:text-gray-700"
+      >
+        <ArrowLeft size={16} strokeWidth={2} />
+        {t("goBack")}
+      </Link>
+
+      <div>
+        <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
+          {t("confirmEmailTitle")}
+        </h1>
+        <p className="mt-1 text-sm text-gray-500">
+          {t("enterOTPText", { email })}
+        </p>
       </div>
-      <p className="text-sm text-gray-600">
-        {t('enterOTPText', { email })}
-      </p>
-      <p className="text-sm text-gray-600">
-        {t('resendCodeText')}{' '}
-        <SyncfusionButton
-          type="button"
-          variant="outline"
-          style={{ width: 'auto', minWidth: 'unset', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          className="inline-flex !rounded-lg !px-2 !py-1 text-sm font-medium"
-          onClick={() => {
-            clearErrors('otp')
-            resendOtp.mutate(email)
-          }}
-          disabled={resendOtp.isPending}
-        >
-          {resendOtp.isPending && (
-            <span
-              className="inline-block w-3 h-3 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
-              aria-hidden
-            />
-          )}
-          {resendOtp.isPending ? t('sendingCode') : t('resendCodeLink')}
-        </SyncfusionButton>
-      </p>
 
-      <FormProvider {...methods}>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-          data-auth-form
-        >
-          <div className="w-full">
-            <Controller
-              name="otp"
-              control={control}
-              rules={{
-                required: t('otpRequired'),
-                pattern: {
-                  value: /^\d{3}$/,
-                  message: t('otpInvalid'),
-                },
-              }}
-              render={({ field }) => (
-                <SyncfusionOtpInput
-                  length={3}
-                  value={field.value}
-                  onChange={(v) => {
-                    field.onChange(v)
-                    clearErrors('otp')
-                  }}
-                  onFocus={() => clearErrors('otp')}
-                  placeholder="_"
-                  error={!!errors.otp}
-                  aria-label={t('enterOTPText', { email: '' })}
-                  className="w-full"
-                />
-              )}
-            />
-          </div>
-          <div className="flex justify-center w-full mt-1">
-            <ErrorMessage
-              errors={errors}
-              name="otp"
-              render={({ message }) => (
-                <FieldErrorMessage
-                  message={message}
-                  className="text-center max-w-sm justify-center mt-1"
-                  role="alert"
-                />
-              )}
-            />
-          </div>
-
-          <SyncfusionButton
-            type="submit"
-            variant="primary"
-            fullWidth
-            className="!rounded-lg !py-3 font-medium"
-            style={{ minWidth: 140 }}
-            disabled={verifyOtp.isPending}
-            data-testid="verify-otp-submit"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError("");
+          verifyOtp.mutate();
+        }}
+        className="flex flex-col gap-5"
+      >
+        <div>
+          <label
+            htmlFor="verify-code"
+            className="mb-1.5 block text-[13px] font-semibold text-gray-700"
           >
-            <span className="inline-flex items-center justify-center gap-2">
-              {verifyOtp.isPending && (
-                <span
-                  className="inline-block w-3.5 h-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
-                  aria-hidden
-                />
-              )}
-              {verifyOtp.isPending ? t('verifying') : t('verifyAndContinue')}
-            </span>
-          </SyncfusionButton>
-        </form>
-      </FormProvider>
+            {t("otpRequired")}
+          </label>
+          <input
+            id="verify-code"
+            type="text"
+            inputMode="numeric"
+            maxLength={3}
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value.replace(/\D/g, ""));
+              if (error) setError("");
+            }}
+            autoFocus
+            className={`h-[52px] w-full rounded-lg border bg-white text-center text-[24px] tracking-[0.3em] text-gray-900 outline-none transition-colors placeholder:text-gray-300 focus:border-[var(--accent-indigo)] focus:ring-2 focus:ring-[var(--accent-indigo)]/20 ${
+              error ? "border-red-500" : "border-gray-300"
+            }`}
+            placeholder="---"
+          />
+          {error && (
+            <p className="mt-2 text-center text-[13px] font-medium text-red-500">
+              {error}
+            </p>
+          )}
+        </div>
 
-      <p className="text-sm text-gray-600">
-        {t('changeEmail')}{' '}
+        <button
+          type="submit"
+          disabled={verifyOtp.isPending}
+          className="inline-flex h-[42px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--accent-indigo)] px-6 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--accent-indigo)]/90 disabled:opacity-60"
+        >
+          {verifyOtp.isPending && (
+            <Loader2 size={16} className="animate-spin" />
+          )}
+          {verifyOtp.isPending ? t("verifying") : t("verifyAndContinue")}
+        </button>
+      </form>
+
+      <div className="text-center text-sm text-gray-500">
+        <p>
+          {t("resendCodeText")}{" "}
+          <button
+            type="button"
+            onClick={handleResend}
+            className="cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-gray-900 underline hover:no-underline"
+          >
+            {t("resendCodeLink")}
+          </button>
+        </p>
+      </div>
+
+      <div className="text-center text-sm text-gray-500">
+        {t("changeEmail")}{" "}
         <Link
           href={loginPath}
-          className="text-black font-medium hover:underline"
+          className="font-semibold text-gray-900 no-underline hover:underline"
         >
-          {t('changeEmailLink')}
+          {t("changeEmailLink")}
         </Link>
-      </p>
+      </div>
     </div>
-  )
+  );
 }

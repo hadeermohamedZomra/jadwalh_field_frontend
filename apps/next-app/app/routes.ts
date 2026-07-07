@@ -15,8 +15,8 @@ export const routes = {
   home: '/',
   about: '/about',
   contact: '/contact',
+  requests: '/requests',
   blog: '/blog',
-  // Add more routes as needed
 } as const
 
 export type Route = typeof routes[keyof typeof routes]

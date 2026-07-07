@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
+import { AppShell } from '../components/AppShell'
 
 export function generateStaticParams() {
   return [{ locale: 'en' }, { locale: 'ar' }]
@@ -17,7 +18,7 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      {children}
+      <AppShell>{children}</AppShell>
     </NextIntlClientProvider>
   )
 }
