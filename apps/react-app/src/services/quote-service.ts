@@ -274,9 +274,7 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     "quote_number",
     "quoteNumber",
   ]);
-  const quoteTitle =
-    quoteTitleRaw ??
-    (quoteNumberRaw ? `${quoteNumberRaw.replace(/^#+\s*/, "")}` : undefined);
+  const quoteTitle = quoteTitleRaw ?? "";
   const quoteNumber = quoteNumberRaw ? `${quoteNumberRaw}` : undefined;
 
   const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
