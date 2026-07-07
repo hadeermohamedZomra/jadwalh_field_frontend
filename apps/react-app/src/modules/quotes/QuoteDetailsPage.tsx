@@ -150,7 +150,8 @@ export function QuoteDetailsPage() {
   const queryClient = useQueryClient();
   const quoteIdStr =
     Number.isFinite(numericId) && numericId > 0 ? String(numericId) : "";
-  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const { data: productsServicesSettings } =
+    useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
 
   const invalidateOpts =
@@ -238,7 +239,9 @@ export function QuoteDetailsPage() {
       const pendingFlow = pendingCreatedProductFlow;
       const savedSettingsPayload = createCatalogProductPayloadRef.current;
       if (!created || !pendingFlow) {
-        toast.error(intl.formatMessage({ id: "productsServices.errorLoading" }));
+        toast.error(
+          intl.formatMessage({ id: "productsServices.errorLoading" }),
+        );
         return;
       }
       const nextLinePayload = createdProductToLineItemPayload(created, {
@@ -285,7 +288,13 @@ export function QuoteDetailsPage() {
       if (lineId == null) return;
       try {
         const row = await queryClient.fetchQuery({
-          queryKey: ["productAndService", "view", MODULE.QUOTE, quoteIdStr, lineId],
+          queryKey: [
+            "productAndService",
+            "view",
+            MODULE.QUOTE,
+            quoteIdStr,
+            lineId,
+          ],
           queryFn: () =>
             globalService.showProductsAndService(
               lineId,
@@ -539,12 +548,7 @@ export function QuoteDetailsPage() {
     );
   }
 
-  const pageTitle =
-    quote.quoteTitle?.trim() ||
-    intl.formatMessage(
-      { id: "quotes.detail.pageTitle" },
-      { id: quote.quoteTitle },
-    );
+  const pageTitle = quote.quoteTitle?.trim();
 
   return (
     <div
@@ -771,7 +775,10 @@ export function QuoteDetailsPage() {
             : null
         }
         onSave={(payload) => {
-          if (editingServiceItem && parseQuoteLineItemId(editingServiceItem.id)) {
+          if (
+            editingServiceItem &&
+            parseQuoteLineItemId(editingServiceItem.id)
+          ) {
             handleUpdateLine(payload);
           } else {
             handleAddLine(payload);
@@ -781,7 +788,7 @@ export function QuoteDetailsPage() {
           setPendingCreatedProductFlow({
             draft,
             editingLineId: editingServiceItem
-              ? parseQuoteLineItemId(editingServiceItem.id) ?? null
+              ? (parseQuoteLineItemId(editingServiceItem.id) ?? null)
               : null,
           });
           createCatalogProductPayloadRef.current =
