@@ -46,6 +46,7 @@ import {
 } from "./quote-list-card-display";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
+import { HiOutlineFolderOpen } from "react-icons/hi2";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "created_date";
@@ -380,7 +381,10 @@ export function QuotesListPage() {
         {hasStore && (
           <div className="flex flex-wrap items-center gap-2">
             <SyncfusionButton variant="secondary" onClick={handleTemplates}>
-              {intl.formatMessage({ id: "quotes.templates" })}
+              <span className="flex items-center gap-2">
+                <HiOutlineFolderOpen className="w-4 h-4" />
+                {intl.formatMessage({ id: "quotes.templates" })}
+              </span>
             </SyncfusionButton>
             <ListPagePrimaryActionButton
               onClick={handleNewQuote}
