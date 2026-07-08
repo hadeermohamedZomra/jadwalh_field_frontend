@@ -322,7 +322,7 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
-              {paymentSchedule?.payment_schedule_mode === "2" && paymentSchedule.is_deposit_required && (
+              {(paymentSchedule?.payment_schedule_mode === "1" || paymentSchedule?.is_deposit_required) && (
                 <>
                   <SummaryRow
                     label={`${intl.formatMessage({
@@ -332,20 +332,7 @@ export function QuoteProductServiceDisplayCard({
                   />
                 </>
               )}
-              {paymentSchedule?.payment_schedule_mode === "1" && paymentSchedule.payment_schedule_value_type === "1" && (
-                <SummaryRow
-                  label={`${intl.formatMessage({
-                    id: "quotes.detail.requiredDeposit",
-                  })} ${paymentSchedule.payment_schedule_value_type === "1" ? (`(${paymentSchedule.payment_schedule_value}%)`):"" }`}
-                  value={
-                    paymentSchedule?.payment_schedule_value != null
-                      ? paymentSchedule.payment_schedule_value_type === "1"
-                        ? `${paymentSchedule.payment_schedule_value} %`
-                        : moneyCell(paymentSchedule?.payment_schedule_value)
-                      : EM_DASH
-                  }
-                />
-              )}
+
             </div>
           </div>
         )}
@@ -365,13 +352,13 @@ export function QuoteProductServiceDisplayCard({
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="bg-[#F3F4F6]">
-                      {/* {paymentSchedule.payment_schedule_mode === "1" && ( */}
+                      {paymentSchedule.payment_schedule_value_type === "1" && (
                         <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                           {intl.formatMessage({
                             id: "quotes.detail.paymentScheduleColPercent",
                           })}
                         </th>
-                      {/* )} */}
+                      )} 
                       <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                         {intl.formatMessage({
                           id: "quotes.detail.paymentScheduleColDescription",
@@ -405,11 +392,11 @@ export function QuoteProductServiceDisplayCard({
                       ) ?? []),
                     ]?.map((row) => (
                       <tr key={row.index} className="border-t border-[#E5E7EB]">
-                        {/* {paymentSchedule.payment_schedule_mode === "1" && ( */}
+                        {paymentSchedule.payment_schedule_value_type === "1" && (
                           <td className="px-4 py-3 text-sm tabular-nums text-[#374151]">
                             {row.value}%
                           </td>
-                        {/* )} */}
+                        )} 
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-sm text-[#374151]">
