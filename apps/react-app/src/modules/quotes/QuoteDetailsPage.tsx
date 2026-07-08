@@ -14,7 +14,7 @@ import {
 } from "@/hooks/useBoundedScrollRoot";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import {
-  useQuoteShow,
+  mapApiToQuoteListItem,
   useViewQuoteById,
   useSendQuoteMutation,
   useSendQuoteEmailMutation,
@@ -113,15 +113,15 @@ export function QuoteDetailsPage() {
     isFetching,
   } = useViewQuoteById(viewQuoteId);
 
-  const { data: quoteShowBundle } = useQuoteShow(viewQuoteId);
-
-  const hydrateState = quoteShowBundle?.raw
-    ? buildQuoteEditHydrateState(quoteShowBundle.raw)
+  const hydrateState = quoteFromApi
+    ? buildQuoteEditHydrateState(quoteFromApi)
     : undefined;
 
-  const quote =
-    quoteFromApi ??
-    (fromState != null && fromState.id === numericId ? fromState : undefined);
+  const quote: QuoteListItem | undefined = quoteFromApi
+    ? mapApiToQuoteListItem(quoteFromApi)
+    : fromState != null && fromState.id === numericId
+      ? fromState
+      : undefined;
 
   const hasUpdate = useHasPermission("quotes.update");
   const hasDestroy = useHasPermission("quotes.delete");

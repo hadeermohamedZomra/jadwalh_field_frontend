@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import {
-  HiOutlineBanknotes,
-} from "react-icons/hi2";
+import { HiOutlineBanknotes } from "react-icons/hi2";
 import { FiMoreVertical, FiPlus } from "react-icons/fi";
-import { DropdownMenu, SyncfusionButton, SyncfusionCheckbox } from "@jadwalh-field/ui";
+import {
+  DropdownMenu,
+  SyncfusionButton,
+  SyncfusionCheckbox,
+} from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
 import type { QuoteProductServiceItem } from "../components/addQuote/types";
@@ -76,20 +78,20 @@ function DisplayLine({
               {item.title || item.name || EM_DASH}
             </p>
           </div>
-            {item.description?.trim() ? (
-              <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
-                {item.description.trim()}
-              </p>
-            ) : null}
-            {(isOptional || isTextOnly) && (
-              <p className="mt-1 text-xs text-[#6B7280]">
-                {intl.formatMessage({
-                  id: isTextOnly
-                    ? "quotes.form.textOnlyLine"
-                    : "quotes.form.optionalLine",
-                })}
-              </p>
-            )}
+          {item.description?.trim() ? (
+            <p className="mt-2 line-clamp-2 whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
+              {item.description.trim()}
+            </p>
+          ) : null}
+          {(isOptional || isTextOnly) && (
+            <p className="mt-1 text-xs text-[#6B7280]">
+              {intl.formatMessage({
+                id: isTextOnly
+                  ? "quotes.form.textOnlyLine"
+                  : "quotes.form.optionalLine",
+              })}
+            </p>
+          )}
         </div>
 
         {canUpdate && (onEdit || onDelete) && (
@@ -141,10 +143,7 @@ function DisplayLine({
       </div>
 
       {!isTextOnly && hasPricing ? (
-        <p
-          className="mt-3 text-base tabular-nums text-[#374151]"
-          dir="ltr"
-        >
+        <p className="mt-3 text-base tabular-nums text-[#374151]" dir="ltr">
           <span className="inline-flex flex-wrap items-baseline gap-x-1">
             <span className="text-[16px] font-normal text-[#374151]">
               {intl.formatNumber(item.qty, { maximumFractionDigits: 0 })}
@@ -323,27 +322,21 @@ export function QuoteProductServiceDisplayCard({
                 label={intl.formatMessage({ id: "invoices.detail.total" })}
                 value={total != null ? moneyCell(total) : EM_DASH}
               />
-              {paymentSchedule?.payment_schedule_mode === "2" && (
+              {paymentSchedule?.payment_schedule_mode === "2" && paymentSchedule.is_deposit_required && (
                 <>
                   <SummaryRow
-                    label={intl.formatMessage({
+                    label={`${intl.formatMessage({
                       id: "quotes.detail.requiredDeposit",
-                    })}
-                    value={
-                      paymentSchedule?.monetary_value != null
-                        ? paymentSchedule.payment_schedule_value_type === "1"
-                          ? `${paymentSchedule.payment_schedule_value} %`
-                          : moneyCell(paymentSchedule?.monetary_value)
-                        : EM_DASH
-                    }
+                    })} ${paymentSchedule.payment_schedule_value_type === "1" ? (`(${paymentSchedule.payment_schedule_value}%)`):"" }`}
+                    value={moneyCell(paymentSchedule?.monetary_value)}
                   />
                 </>
               )}
-              {paymentSchedule?.payment_schedule_mode === "1" && (
+              {paymentSchedule?.payment_schedule_mode === "1" && paymentSchedule.payment_schedule_value_type === "1" && (
                 <SummaryRow
-                  label={intl.formatMessage({
+                  label={`${intl.formatMessage({
                     id: "quotes.detail.requiredDeposit",
-                  })}
+                  })} ${paymentSchedule.payment_schedule_value_type === "1" ? (`(${paymentSchedule.payment_schedule_value}%)`):"" }`}
                   value={
                     paymentSchedule?.payment_schedule_value != null
                       ? paymentSchedule.payment_schedule_value_type === "1"
@@ -357,92 +350,95 @@ export function QuoteProductServiceDisplayCard({
           </div>
         )}
 
-        {hasPaymentInfo && paymentSchedule && (
-          <div className="border-t-[0.5px] border-[#3C3C434A] bg-white p-6">
-            <div className="mb-4 flex items-center gap-2">
-              <HiOutlineBanknotes className="h-5 w-5 text-[#4F46E5]" />
-              <p className="text-sm font-medium text-[#111827]">
-                {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
-              </p>
-            </div>
+        {hasPaymentInfo &&
+          paymentSchedule &&
+          paymentSchedule.payment_schedule_rows?.length > 0 && (
+            <div className="border-t-[0.5px] border-[#3C3C434A] bg-white p-6">
+              <div className="mb-4 flex items-center gap-2">
+                <HiOutlineBanknotes className="h-5 w-5 text-[#4F46E5]" />
+                <p className="text-sm font-medium text-[#111827]">
+                  {intl.formatMessage({ id: "quotes.detail.paymentSummary" })}
+                </p>
+              </div>
 
-            <div className="w-full overflow-hidden rounded-lg border border-[#E5E7EB]">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-[#F3F4F6]">
-                    {paymentSchedule.payment_schedule_mode === "1" && (
+              <div className="w-full overflow-hidden rounded-lg border border-[#E5E7EB]">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-[#F3F4F6]">
+                      {/* {paymentSchedule.payment_schedule_mode === "1" && ( */}
+                        <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                          {intl.formatMessage({
+                            id: "quotes.detail.paymentScheduleColPercent",
+                          })}
+                        </th>
+                      {/* )} */}
                       <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                         {intl.formatMessage({
-                          id: "quotes.detail.paymentScheduleColPercent",
+                          id: "quotes.detail.paymentScheduleColDescription",
                         })}
                       </th>
-                    )}
-                    <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-                      {intl.formatMessage({
-                        id: "quotes.detail.paymentScheduleColDescription",
-                      })}
-                    </th>
-                    <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-                      {intl.formatMessage({
-                        id: "quotes.detail.paymentScheduleColTotal",
-                      })}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    {
-                      index: 1,
-                      value: paymentSchedule.payment_schedule_value,
-                      monetary_value: paymentSchedule.monetary_value,
-                      description: paymentSchedule.payment_schedule_description,
-                      isDeposit: paymentSchedule.is_deposit_required,
-                    },
-                    ...(paymentSchedule?.payment_schedule_rows?.map(
-                      (row, i) => ({
-                        index: i + 2,
-                        value: row.value,
-                        monetary_value: row.monetary_value,
-                        description: row.description,
-                        isDeposit: false,
-                      }),
-                    ) ?? []),
-                  ]?.map((row) => (
-                    <tr key={row.index} className="border-t border-[#E5E7EB]">
-                      {paymentSchedule.payment_schedule_mode === "1" && (
-                        <td className="px-4 py-3 text-sm tabular-nums text-[#374151]">
-                          {row.value}%
-                        </td>
-                      )}
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm text-[#374151]">
-                            {row.description ??
-                              intl.formatMessage(
-                                { id: "quotes.detail.paymentItem" },
-                                { number: row.index },
-                              )}
-                          </span>
-                          {row.isDeposit && (
-                            <span className="inline-flex text-xs font-medium text-[#4F46E5]">
-                              {intl.formatMessage({
-                                id: "quotes.form.depositSchedule.requiredQuoteDeposit",
-                              })}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-[#111827]">
-                        {formatMoney(intl, row.monetary_value)}
-                        {currencySuffix}
-                      </td>
+                      <th className="px-4 py-2.5 text-right text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                        {intl.formatMessage({
+                          id: "quotes.detail.paymentScheduleColTotal",
+                        })}
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {[
+                      {
+                        index: 1,
+                        value: paymentSchedule.payment_schedule_value,
+                        monetary_value: paymentSchedule.monetary_value,
+                        description:
+                          paymentSchedule.payment_schedule_description,
+                        isDeposit: paymentSchedule.is_deposit_required,
+                      },
+                      ...(paymentSchedule?.payment_schedule_rows?.map(
+                        (row, i) => ({
+                          index: i + 2,
+                          value: row.value,
+                          monetary_value: row.monetary_value,
+                          description: row.description,
+                          isDeposit: false,
+                        }),
+                      ) ?? []),
+                    ]?.map((row) => (
+                      <tr key={row.index} className="border-t border-[#E5E7EB]">
+                        {/* {paymentSchedule.payment_schedule_mode === "1" && ( */}
+                          <td className="px-4 py-3 text-sm tabular-nums text-[#374151]">
+                            {row.value}%
+                          </td>
+                        {/* )} */}
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col gap-0.5">
+                            <span className="text-sm text-[#374151]">
+                              {row.description ??
+                                intl.formatMessage(
+                                  { id: "quotes.detail.paymentItem" },
+                                  { number: row.index },
+                                )}
+                            </span>
+                            {row.isDeposit && (
+                              <span className="inline-flex text-xs font-medium text-[#4F46E5]">
+                                {intl.formatMessage({
+                                  id: "quotes.form.depositSchedule.requiredQuoteDeposit",
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-[#111827]">
+                          {formatMoney(intl, row.monetary_value)}
+                          {currencySuffix}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
     </div>
   );

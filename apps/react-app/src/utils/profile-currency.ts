@@ -67,9 +67,11 @@ export function formatAmountWithProfileCurrency(
   intl: IntlShape,
   fallbackCurrency: ProfileCurrencyValue = "",
   fractionDigits = 2,
+  localeOverride?: string,
 ): string {
   const formatted = formatNumberAmount(intl, amount, fractionDigits);
-  const currency = getProfileCurrencyCode(fallbackCurrency, intl.locale);
+  const locale = localeOverride ?? intl.locale;
+  const currency = getProfileCurrencyCode(fallbackCurrency, locale);
   return currency ? `${formatted} ${currency}` : formatted;
 }
 

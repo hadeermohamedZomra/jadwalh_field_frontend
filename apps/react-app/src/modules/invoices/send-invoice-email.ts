@@ -1132,10 +1132,11 @@ function formatSendInvoiceTemplatePhone(
 function formatSendInvoiceTemplateMoney(
   amount: number | null | undefined,
   intl: IntlShape,
-  currencyCode?: ProfileCurrencyValue,
+  currencyCode: ProfileCurrencyValue | undefined,
+  language: SendInvoiceEmailLanguage,
 ): string {
   if (amount == null || !Number.isFinite(amount)) return "";
-  return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? {});
+  return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? {}, 2, language);
 }
 
 function formatSendInvoiceTemplateDate(
@@ -1231,6 +1232,7 @@ export function buildSendInvoiceEmailTemplateVariables(
       client.accountBalance,
       intl,
       currencyCode,
+      language,
     ),
     CLIENT_COMPANY_NAME: client.companyName?.trim() ?? "",
     CLIENT_NAME: clientName,
@@ -1244,11 +1246,13 @@ export function buildSendInvoiceEmailTemplateVariables(
       depositAmount,
       intl,
       currencyCode,
+      language,
     ),
     INVOICE_DISCOUNT_AMOUNT: formatSendInvoiceTemplateMoney(
       invoice.discountAmount,
       intl,
       currencyCode,
+      language,
     ),
     INVOICE_DUE_DATE: formatSendInvoiceTemplateDate(
       invoice.dueDate,
@@ -1261,16 +1265,19 @@ export function buildSendInvoiceEmailTemplateVariables(
       invoiceTotal,
       intl,
       currencyCode,
+      language,
     ),
     INVOICE_TOTAL_AFTER_DEPOSITS: formatSendInvoiceTemplateMoney(
       totalAfterDeposits,
       intl,
       currencyCode,
+      language,
     ),
     INVOICE_BALANCE: formatSendInvoiceTemplateMoney(
       invoice.balance,
       intl,
       currencyCode,
+      language,
     ),
     JOB_NUMBER: formatSendInvoiceTemplateJobNumber(job.number),
   };

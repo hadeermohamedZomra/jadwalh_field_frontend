@@ -199,7 +199,7 @@ function parseClientTitleKey(raw: unknown): number {
   return 0;
 }
 
-function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
+export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   const flat = normalizeQuoteListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
       string,
@@ -813,7 +813,7 @@ export async function showQuoteById(quoteId: number): Promise<QuoteShowBundle> {
 export async function viewQuoteById(
   quoteId: number,
   options?: { signal?: AbortSignal },
-): Promise<QuoteListItem> {
+): Promise<Record<string, unknown>> {
   const { data: body } = await instance.get<unknown>(
     `${quotesListUrl()}/view/${encodeURIComponent(String(quoteId))}`,
     { signal: options?.signal },
@@ -827,7 +827,7 @@ export async function viewQuoteById(
   ) {
     payload = (payload as { data: unknown }).data;
   }
-  return mapApiToQuoteListItem(payload);
+  return (payload as Record<string, unknown>) ?? {};
 }
 
 export class QuotePdfError extends Error {
