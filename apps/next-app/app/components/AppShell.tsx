@@ -33,18 +33,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
       dir={isRTL ? "rtl" : "ltr"}
     >
       {!isAuthPage && <Header onMenuClick={toggleSidebar} />}
-      <div className="flex flex-1 w-full relative overflow-hidden">
+      <div className="flex flex-1 w-full relative overflow-hidden bg-[#000000]">
         {isSidebarOpen && (
           <button
             type="button"
             aria-label="Close menu overlay"
             onClick={closeSidebar}
-            className="fixed inset-0 top-16 bg-black z-[90] lg:hidden border-none p-0 m-0 cursor-pointer"
+            className="fixed inset-0 top-[56px] bg-black/50 z-40 lg:hidden border-none p-0 m-0 cursor-pointer"
           />
         )}
         {!hideSidebar && !isAuthPage && (
           <div
-            className={`hidden lg:block fixed top-[var(--app-header-height)] w-[256px] shrink-0 overflow-hidden bg-[#E6E6E6] z-10 ${
+            className={`hidden lg:block fixed top-[var(--app-header-height)] w-[220px] shrink-0 overflow-hidden bg-[#E6E6E6] z-10 ${
               !isRTL ? "left-0 rounded-tl-2xl" : "right-0 rounded-tr-2xl"
             }`}
             style={{
@@ -59,11 +59,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
           {!isAuthPage && <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />}
         </div>
         <div
-          className={`flex-1 flex flex-col w-full rounded-t-2xl ${
+          className={`flex-1 flex flex-col w-full lg:rounded-t-2xl ${
             !hideSidebar && !isAuthPage
               ? !isRTL
-                ? "lg:ml-[256px]"
-                : "lg:mr-[256px]"
+                ? "lg:ml-[220px]"
+                : "lg:mr-[220px]"
               : ""
           }`}
         >
@@ -71,7 +71,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
             ref={scrollContainerRef}
             data-route-scroll-container
             className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] thin-scrollbar ${
-              !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
+              !isRTL ? "lg:rounded-tr-2xl" : "lg:rounded-tl-2xl"
             }`}
             style={{ height: "var(--app-content-height)" }}
           >

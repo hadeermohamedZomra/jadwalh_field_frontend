@@ -6,7 +6,7 @@
   --background: #ffffff;
   --foreground: #171717;
   --font-inter: 'Vazirmatn', sans-serif;
-  --app-header-height: 4rem;
+  --app-header-height: 56px;
   --app-viewport-height: 100svh;
   --app-content-height: calc(var(--app-viewport-height) - var(--app-header-height));
 

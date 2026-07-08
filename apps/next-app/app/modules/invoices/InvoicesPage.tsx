@@ -3,9 +3,8 @@
 import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams, useParams } from "next/navigation";
-import Link from "next/link";
 import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
-import { StatusPill } from "@/app/components/StatusPill";
+import { ListCard } from "@/app/components/ListCard";
 import type { Invoice, InvoicesFilters } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
@@ -99,7 +98,7 @@ export function InvoicesPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-6">
+    <div className="mx-auto w-full max-w-[860px] p-4">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
@@ -131,44 +130,28 @@ export function InvoicesPage() {
       <div className="flex flex-col gap-4">
         {filtered.length > 0 ? (
           filtered.map((inv) => (
-            <Link
+            <ListCard
               key={inv.id}
               href={`/${locale}/invoices/${inv.id}/pay`}
-              style={{ boxShadow: "var(--shadow-card)" }}
-              className="flex items-center justify-between gap-6 rounded-xl border border-gray-200 bg-white px-5 py-4 no-underline transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent-indigo)] hover:shadow-[var(--shadow-pop)]"
-            >
-              <div className="min-w-0 flex-1">
-                <span className="text-xs font-semibold text-gray-500">
-                  {inv.refCode}
-                </span>
-                <div className="mt-1 text-[14px] font-medium text-[var(--gray-600)]">
-                  {inv.serviceName}
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-[5px] text-[12.5px] text-gray-500">
-                    <Calendar size={12.5} strokeWidth={2} />
-                    <span>{inv.dueLabel}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-[5px] text-[12.5px] text-gray-500">
-                    <MapPin size={12.5} strokeWidth={2} />
-                    <span>{inv.location}</span>
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <StatusPill
-                  label={inv.statusLabel}
-                  variant={statusVariantMap[inv.statusValue] ?? "default"}
-                />
-                <div className="mt-1 text-[17px] font-bold text-gray-900">
-                  {inv.amount}
-                </div>
-                <div className="text-[11px] text-gray-400">
-                  {t("invoices.fromTotal", { total: inv.totalAmount })}
-                </div>
-              </div>
-            </Link>
+              refCode={inv.refCode}
+              status={{
+                label: inv.statusLabel,
+                variant: statusVariantMap[inv.statusValue] ?? "default",
+              }}
+              title={inv.serviceName}
+              titleClassName="mt-1 text-[14px] font-medium text-[var(--gray-600)]"
+              metaItems={[
+                {
+                  icon: <Calendar size={12.5} strokeWidth={2} />,
+                  text: inv.dueLabel,
+                },
+                {
+                  icon: <MapPin size={12.5} strokeWidth={2} />,
+                  text: inv.location,
+                },
+              ]}
+              amount={inv.amount}
+            />
           ))
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">

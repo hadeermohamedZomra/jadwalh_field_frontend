@@ -21,6 +21,12 @@ export default function HomePage() {
     setAllowed(true)
   }, [locale, router])
 
+  useEffect(() => {
+    if (allowed) {
+      router.replace(`/${locale}/requests`)
+    }
+  }, [allowed, locale, router])
+
   if (allowed === null) {
     return (
       <div className="flex items-center justify-center min-h-[200px]">
@@ -29,12 +35,5 @@ export default function HomePage() {
     )
   }
 
-  return (
-    <div className="max-w-3xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-semibold text-gray-900 mb-2">
-        {t('nav.home')}
-      </h1>
-      <p className="text-gray-600">{t('app.welcome')}</p>
-    </div>
-  )
+  return null
 }
