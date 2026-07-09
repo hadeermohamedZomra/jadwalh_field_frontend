@@ -96,7 +96,7 @@ export function InvoicesPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
