@@ -960,6 +960,7 @@ export function SendInvoiceEmailModal({
   const { data: contactsListRaw = [], isPending: isContactsLoading } =
     useGetContactsList(isOpen ? normalizedClientId : null);
 
+
   const contactOptions = useMemo(() => {
     const contacts = mapSendInvoiceContactOptionsFromList(contactsListRaw);
     const hasPrimaryFromList = contacts.some((contact) => contact.isPrimary);

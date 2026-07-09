@@ -1341,10 +1341,10 @@ export function buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
   },
   intl: IntlShape,
 ): SendInvoiceEmailTemplateVariables {
-  const { invoice, clientView } = input;
+  const { invoice, clientView, language } = input;
   const clientTitleKey = invoice.clientTitleKey ?? 0;
   const clientTitle =
-    clientTitleKey !== 0 ? invoice.clientTitle?.trim() : undefined;
+    clientTitleKey !== 0 ? language === "ar" ? invoice.clientArabicTitle?.trim() : invoice.clientTitle?.trim() : undefined;
 
   const clientFirstName =
     invoice.clientFirstName?.trim() || clientView?.first_name?.trim() || undefined;

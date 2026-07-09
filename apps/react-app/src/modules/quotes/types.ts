@@ -31,6 +31,8 @@ export interface QuoteListItem {
   clientFirstName?: string;
   clientLastName?: string;
   clientTitle?: string;
+  clientArabicTitle?: string;
+  clientEnglishTitle?: string;
   clientTitleKey?: number;
   clientId?: number;
   sentDate?: string | null;

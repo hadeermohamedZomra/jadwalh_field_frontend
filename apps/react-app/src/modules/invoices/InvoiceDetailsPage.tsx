@@ -107,6 +107,8 @@ export function InvoiceDetailsPage() {
     isFetching,
   } = useViewInvoiceById(viewInvoiceId);
 
+  console.log(invoiceFromApi,"invoiceFromApi");
+
   const invoice =
     invoiceFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
