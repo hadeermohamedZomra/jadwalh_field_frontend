@@ -81,6 +81,7 @@ import {
 
 type QuoteLocationState = {
   quote?: QuoteListItem;
+  openSendEmail?: boolean;
 };
 
 function quoteDetailAddressLines(quote: QuoteListItem): string[] {
@@ -101,7 +102,8 @@ export function QuoteDetailsPage() {
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
   const numericId = quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
-  const fromState = (location.state as QuoteLocationState | null)?.quote;
+  const locationState = location.state as QuoteLocationState | null;
+  const fromState = locationState?.quote;
 
   const viewQuoteId =
     Number.isFinite(numericId) && numericId > 0 ? numericId : undefined;
@@ -344,6 +346,10 @@ export function QuoteDetailsPage() {
   const { data: profileData, refetch: refetchProfileData } =
     useGetProfileData();
   const pendingSendEmailAfterVerifyRef = useRef(false);
+  const openSendEmailFromNavigationRef = useRef(
+    locationState?.openSendEmail === true,
+  );
+  const openSendEmailModalStartedRef = useRef(false);
 
   const closeSendEmailModal = useCallback(() => {
     setSendEmailBundle(null);
@@ -498,6 +504,35 @@ export function QuoteDetailsPage() {
   }, [intl]);
 
   const handlePrint = openQuotePdfInNewTab;
+
+  useEffect(() => {
+    if (!locationState?.openSendEmail) return;
+    navigate(location.pathname, {
+      replace: true,
+      state: locationState.quote ? { quote: locationState.quote } : undefined,
+    });
+  }, [location.pathname, locationState, navigate]);
+
+  useEffect(() => {
+    if (!openSendEmailFromNavigationRef.current) return;
+    if (openSendEmailModalStartedRef.current) return;
+    if (isLoading || isFetching) return;
+
+    if (quote == null) {
+      if (isError) {
+        openSendEmailFromNavigationRef.current = false;
+      }
+      return;
+    }
+
+    openSendEmailFromNavigationRef.current = false;
+    openSendEmailModalStartedRef.current = true;
+    void attemptOpenSendEmailModal();
+  }, [attemptOpenSendEmailModal, quote, isError, isLoading, isFetching]);
+
+  useEffect(() => {
+    openSendEmailModalStartedRef.current = false;
+  }, [numericId]);
 
   useEffect(() => {
     setHideSidebar(true);
