@@ -133,8 +133,9 @@ export const INVOICE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         placeholder: "COMPANY_PHONE",
         labelEn: "Phone Number",
         labelAr: "رقم الهاتف",
-        previewValueEn: "+20 100 123 4567",
-        previewValueAr: "+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧",
+        previewValueEn: "+201001234567",
+        // Western digits so RTL preview can keep +code then number (LTR).
+        previewValueAr: "+966501234567",
       },
     ],
   },
@@ -302,8 +303,9 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         placeholder: "COMPANY_PHONE",
         labelEn: "Phone Number",
         labelAr: "رقم الهاتف",
-        previewValueEn: "+1 (555) 019-2834",
-        previewValueAr: "+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧",
+        previewValueEn: "+15550192834",
+        // Western digits so RTL preview can keep +code then number (LTR).
+        previewValueAr: "+966501234567",
       },
     ],
   },

@@ -51,20 +51,23 @@ export function InsertVariableDropdown({
         preferOpenAbove
         maxHeight={480}
         trigger={
-          <SyncfusionButton
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            className="email-template-insert-variable-btn"
-          >
-            {intl.formatMessage({
-              id: "settings.emailsTextMessages.insertVariable",
-            })}
-          </SyncfusionButton>
+          // Prevent mousedown from stealing focus so the editor keeps its caret.
+          <span onMouseDown={(event) => event.preventDefault()}>
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              disabled={disabled}
+              className="email-template-insert-variable-btn"
+            >
+              {intl.formatMessage({
+                id: "settings.emailsTextMessages.insertVariable",
+              })}
+            </SyncfusionButton>
+          </span>
         }
       >
         {(close) => (
-          <div className="py-1">
+          <div className="py-1" onMouseDown={(event) => event.preventDefault()}>
             {groups.map((group) => (
               <div key={group.categoryEn}>
                 <div

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { applyPreviewValues, type EmailTemplateVariableGroup } from "../emailTemplateVariables";
 
 export interface TemplatePreviewProps {
@@ -5,6 +6,33 @@ export interface TemplatePreviewProps {
   body: string;
   activeLang: "en" | "ar";
   variableGroups: EmailTemplateVariableGroup[];
+}
+
+/** Match international phone numbers so RTL preview can force LTR like the rest of the app. */
+const PHONE_PATTERN =
+  /(\+\d[\d\s().-]{6,}\d)/g;
+
+function renderPreviewText(text: string, forceLtrPhones: boolean): ReactNode {
+  if (!text) return "\u00A0";
+  if (!forceLtrPhones) return text;
+
+  const parts = text.split(PHONE_PATTERN);
+  if (parts.length === 1) return text;
+
+  return parts.map((part, index) => {
+    if (index % 2 === 1) {
+      return (
+        <span
+          key={`phone-${index}`}
+          dir="ltr"
+          className="inline-block ![direction:ltr] [unicode-bidi:plaintext]"
+        >
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
 }
 
 export function TemplatePreview({
@@ -30,14 +58,14 @@ export function TemplatePreview({
       }
     >
       <p className="email-template-preview-subject m-0 break-words text-sm font-medium text-[#111827]">
-        {previewSubject || "\u00A0"}
+        {renderPreviewText(previewSubject, isArabic)}
       </p>
       <div
         className="my-3 h-px w-full shrink-0 bg-[#E5E7EB]"
         aria-hidden
       />
       <div className="email-template-preview-body min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-[#374151]">
-        {previewBody || "\u00A0"}
+        {renderPreviewText(previewBody, isArabic)}
       </div>
     </div>
   );

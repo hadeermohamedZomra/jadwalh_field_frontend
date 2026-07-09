@@ -1440,6 +1440,7 @@
   "settings.emailsTextMessages.languageEnglish": "English",
   "settings.emailsTextMessages.languageArabic": "اللغة العربية",
   "settings.emailsTextMessages.emailTab": "Email",
+  "settings.emailsTextMessages.emailTabAr": "البريد الإلكتروني",
   "settings.emailsTextMessages.subject": "Subject",
   "settings.emailsTextMessages.message": "Message",
   "settings.emailsTextMessages.reset": "Reset",

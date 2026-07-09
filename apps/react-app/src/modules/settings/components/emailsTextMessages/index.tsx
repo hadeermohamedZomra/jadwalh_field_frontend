@@ -44,7 +44,7 @@ function EmailTemplateRow({
         <h3 className="text-sm font-medium text-[#111827]">
           {formatMessage({ id: titleId })}
         </h3>
-        <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
+        <p className="mt-1 text-xs leading-relaxed text-[#374151]">
           {formatMessage({ id: descriptionId })}
         </p>
       </div>
