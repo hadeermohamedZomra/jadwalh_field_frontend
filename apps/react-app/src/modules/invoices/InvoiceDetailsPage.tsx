@@ -107,7 +107,6 @@ export function InvoiceDetailsPage() {
     isFetching,
   } = useViewInvoiceById(viewInvoiceId);
 
-  console.log(invoiceFromApi,"invoiceFromApi");
 
   const invoice =
     invoiceFromApi ??
@@ -391,7 +390,6 @@ export function InvoiceDetailsPage() {
     );
   }
 
-  console.log(invoice,"invoice");
 
   return (
     <div

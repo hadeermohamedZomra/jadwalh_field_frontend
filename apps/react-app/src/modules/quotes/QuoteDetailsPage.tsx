@@ -113,7 +113,6 @@ export function QuoteDetailsPage() {
     isFetching,
   } = useViewQuoteById(viewQuoteId);
 
-  console.log(quoteFromApi,"quoteFromApi");
 
   const hydrateState = quoteFromApi
     ? buildQuoteEditHydrateState(quoteFromApi)
@@ -125,7 +124,6 @@ export function QuoteDetailsPage() {
       ? fromState
       : undefined;
 
-  console.log(quote,"quotecccc");
 
   const hasUpdate = useHasPermission("quotes.update");
   const hasDestroy = useHasPermission("quotes.delete");
