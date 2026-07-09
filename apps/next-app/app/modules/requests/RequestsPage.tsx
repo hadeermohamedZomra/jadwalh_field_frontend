@@ -274,7 +274,8 @@ export function RequestsPage() {
             {t("requests.emptyState")}
           </p>
           <p className="mt-2 max-w-md text-sm text-gray-500">
-            {t("requests.emptyStateHint")}
+            {/* {t("requests.emptyStateHint")} */}
+            {t("requests.noSearchResults")}
           </p>
         </div>
       )}
