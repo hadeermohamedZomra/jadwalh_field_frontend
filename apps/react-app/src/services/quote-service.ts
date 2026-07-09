@@ -963,8 +963,7 @@ function mapApiToQuoteTemplateListItem(raw: unknown): QuoteTemplateListItem {
   const templateNumber =
     Number(flat.template_number ?? flat.templateNumber ?? flat.number) || id;
   const name =
-    pickString(flat, ["name", "title", "template_name", "templateName"]) ??
-    `Template #${templateNumber}`;
+    pickString(flat, ["name", "title", "template_name", "templateName"]) ?? '';
   const updatedAt =
     pickString(flat, [
       "updated_at",
@@ -984,6 +983,7 @@ function mapApiToQuoteTemplateDetail(raw: unknown): QuoteTemplateDetail {
     >,
   );
   const list = mapApiToQuoteTemplateListItem(raw);
+  debugger;
 
   return {
     ...list,

@@ -1,27 +1,20 @@
 import type { UploadedFile } from "@/components/shared";
 import type { AddTemplateFormData } from "@/modules/quotes/components/addTemplate/constants";
-import {
-  formatQuoteTemplateDefaultName,
-  type QuoteTemplateEditHydrateState,
-} from "@/modules/quotes/quote-template-types";
+import type { QuoteTemplateEditHydrateState } from "@/modules/quotes/quote-template-types";
 import {
   mapApiFileToUploadedFile,
   readIntroductionFromRaw,
   readQuoteServiceItemsFromShowRaw,
 } from "@/modules/quotes/quote-edit-hydrate";
 
-function pickTemplateTitle(raw: Record<string, unknown>, templateNumber: number): string {
-  const title = String(raw.title ?? raw.name ?? "").trim();
-  if (title) return title;
-  return formatQuoteTemplateDefaultName(templateNumber);
+function pickTemplateTitle(raw: Record<string, unknown>): string {
+  return String(raw.title ?? raw.name ?? "").trim();
 }
 
 export function buildQuoteTemplateEditHydrateState(
   raw: Record<string, unknown>,
   options?: { defaultContractDisclaimer?: string },
 ): QuoteTemplateEditHydrateState {
-  const templateNumber =
-    Number(raw.template_number ?? raw.templateNumber ?? raw.id) || 0;
   const intro = readIntroductionFromRaw(raw);
   const attachmentFiles = (Array.isArray(raw.attachments) ? raw.attachments : [])
     .map(mapApiFileToUploadedFile)
@@ -35,7 +28,7 @@ export function buildQuoteTemplateEditHydrateState(
     contractFromApi || (options?.defaultContractDisclaimer?.trim() ?? "");
 
   const formValues: AddTemplateFormData = {
-    name: pickTemplateTitle(raw, templateNumber),
+    name: pickTemplateTitle(raw),
     quote_title: String(raw.quote_title ?? raw.quoteTitle ?? "").trim(),
     client_message: String(raw.client_message ?? "").trim(),
     contract_disclaimer: contractDisclaimer,
