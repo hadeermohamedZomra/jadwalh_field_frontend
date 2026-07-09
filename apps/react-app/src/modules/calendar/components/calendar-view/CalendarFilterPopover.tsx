@@ -229,7 +229,7 @@ export function CalendarFilterPopover({
         </button>
       </header>
 
-      <div className="max-h-[min(70vh,520px)] overflow-y-auto px-4 py-4">
+      <div className="max-h-[min(520px,calc(var(--app-viewport-height,100vh)-8rem))] overflow-y-auto px-4 py-4">
         <section>
           <h3 className="text-sm font-medium text-[#111827]">
             {formatMessage({ id: "calendar.filter.assignedTo" })}

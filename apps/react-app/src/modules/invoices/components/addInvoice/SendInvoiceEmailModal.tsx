@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSelector } from "react-redux";
 import { useIntl, createIntl, type IntlShape } from "react-intl";
 import { HiChevronDown, HiXMark } from "react-icons/hi2";
@@ -10,6 +11,7 @@ import {
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
+  useAnchoredDropdownPosition,
 } from "@jadwalh-field/ui";
 import {
   AttachmentTypeBadge,
@@ -183,7 +185,7 @@ function ContactEmailMenuList({
   );
 
   return (
-    <div className="max-h-60 overflow-y-auto py-1">
+    <div className="overflow-y-auto py-1">
       {primaryContacts.length > 0
         ? primaryContacts.map(renderPrimaryContact)
         : null}
@@ -191,6 +193,8 @@ function ContactEmailMenuList({
     </div>
   );
 }
+
+const EMAIL_TAGS_CONTACT_MENU_Z_INDEX = 10_000_000;
 
 function EmailTagsField({
   emails,
@@ -218,6 +222,8 @@ function EmailTagsField({
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const fieldAnchorRef = useRef<HTMLDivElement>(null);
+  const contactMenuRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState("");
   const [contactMenuOpen, setContactMenuOpen] = useState(false);
 
@@ -245,6 +251,14 @@ function EmailTagsField({
   const canShowContactMenu =
     !disabled && contactOptions.length > 0 && contactMenuOpen;
 
+  const contactMenuRect = useAnchoredDropdownPosition({
+    enabled: canShowContactMenu,
+    anchorRef: fieldAnchorRef,
+    preferredMaxHeight: 240,
+    minHeight: 96,
+    deps: [filteredContacts.length, draft, emails.length],
+  });
+
   const openContactMenu = useCallback(() => {
     if (disabled || contactOptions.length === 0) return;
     setContactMenuOpen(true);
@@ -258,9 +272,9 @@ function EmailTagsField({
     if (!contactMenuOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (!containerRef.current?.contains(target)) {
-        closeContactMenu();
-      }
+      if (containerRef.current?.contains(target)) return;
+      if (contactMenuRef.current?.contains(target)) return;
+      closeContactMenu();
     };
     document.addEventListener("mousedown", handlePointerDown, true);
     return () =>
@@ -304,6 +318,8 @@ function EmailTagsField({
       )}
       <div className="relative">
         <div
+          ref={fieldAnchorRef}
+          data-keyboard-scroll-target=""
           className={`flex min-h-[44px] flex-wrap items-center gap-2 rounded-md border bg-white px-2 py-1.5 ${
             error ? "border-red-500" : "border-[#D1D5DB]"
           }`}
@@ -401,23 +417,44 @@ function EmailTagsField({
           </div>
         </div>
 
-        {canShowContactMenu ? (
-          <div
-            className="absolute left-0 right-0 top-full z-[1000000] mt-1 overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {filteredContacts.length > 0 ? (
-              <ContactEmailMenuList
-                contacts={filteredContacts}
-                onSelect={selectContact}
-              />
-            ) : (
-              <p className="px-3 py-2 text-sm text-[#6B7280]">
-                {intl.formatMessage({ id: "invoices.sendEmail.noContacts" })}
-              </p>
-            )}
-          </div>
-        ) : null}
+        {canShowContactMenu &&
+        contactMenuRect &&
+        typeof document !== "undefined"
+          ? createPortal(
+              <div
+                ref={contactMenuRef}
+                className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
+                style={{
+                  position: "fixed",
+                  left: contactMenuRect.left,
+                  top: contactMenuRect.top,
+                  width: contactMenuRect.width,
+                  maxHeight: contactMenuRect.maxHeight,
+                  zIndex: EMAIL_TAGS_CONTACT_MENU_Z_INDEX,
+                }}
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <div
+                  className="overflow-y-auto"
+                  style={{ maxHeight: contactMenuRect.maxHeight }}
+                >
+                  {filteredContacts.length > 0 ? (
+                    <ContactEmailMenuList
+                      contacts={filteredContacts}
+                      onSelect={selectContact}
+                    />
+                  ) : (
+                    <p className="px-3 py-2 text-sm text-[#6B7280]">
+                      {intl.formatMessage({
+                        id: "invoices.sendEmail.noContacts",
+                      })}
+                    </p>
+                  )}
+                </div>
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
       {draft.trim() && !isValidEmailAddress(draft) && !draft.includes(",") ? (
         <p className="text-xs text-[#6B7280]">
@@ -479,6 +516,8 @@ function ReplyToUserDropdownField({
 }) {
   const intl = useIntl();
   const containerRef = useRef<HTMLDivElement>(null);
+  const fieldAnchorRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const selectedOption = useMemo(
@@ -490,14 +529,23 @@ function ReplyToUserDropdownField({
   );
 
   const menuContacts = useMemo(() => options, [options]);
+  const canShowMenu = menuOpen && !disabled;
+
+  const menuRect = useAnchoredDropdownPosition({
+    enabled: canShowMenu,
+    anchorRef: fieldAnchorRef,
+    preferredMaxHeight: 240,
+    minHeight: 96,
+    deps: [menuContacts.length, isLoading],
+  });
 
   useEffect(() => {
     if (!menuOpen) return;
     const handlePointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (!containerRef.current?.contains(target)) {
-        setMenuOpen(false);
-      }
+      if (containerRef.current?.contains(target)) return;
+      if (menuRef.current?.contains(target)) return;
+      setMenuOpen(false);
     };
     document.addEventListener("mousedown", handlePointerDown, true);
     return () =>
@@ -517,9 +565,11 @@ function ReplyToUserDropdownField({
       </label>
       <div className="relative">
         <button
+          ref={fieldAnchorRef}
           type="button"
           disabled={disabled || isLoading}
           aria-expanded={menuOpen}
+          data-keyboard-scroll-target=""
           onClick={() => {
             if (disabled || isLoading) return;
             setMenuOpen((open) => !open);
@@ -536,30 +586,47 @@ function ReplyToUserDropdownField({
           />
         </button>
 
-        {menuOpen && !disabled ? (
-          <div
-            className="absolute left-0 right-0 top-full z-[1000000] mt-1 overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {isLoading ? (
-              <p className="px-3 py-2 text-sm text-[#6B7280]">
-                {intl.formatMessage({ id: "loading" })}
-              </p>
-            ) : menuContacts.length > 0 ? (
-              <ReplyToUserMenuList
-                options={menuContacts}
-                onSelect={(option) => {
-                  onChange(option.email);
-                  setMenuOpen(false);
+        {canShowMenu && menuRect && typeof document !== "undefined"
+          ? createPortal(
+              <div
+                ref={menuRef}
+                className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
+                style={{
+                  position: "fixed",
+                  left: menuRect.left,
+                  top: menuRect.top,
+                  width: menuRect.width,
+                  maxHeight: menuRect.maxHeight,
+                  zIndex: EMAIL_TAGS_CONTACT_MENU_Z_INDEX,
                 }}
-              />
-            ) : (
-              <p className="px-3 py-2 text-sm text-[#6B7280]">
-                {intl.formatMessage({ id: "invoices.sendEmail.noUsers" })}
-              </p>
-            )}
-          </div>
-        ) : null}
+                onMouseDown={(event) => event.preventDefault()}
+              >
+                <div
+                  className="overflow-y-auto"
+                  style={{ maxHeight: menuRect.maxHeight }}
+                >
+                  {isLoading ? (
+                    <p className="px-3 py-2 text-sm text-[#6B7280]">
+                      {intl.formatMessage({ id: "loading" })}
+                    </p>
+                  ) : menuContacts.length > 0 ? (
+                    <ReplyToUserMenuList
+                      options={menuContacts}
+                      onSelect={(option) => {
+                        onChange(option.email);
+                        setMenuOpen(false);
+                      }}
+                    />
+                  ) : (
+                    <p className="px-3 py-2 text-sm text-[#6B7280]">
+                      {intl.formatMessage({ id: "invoices.sendEmail.noUsers" })}
+                    </p>
+                  )}
+                </div>
+              </div>,
+              document.body,
+            )
+          : null}
       </div>
       {error ? <FieldErrorMessage message={error} className="mt-0" /> : null}
     </div>

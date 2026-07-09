@@ -89,7 +89,12 @@ function scrollFocusedElementIntoVisibleViewport(
   focusedElement: HTMLElement,
 ) {
   const containerRect = scrollContainer.getBoundingClientRect();
-  const focusedRect = focusedElement.getBoundingClientRect();
+  // Prefer a marked field wrapper (e.g. email chips) so the whole control
+  // stays visible, not only the caret/input at the end of a wrapped row.
+  const scrollTarget =
+    focusedElement.closest<HTMLElement>("[data-keyboard-scroll-target]") ??
+    focusedElement;
+  const focusedRect = scrollTarget.getBoundingClientRect();
 
   // Bound the visible region by both the scroll container and the visual
   // viewport (i.e. the part of the page actually shown above the keyboard).
@@ -612,7 +617,13 @@ export function Modal({
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.modal-scroll-layout,
         .e-dialog.custom-modal-dialog.modal-scroll-layout {
           height: auto !important;
-          max-height: min(90dvh, 720px) !important;
+          /*
+           * Use --app-viewport-height (not 90dvh): on iOS, dvh does not shrink
+           * when the virtual keyboard opens, so the dialog would extend behind
+           * the keyboard and push the focused field (e.g. send-invoice To)
+           * above the visible viewport.
+           */
+          max-height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
           min-height: 0 !important;
           display: flex !important;
           flex-direction: column !important;
@@ -678,7 +689,7 @@ export function Modal({
          */
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.select-jobs-to-invoice-modal,
         .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal {
-          height: min(90dvh, 720px) !important;
+          height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
         }
         /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms
@@ -687,7 +698,7 @@ export function Modal({
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-visit-modal,
         .e-dialog.custom-modal-dialog.add-visit-modal {
           height: auto !important;
-          max-height: min(90dvh, 720px) !important;
+          max-height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
           min-height: 0 !important;
           display: flex !important;
           flex-direction: column !important;
@@ -718,7 +729,7 @@ export function Modal({
          */
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.new-custom-field-modal,
         .e-dialog.custom-modal-dialog.new-custom-field-modal {
-          max-height: min(90vh, 700px) !important;
+          max-height: min(700px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
           display: flex !important;
           flex-direction: column !important;
           overflow: hidden !important;
@@ -752,7 +763,7 @@ export function Modal({
          */
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-product-service-settings-modal,
         .e-dialog.custom-modal-dialog.add-product-service-settings-modal {
-          max-height: min(90vh, 720px) !important;
+          max-height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
           display: flex !important;
           flex-direction: column !important;
           overflow: hidden !important;

@@ -782,7 +782,7 @@ export function AddProductServiceModal({
           {formatMessage({ id: "productsServices.errorLoading" })}
         </div>
       ) : (
-        <div className="light-slim-scrollbar flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain scroll-smooth px-4 pb-4 pt-1 max-h-[min(70vh,calc(100dvh-10rem))]">
+        <div className="light-slim-scrollbar flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain scroll-smooth px-4 pb-4 pt-1 max-h-[calc(var(--app-viewport-height,100vh)-10rem)]">
           {/* Item Type Dropdown */}
           <div>
             <Controller

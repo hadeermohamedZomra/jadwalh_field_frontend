@@ -342,7 +342,7 @@ export function InvoiceReminderPopover({
         left: position.x,
         top: position.y,
         width: `min(${POPOVER_WIDTH}px, calc(100vw - ${VIEWPORT_MARGIN * 2}px))`,
-        maxHeight: `calc(100dvh - ${VIEWPORT_MARGIN * 2}px)`,
+        maxHeight: `calc(var(--app-viewport-height, 100vh) - ${VIEWPORT_MARGIN * 2}px)`,
         zIndex: 9000,
         userSelect: isDragging ? "none" : undefined,
       }}
