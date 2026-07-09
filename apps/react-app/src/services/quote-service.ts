@@ -983,7 +983,6 @@ function mapApiToQuoteTemplateDetail(raw: unknown): QuoteTemplateDetail {
     >,
   );
   const list = mapApiToQuoteTemplateListItem(raw);
-  debugger;
 
   return {
     ...list,
