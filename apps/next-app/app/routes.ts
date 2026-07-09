@@ -6,7 +6,6 @@ export const routes = {
   quotes: '/clienthub/quotes',
   invoices: '/clienthub/invoices',
   appointments: '/clienthub/appointments',
-  login: '/login',
 } as const
 
 export type Route = typeof routes[keyof typeof routes]

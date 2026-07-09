@@ -99,13 +99,6 @@ export function createAxiosInstance(
         return Promise.reject(error);
       }
 
-      // Handle navigation
-      const handleNavigation = (path: string) => {
-        if (typeof window !== "undefined") {
-          window.location.href = path;
-        }
-      };
-
       switch (error?.response?.status) {
         case 400:
           if (error.response?.data?.message) {
@@ -120,8 +113,6 @@ export function createAxiosInstance(
           removeAuthTenant();
           if (config.onUnauthorized) {
             config.onUnauthorized();
-          } else {
-            handleNavigation("/");
           }
           break;
         case 404:
@@ -130,8 +121,6 @@ export function createAxiosInstance(
           }
           if (config.onNotFound) {
             config.onNotFound();
-          } else {
-            handleNavigation("/404");
           }
           break;
         case 500:
@@ -140,8 +129,6 @@ export function createAxiosInstance(
           );
           if (config.onServerError) {
             config.onServerError();
-          } else {
-            handleNavigation("/error");
           }
           break;
         case 422:

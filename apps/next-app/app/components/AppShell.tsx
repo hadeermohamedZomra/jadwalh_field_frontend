@@ -16,8 +16,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const { hideSidebar } = useLayout()
 
-  const isAuthPage =
-    pathname.includes("/login") || pathname.includes("/verify-email")
+  const isAuthPage = false
 
   const toggleSidebar = () => setIsSidebarOpen((prev) => !prev)
   const closeSidebar = () => setIsSidebarOpen(false)
