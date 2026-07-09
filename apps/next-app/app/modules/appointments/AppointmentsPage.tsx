@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import type { Appointment, AppointmentsFilters } from "./types";
@@ -67,11 +67,9 @@ function filterAppointments(
 }
 
 export function AppointmentsPage() {
-  const t = useTranslations();
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
   const filters: AppointmentsFilters = useMemo(
     () => ({
@@ -90,13 +88,13 @@ export function AppointmentsPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/${locale}/appointments?${p.toString()}`);
+      router.replace(`/clienthub/appointments?${p.toString()}`);
     },
-    [searchParams, router, locale],
+    [searchParams, router],
   );
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8">
       <div className="mb-6 flex items-start justify-between gap-4 flex-col md:flex-row">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">

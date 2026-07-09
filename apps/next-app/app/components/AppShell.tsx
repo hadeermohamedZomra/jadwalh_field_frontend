@@ -1,17 +1,16 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from "react"
-import { useLocale } from "next-intl"
 import { usePathname } from "next/navigation"
 import { useMediaQuery } from "usehooks-ts"
+import { useLang } from "../contexts/LangContext"
 import { LayoutProvider, useLayout } from "../contexts/LayoutContext"
 import { Header } from "./Header"
 import { Sidebar } from "./Sidebar"
 
 function AppShellInner({ children }: { children: ReactNode }) {
-  const locale = useLocale()
+  const { isRTL } = useLang()
   const pathname = usePathname()
-  const isRTL = locale === "ar"
   const isMobile = useMediaQuery("(max-width: 1000px)")
   const scrollContainerRef = useRef<HTMLElement>(null)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)

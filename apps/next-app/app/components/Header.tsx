@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter, useParams, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Menu,
@@ -15,17 +14,17 @@ import {
   Globe,
   X,
 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useLang } from "../contexts/LangContext";
 
 export interface HeaderProps {
   onMenuClick?: () => void;
 }
 
 export function Header({ onMenuClick }: HeaderProps) {
-  const t = useTranslations();
+  const { t } = useTranslation();
+  const { lang, setLang, isRTL } = useLang();
   const router = useRouter();
-  const params = useParams();
-  const pathname = usePathname();
-  const locale = (params?.locale as string) || "en";
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -50,13 +49,13 @@ export function Header({ onMenuClick }: HeaderProps) {
           <button
             onClick={onMenuClick}
             aria-label="Open menu"
-            className="inline-flex lg:hidden items-center justify-center rounded-full w-[38px] h-[38px] text-[#D1D5DB] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer flex-shrink-0"
+            className="inline-flex lg:hidden items-center justify-center rounded-full w-8 h-8 text-[#D1D5DB] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer flex-shrink-0"
           >
             <Menu className="w-5 h-5 stroke-[1.6]" />
           </button>
 
           <Link
-            href={`/${locale}`}
+            href="/clienthub"
             className="flex items-center gap-3 no-underline text-white flex-shrink-0"
           >
             <div className="flex size-8 items-center justify-center rounded-full bg-[#E2BA63] text-black text-sm font-bold">
@@ -117,7 +116,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                 className="inline-flex items-center justify-center rounded-full p-0 border-none bg-transparent cursor-pointer focus-visible:outline-none focus-visible:shadow-[0_0_0_2px_#4F46E5]"
               >
                 <span
-                  className="flex items-center justify-center rounded-full bg-[#EFEEFF] text-[#4F46E5] font-semibold select-none flex-shrink-0 overflow-hidden"
+                  className="flex items-center pt-1 justify-center rounded-full bg-[#EFEEFF] text-[#4F46E5] font-semibold select-none flex-shrink-0 overflow-hidden"
                   title="Mohammed Al-Otaibi"
                   style={{ width: 32, height: 32, fontSize: 12.8 }}
                 >
@@ -127,7 +126,7 @@ export function Header({ onMenuClick }: HeaderProps) {
 
               {accountMenuOpen && (
                 <div
-                  className={`absolute ${locale === "ar" ? "left-0" : "right-0"} top-full mt-2 w-[280px] bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden`}
+                  className={`absolute ${isRTL ? "left-0" : "right-0"} top-full mt-2 w-[280px] bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden`}
                   style={{ zIndex: 9999 }}
                 >
                   <div className="flex items-center gap-3 px-4 py-4">
@@ -138,51 +137,46 @@ export function Header({ onMenuClick }: HeaderProps) {
                       MA
                     </span>
                     <div>
-                      <div className="text-sm font-medium text-gray-900">
+                      <div className="text-sm font-semibold text-gray-900">
                         Mohammed Al-Otaibi
                       </div>
                       <div className="text-xs text-gray-500">556666666</div>
                     </div>
                   </div>
 
-                  <button
+                  {/* <button
                     onClick={() => {
                       setAccountMenuOpen(false);
-                      router.push(`/${locale}/profile`);
+                      router.push('/clienthub/profile');
                     }}
                     className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 border-none bg-transparent cursor-pointer text-left"
                   >
                     <User className="w-5 h-5 text-gray-500" />
                     My profile
-                  </button>
+                  </button> */}
 
-                  <button
+                  {/* <button
                     onClick={() => {
                       setAccountMenuOpen(false);
-                      router.push(`/${locale}/settings`);
+                      router.push('/clienthub/settings');
                     }}
                     className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 border-none bg-transparent cursor-pointer text-left"
                   >
                     <Settings className="w-5 h-5 text-gray-500" />
                     Settings
-                  </button>
+                  </button> */}
 
                   <div className="h-px bg-gray-200 mx-4" />
 
                   <button
                     onClick={() => {
                       setAccountMenuOpen(false);
-                      const nextLocale = locale === "en" ? "ar" : "en";
-                      const path = pathname.replace(
-                        `/${locale}`,
-                        `/${nextLocale}`,
-                      );
-                      router.push(path);
+                      setLang(lang === "en" ? "ar" : "en");
                     }}
                     className="flex items-center gap-3 w-full px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 border-none bg-transparent cursor-pointer text-left"
                   >
                     <Globe className="w-5 h-5 text-gray-500" />
-                    {locale === "en" ? "العربية" : "English"}
+                    {lang === "en" ? "العربية" : "English"}
                   </button>
 
                   <button
@@ -214,7 +208,7 @@ export function Header({ onMenuClick }: HeaderProps) {
               placeholder={t("listPage.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-w-0 flex-1 text-white text-[13px] bg-white/12 border border-white/20 outline-none placeholder:text-gray-300 placeholder:text-[13px] py-1.5 pl-9 pr-3 rounded-lg"
+              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-gray-300 placeholder:text-[13px] py-1.5 pl-9 pr-3"
             />
             <button
               aria-label="Close search"

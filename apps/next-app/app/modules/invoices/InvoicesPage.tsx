@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import type { Invoice, InvoicesFilters } from "./types";
@@ -69,11 +69,9 @@ function filterInvoices(
 }
 
 export function InvoicesPage() {
-  const t = useTranslations();
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
   const filters: InvoicesFilters = useMemo(
     () => ({
@@ -92,13 +90,13 @@ export function InvoicesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/${locale}/invoices?${p.toString()}`);
+      router.replace(`/clienthub/invoices?${p.toString()}`);
     },
-    [searchParams, router, locale],
+    [searchParams, router],
   );
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
@@ -132,7 +130,7 @@ export function InvoicesPage() {
           filtered.map((inv) => (
             <ListCard
               key={inv.id}
-              href={`/${locale}/invoices/${inv.id}/pay`}
+              href={`/clienthub/invoices/${inv.id}/pay`}
               refCode={inv.refCode}
               status={{
                 label: inv.statusLabel,

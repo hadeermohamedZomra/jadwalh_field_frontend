@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { authService } from "@/app/services/auth-service";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
-  const t = useTranslations("auth");
+  const { t } = useTranslation();
   const router = useRouter();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
@@ -23,7 +21,7 @@ export default function LoginPage() {
     mutationFn: (val: string) => authService.signIn("send", { email: val }),
     onSuccess: (_, val) => {
       sessionStorage.setItem("login_email", val);
-      router.push(`/${locale}/login/verify-email`);
+      router.push("/login/verify-email");
     },
     onError: (err: unknown) => {
       const e = err as {
@@ -33,7 +31,7 @@ export default function LoginPage() {
         e?.response?.data?.errors?.email?.[0] ??
         e?.response?.data?.error ??
         e?.response?.data?.message ??
-        t("errorGeneric");
+        t("auth.errorGeneric");
       setError(msg);
     },
   });
@@ -43,7 +41,7 @@ export default function LoginPage() {
     setError("");
 
     if (!emailRegex.test(email)) {
-      setError(t("invalidEmail"));
+      setError(t("auth.invalidEmail"));
       return;
     }
 
@@ -53,18 +51,18 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6 px-4 py-12">
       <Link
-        href={`/${locale}`}
+        href="/"
         className="inline-flex items-center gap-1.5 text-sm text-gray-500 no-underline hover:text-gray-700"
       >
         <ArrowLeft size={16} strokeWidth={2} />
-        {t("goBack")}
+        {t("auth.goBack")}
       </Link>
 
       <div>
         <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
-          {t("signIn")}
+          {t("auth.signIn")}
         </h1>
-        <p className="mt-1 text-sm text-gray-500">{t("verifyEmailText")}</p>
+        <p className="mt-1 text-sm text-gray-500">{t("auth.verifyEmailText")}</p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -73,7 +71,7 @@ export default function LoginPage() {
             htmlFor="login-email"
             className="mb-1.5 block text-[13px] font-semibold text-gray-700"
           >
-            {t("emailPlaceholder")}
+            {t("auth.emailPlaceholder")}
           </label>
           <input
             id="login-email"
@@ -87,7 +85,7 @@ export default function LoginPage() {
             className={`h-[42px] w-full rounded-lg border bg-white px-3 text-[14px] text-gray-900 outline-none transition-colors placeholder:text-gray-400 focus:border-[var(--accent-indigo)] focus:ring-2 focus:ring-[var(--accent-indigo)]/20 ${
               error ? "border-red-500" : "border-gray-300"
             }`}
-            placeholder={t("emailPlaceholder")}
+            placeholder={t("auth.emailPlaceholder")}
           />
           {error && (
             <p className="mt-1.5 text-[13px] leading-snug text-red-500">
@@ -104,7 +102,7 @@ export default function LoginPage() {
           {sendOtp.isPending && (
             <Loader2 size={16} className="animate-spin" />
           )}
-          {sendOtp.isPending ? t("sendingCode") : t("continue")}
+          {sendOtp.isPending ? t("auth.sendingCode") : t("auth.continue")}
         </button>
       </form>
     </div>

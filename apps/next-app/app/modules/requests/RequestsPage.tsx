@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useTranslations } from "next-intl"
-import { useRouter, useSearchParams, useParams } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Calendar, MapPin, Search, ListFilter, Check } from "lucide-react"
 import { ListCard } from "@/app/components/ListCard"
 import { useInfiniteServiceRequests } from "@/app/services"
+import { useTranslation } from "react-i18next"
 import type { Request } from "./types"
 
 const SEARCH_PARAM_SEARCH = "search"
@@ -51,11 +51,9 @@ function formatDate(dateStr: string): string {
 }
 
 export function RequestsPage() {
-  const t = useTranslations()
+  const { t } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const params = useParams()
-  const locale = (params?.locale as string) || "en"
 
   const filters = useMemo(
     () => ({
@@ -132,9 +130,9 @@ export function RequestsPage() {
       } else {
         p.append(SEARCH_PARAM_STATUS, value)
       }
-      router.replace(`/${locale}/requests?${p.toString()}`)
+      router.replace(`/clienthub/requests?${p.toString()}`)
     },
-    [searchParams, router, locale],
+    [searchParams, router],
   )
 
   const handleSearchChange = useCallback(
@@ -142,13 +140,13 @@ export function RequestsPage() {
       const p = new URLSearchParams(searchParams.toString())
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value)
       else p.delete(SEARCH_PARAM_SEARCH)
-      router.replace(`/${locale}/requests?${p.toString()}`)
+      router.replace(`/clienthub/requests?${p.toString()}`)
     },
-    [searchParams, router, locale],
+    [searchParams, router],
   )
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8">
       <div className="mb-6 flex items-start justify-between gap-4 flex-col md:flex-row">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
@@ -241,7 +239,7 @@ export function RequestsPage() {
             {requests.map((r) => (
               <ListCard
                 key={r.id}
-                href={`/${locale}/requests/${r.id}`}
+                href={`/clienthub/requests/${r.id}`}
                 refCode={r.code ?? ""}
                 status={{
                   label: r.statusLabel,

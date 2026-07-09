@@ -67,6 +67,7 @@
     "subtitle": "تتبع حالة طلبات الخدمة الخاصة بك",
     "newRequest": "طلب جديد",
     "emptyState": "لا توجد طلبات بعد",
+    "errorState": "فشل تحميل الطلبات",
     "emptyStateHint": "قم بإنشاء طلب الخدمة الأول الخاص بك للبدء.",
     "back": "رجوع",
     "lastActiveAt": "آخر نشاط",
@@ -86,6 +87,13 @@
       "deleteConfirmMessage": "هل أنت متأكد من رغبتك في حذف هذا الطلب؟ لا يمكن التراجع عن هذا الإجراء.",
       "deleteError": "فشل حذف الطلب"
     }
+  },
+  "requestDetails": {
+    "date": "تاريخ الطلب",
+    "salesPerson": "المندوب المبيعات",
+    "description": "الوصف",
+    "shareImages": "شارك صور العمل المنجز",
+    "noImagesUploaded": "لا توجد صور مرفوعة"
   },
   "addRequest": {
     "title": "طلب جديد",

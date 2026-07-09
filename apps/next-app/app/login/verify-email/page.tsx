@@ -2,19 +2,16 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { authService } from "@/app/services/auth-service";
 
 export default function VerifyEmailPage() {
-  const t = useTranslations("auth");
+  const { t } = useTranslation();
   const router = useRouter();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
-  const loginPath = `/${locale}/login`;
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -31,7 +28,7 @@ export default function VerifyEmailPage() {
     mutationFn: () => authService.verifyOtp({ email, otp: code }),
     onSuccess: () => {
       sessionStorage.removeItem("login_email");
-      router.push(`/${locale}/requests`);
+      router.push("/clienthub/requests");
     },
     onError: (err: unknown) => {
       const e = err as {
@@ -43,7 +40,7 @@ export default function VerifyEmailPage() {
         errs?.code?.[0] ??
         e?.response?.data?.error ??
         e?.response?.data?.message ??
-        t("errorGeneric");
+        t("auth.errorGeneric");
       setError(msg);
     },
   });
@@ -56,12 +53,12 @@ export default function VerifyEmailPage() {
   if (!email) {
     return (
       <div className="mx-auto flex w-full max-w-[420px] flex-col items-center gap-4 px-4 py-12 text-center">
-        <p className="text-sm text-gray-500">{t("noEmailFound")}</p>
+        <p className="text-sm text-gray-500">{t("auth.noEmailFound")}</p>
         <Link
-          href={loginPath}
+          href="/login"
           className="text-sm font-semibold text-gray-900 no-underline hover:underline"
         >
-          {t("goBack")}
+          {t("auth.goBack")}
         </Link>
       </div>
     );
@@ -70,19 +67,19 @@ export default function VerifyEmailPage() {
   return (
     <div className="mx-auto flex w-full max-w-[420px] flex-col gap-6 px-4 py-12">
       <Link
-        href={loginPath}
+        href="/login"
         className="inline-flex items-center gap-1.5 text-sm text-gray-500 no-underline hover:text-gray-700"
       >
         <ArrowLeft size={16} strokeWidth={2} />
-        {t("goBack")}
+        {t("auth.goBack")}
       </Link>
 
       <div>
         <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
-          {t("confirmEmailTitle")}
+          {t("auth.confirmEmailTitle")}
         </h1>
         <p className="mt-1 text-sm text-gray-500">
-          {t("enterOTPText", { email })}
+          {t("auth.enterOTPText", { email })}
         </p>
       </div>
 
@@ -99,7 +96,7 @@ export default function VerifyEmailPage() {
             htmlFor="verify-code"
             className="mb-1.5 block text-[13px] font-semibold text-gray-700"
           >
-            {t("otpRequired")}
+            {t("auth.otpRequired")}
           </label>
           <input
             id="verify-code"
@@ -132,30 +129,30 @@ export default function VerifyEmailPage() {
           {verifyOtp.isPending && (
             <Loader2 size={16} className="animate-spin" />
           )}
-          {verifyOtp.isPending ? t("verifying") : t("verifyAndContinue")}
+          {verifyOtp.isPending ? t("auth.verifying") : t("auth.verifyAndContinue")}
         </button>
       </form>
 
       <div className="text-center text-sm text-gray-500">
         <p>
-          {t("resendCodeText")}{" "}
+          {t("auth.resendCodeText")}{" "}
           <button
             type="button"
             onClick={handleResend}
             className="cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-gray-900 underline hover:no-underline"
           >
-            {t("resendCodeLink")}
+            {t("auth.resendCodeLink")}
           </button>
         </p>
       </div>
 
       <div className="text-center text-sm text-gray-500">
-        {t("changeEmail")}{" "}
+        {t("auth.changeEmail")}{" "}
         <Link
-          href={loginPath}
+          href="/login"
           className="font-semibold text-gray-900 no-underline hover:underline"
         >
-          {t("changeEmailLink")}
+          {t("auth.changeEmailLink")}
         </Link>
       </div>
     </div>

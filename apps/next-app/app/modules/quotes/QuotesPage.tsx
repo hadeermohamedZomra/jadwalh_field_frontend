@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter, useSearchParams, useParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslation } from "react-i18next";
 import { Calendar, MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import type { Quote, QuotesFilters } from "./types";
@@ -86,11 +86,9 @@ function filterQuotes(quotes: Quote[], filters: QuotesFilters): Quote[] {
 }
 
 export function QuotesPage() {
-  const t = useTranslations();
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const params = useParams();
-  const locale = (params?.locale as string) || "en";
 
   const filters: QuotesFilters = useMemo(
     () => ({
@@ -110,13 +108,13 @@ export function QuotesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/${locale}/quotes?${p.toString()}`);
+      router.replace(`/clienthub/quotes?${p.toString()}`);
     },
-    [searchParams, router, locale],
+    [searchParams, router],
   );
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8">
       <div className="mb-6 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
@@ -150,7 +148,7 @@ export function QuotesPage() {
           filtered.map((q) => (
             <ListCard
               key={q.id}
-              href={`/${locale}/quotes/${q.id}`}
+              href={`/clienthub/quotes/${q.id}`}
               refCode={q.code ?? `QT-${q.id.toUpperCase()}`}
               status={{
                 label: q.statusLabel,
@@ -172,12 +170,12 @@ export function QuotesPage() {
           ))
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-            <p className="text-base font-medium text-gray-700">
-              {t("quotes.emptyState")}
-            </p>
-            <p className="mt-2 max-w-md text-sm text-gray-500">
-              {t("quotes.emptyStateHint")}
-            </p>
+              <p className="text-base font-medium text-gray-700">
+                {t("quotes.emptyState")}
+              </p>
+              <p className="mt-2 max-w-md text-sm text-gray-500">
+                {t("quotes.emptyStateHint")}
+              </p>
           </div>
         )}
       </div>

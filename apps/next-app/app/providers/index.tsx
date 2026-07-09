@@ -12,7 +12,7 @@ interface ProvidersProps {
 
 /**
  * Root providers component for Next.js app
- * Note: IntlProvider is handled by next-intl middleware and layout
+ * Note: I18nProvider is handled separately in layout.tsx via LangContext
  */
 export function Providers({ children }: ProvidersProps) {
   return (

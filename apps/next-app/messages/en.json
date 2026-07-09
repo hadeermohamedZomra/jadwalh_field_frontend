@@ -62,11 +62,19 @@
     "noSearchResults": "No results match your search.",
     "noItems": "No items with the current filters."
   },
+  "requestDetails": {
+    "date": "Date",
+    "salesPerson": "Sales person",
+    "description": "Description",
+    "shareImages": "Share images of the work to be done",
+    "noImagesUploaded": "No images uploaded"
+  },
   "requests": {
     "title": "Requests",
     "subtitle": "Track the status of your service requests",
     "newRequest": "New Request",
     "emptyState": "No requests yet",
+    "errorState": "Failed to load requests",
     "emptyStateHint": "Create your first service request to get started.",
     "back": "Back",
     "lastActiveAt": "Last active",
