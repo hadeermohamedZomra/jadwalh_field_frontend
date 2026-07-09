@@ -36,6 +36,26 @@ interface UseAnchoredDropdownPositionOptions {
   deps?: ReadonlyArray<unknown>;
 }
 
+function isScrollableElement(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  return /(auto|scroll|overlay)/.test(
+    `${style.overflow}${style.overflowY}${style.overflowX}`,
+  );
+}
+
+/** Scroll does not bubble; attach listeners to every scrollable ancestor. */
+function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
+  const ancestors: HTMLElement[] = [];
+  let current = element?.parentElement ?? null;
+  while (current) {
+    if (isScrollableElement(current)) {
+      ancestors.push(current);
+    }
+    current = current.parentElement;
+  }
+  return ancestors;
+}
+
 /**
  * Computes a `position: fixed` rect for a portaled dropdown that stays inside
  * the **visual viewport** — the area not covered by the iOS/Android virtual
@@ -48,7 +68,7 @@ interface UseAnchoredDropdownPositionOptions {
  *    when the keyboard is open and the field sits low in a bottom sheet).
  *  - Clamps `maxHeight` to the available space so the list scrolls internally
  *    and every option stays reachable.
- *  - Repositions live on viewport resize/scroll.
+ *  - Repositions live on viewport resize/scroll and on scroll of modal bodies.
  *
  * Returns `null` while closed or before the anchor has been measured.
  */
@@ -123,11 +143,16 @@ export function useAnchoredDropdownPosition({
     if (!enabled) return;
 
     const onReposition = () => updatePosition();
+    const scrollParents = getScrollableAncestors(anchorRef.current);
+
     window.addEventListener("resize", onReposition);
     window.addEventListener("scroll", onReposition, true);
     window.visualViewport?.addEventListener("resize", onReposition);
     window.visualViewport?.addEventListener("scroll", onReposition);
     window.addEventListener("orientationchange", onReposition);
+    scrollParents.forEach((el) => {
+      el.addEventListener("scroll", onReposition, { passive: true });
+    });
 
     return () => {
       window.removeEventListener("resize", onReposition);
@@ -135,8 +160,11 @@ export function useAnchoredDropdownPosition({
       window.visualViewport?.removeEventListener("resize", onReposition);
       window.visualViewport?.removeEventListener("scroll", onReposition);
       window.removeEventListener("orientationchange", onReposition);
+      scrollParents.forEach((el) => {
+        el.removeEventListener("scroll", onReposition);
+      });
     };
-  }, [enabled, updatePosition]);
+  }, [enabled, updatePosition, anchorRef]);
 
   return rect;
 }

@@ -24,7 +24,6 @@ export type EmailTemplateVariable =
   | "INVOICE_BALANCE"
   | "JOB_NUMBER"
   | "QUOTE_DEPOSIT_AMOUNT"
-  | "QUOTE_JOB_TITLE"
   | "QUOTE_DISCOUNT_AMOUNT"
   | "QUOTE_ADDRESS"
   | "QUOTE_NUMBER"
@@ -319,13 +318,6 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         labelAr: "مبلغ الدفعة المقدمة",
         previewValueEn: "$300.00",
         previewValueAr: "١,٥٠٠ ريال",
-      },
-      {
-        placeholder: "QUOTE_JOB_TITLE",
-        labelEn: "Job Title",
-        labelAr: "المسمى الوظيفي للعمل",
-        previewValueEn: "E-commerce Website Development",
-        previewValueAr: "تصميم وتطوير متجر إلكتروني",
       },
       {
         placeholder: "QUOTE_DISCOUNT_AMOUNT",

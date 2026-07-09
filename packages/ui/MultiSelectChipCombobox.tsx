@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { HiXMark } from "react-icons/hi2";
+import { useAnchoredDropdownPosition } from "./useAnchoredDropdownPosition";
 
 export interface MultiSelectChipComboboxChip {
   id: string;
@@ -61,31 +62,11 @@ const comboboxClassBase =
 
 const PORTAL_Z = 2147483000;
 
-function isScrollableElement(element: HTMLElement) {
-  const style = getComputedStyle(element);
-  return /(auto|scroll|overlay)/.test(
-    `${style.overflow}${style.overflowY}${style.overflowX}`,
-  );
-}
-
-/** Walk up from the anchor so we can listen to every scrollable parent (scroll does not bubble to `window`). */
-function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
-  const ancestors: HTMLElement[] = [];
-  let current = element?.parentElement ?? null;
-  while (current) {
-    if (isScrollableElement(current)) {
-      ancestors.push(current);
-    }
-    current = current.parentElement;
-  }
-  return ancestors;
-}
-
 /** After opening, ignore outside mousedown / focus churn so modal focus traps do not close the list immediately. */
 const OPEN_OUTSIDE_GUARD_MS = 200;
 
 const inlineDropdownClass =
-  "absolute left-0 right-0 top-full z-[1001] mt-1 max-h-[min(40vh,280px)] min-w-0 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg";
+  "absolute left-0 right-0 top-full z-[1001] mt-1 max-h-[min(280px,calc(var(--app-viewport-height,100vh)-8rem))] min-w-0 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg";
 
 /**
  * Accessible multi-select pattern: chip list + filter input + optional dropdown.
@@ -187,93 +168,15 @@ export function MultiSelectChipCombobox({
     return now < suppressOutsideCloseUntilRef.current;
   }, []);
 
-  const [portalPos, setPortalPos] = useState<{
-    top: number;
-    left: number;
-    width: number;
-  } | null>(null);
-
-  const syncPortalPosition = useCallback(() => {
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-    const r = anchor.getBoundingClientRect();
-    const innerW = typeof window !== "undefined" ? window.innerWidth : 0;
-    let width = Math.max(r.width, 200);
-    let left = r.left;
-    if (innerW > 0 && left + width > innerW - 8) {
-      left = Math.max(8, innerW - width - 8);
-    }
-    if (left < 8) left = 8;
-    setPortalPos({
-      top: r.bottom + 4,
-      left,
-      width,
-    });
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      setPortalPos(null);
-      return;
-    }
-    if (!usePortal) {
-      setPortalPos(null);
-      return;
-    }
-    syncPortalPosition();
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      syncPortalPosition();
-      raf2 = requestAnimationFrame(() => {
-        syncPortalPosition();
-      });
-    });
-    const t0 = window.setTimeout(() => syncPortalPosition(), 0);
-    const t50 = window.setTimeout(() => syncPortalPosition(), 100);
-    // Intentionally omit `searchValue`: re-running layout sync on every keystroke
-    // can interrupt the controlled filter input in heavy hosts (e.g. modal dialogs).
-    return () => {
-      cancelAnimationFrame(raf1);
-      cancelAnimationFrame(raf2);
-      window.clearTimeout(t0);
-      window.clearTimeout(t50);
-    };
-  }, [open, chips.length, error, syncPortalPosition, usePortal]);
-
-  useEffect(() => {
-    if (!open || !usePortal) return;
-    const anchor = anchorRef.current;
-    if (!anchor) return;
-    const scrollParents = getScrollableAncestors(anchor);
-    const onReposition = () => syncPortalPosition();
-    window.addEventListener("resize", onReposition);
-    // Capture on window does not see scrolls on non-bubbling scrollable divs; attach to each ancestor.
-    scrollParents.forEach((el) => {
-      el.addEventListener("scroll", onReposition, { passive: true });
-    });
-    const vv = window.visualViewport;
-    vv?.addEventListener("scroll", onReposition);
-    vv?.addEventListener("resize", onReposition);
-    return () => {
-      window.removeEventListener("resize", onReposition);
-      scrollParents.forEach((el) => {
-        el.removeEventListener("scroll", onReposition);
-      });
-      vv?.removeEventListener("scroll", onReposition);
-      vv?.removeEventListener("resize", onReposition);
-    };
-  }, [open, syncPortalPosition, usePortal]);
-
-  useEffect(() => {
-    if (!open || !usePortal) return;
-    const el = anchorRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      syncPortalPosition();
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [open, syncPortalPosition, usePortal]);
+  // Keyboard-aware portal rect: flips above the field and clamps maxHeight to
+  // the visual viewport so lists stay reachable when the iOS keyboard is open.
+  const portalRect = useAnchoredDropdownPosition({
+    enabled: usePortal && open,
+    anchorRef,
+    preferredMaxHeight: 280,
+    minHeight: 120,
+    deps: [chips.length, error],
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -328,7 +231,7 @@ export function MultiSelectChipCombobox({
     return () => {
       el.removeEventListener("pointerdown", onPointerDownCapture, { capture: true });
     };
-  }, [open, usePortal, portalPos]);
+  }, [open, usePortal, portalRect]);
 
   const runBlurCloseIfNeeded = useCallback(() => {
     const root = rootRef.current;
@@ -448,7 +351,7 @@ export function MultiSelectChipCombobox({
   const portal =
     usePortal &&
     open &&
-    portalPos != null &&
+    portalRect != null &&
     typeof document !== "undefined" &&
     createPortal(
       <div
@@ -456,11 +359,11 @@ export function MultiSelectChipCombobox({
         className="rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
         style={{
           position: "fixed",
-          top: portalPos.top,
-          left: portalPos.left,
-          width: portalPos.width,
+          top: portalRect.top,
+          left: portalRect.left,
+          width: portalRect.width,
           zIndex: PORTAL_Z,
-          maxHeight: "min(40vh, 280px)",
+          maxHeight: portalRect.maxHeight,
           overflowY: "auto",
         }}
         data-multi-select-chip-combobox-portal=""
