@@ -40,6 +40,7 @@ import {
   clientBadgeStatus,
   parseClientCustomFieldViewRows,
 } from "@/modules/clients/utils/clientListMapper";
+import { parseQuoteClientViewVisibilityFromRaw } from "@/modules/quotes/quoteClientViewVisibility";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { parseInvoiceAmount } from "./invoice-service";
@@ -357,6 +358,8 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
 
+  const clientView = parseQuoteClientViewVisibilityFromRaw(flat.client_view);
+
   const isDepositRequired =
     flat.is_deposit_required === true ||
     flat.is_deposit_required === "true" ||
@@ -424,6 +427,7 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(salesPersonId != null ? { salesPersonId } : {}),
     ...(customFields.length ? { customFields } : {}),
     ...(paymentSchedule ? { payment_schedule: paymentSchedule } : {}),
+    ...(clientView ? { clientView } : {}),
   };
 }
 

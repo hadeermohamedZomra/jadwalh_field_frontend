@@ -1,7 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { HiOutlineBanknotes } from "react-icons/hi2";
+import { HiOutlineBanknotes, HiOutlineEye } from "react-icons/hi2";
 import { FiMoreVertical, FiPlus } from "react-icons/fi";
 import {
   DropdownMenu,
@@ -12,6 +12,11 @@ import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
 import type { QuoteProductServiceItem } from "../components/addQuote/types";
 import type { PaymentSchedule } from "../types";
+import {
+  DEFAULT_QUOTE_CLIENT_VIEW_VISIBILITY,
+  type QuoteClientViewVisibility,
+} from "../quoteClientViewVisibility";
+import { QuoteClientViewModal } from "./QuoteClientViewModal";
 
 const EM_DASH = "—";
 
@@ -184,6 +189,7 @@ export interface QuoteProductServiceDisplayCardProps {
   balanceAmount?: number | null;
   depositAmount?: number | null;
   paymentSchedule?: PaymentSchedule | null;
+  clientView?: QuoteClientViewVisibility | null;
   onEdit?: (itemId: string) => void;
   onDelete?: (itemId: string) => void;
   onAdd?: () => void;
@@ -198,12 +204,15 @@ export function QuoteProductServiceDisplayCard({
   discountAmount,
   vatAmount,
   paymentSchedule,
+  clientView,
   onEdit,
   onDelete,
   onAdd,
   canUpdate = false,
 }: QuoteProductServiceDisplayCardProps) {
   const intl = useIntl();
+  const [clientViewOpen, setClientViewOpen] = useState(false);
+  const resolvedClientView = clientView ?? DEFAULT_QUOTE_CLIENT_VIEW_VISIBILITY;
   const profileData = useSelector(getProfileData);
   const currency = getProfileCurrencyCode(
     profileData?.currency ?? "",
@@ -264,19 +273,29 @@ export function QuoteProductServiceDisplayCard({
         <h3 className="m-0 text-sm font-medium leading-7 text-[#111827]">
           {intl.formatMessage({ id: "quotes.form.productService" })}
         </h3>
-        {canUpdate && onAdd && (
-          <SyncfusionButton
+        <div className="flex items-center gap-3">
+          <button
             type="button"
-            variant="outline"
-            onClick={onAdd}
-            className="!min-h-8"
+            onClick={() => setClientViewOpen(true)}
+            className="m-0 flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
           >
-            <span className="flex items-center gap-1.5">
-              <FiPlus size={16} aria-hidden />
-              {intl.formatMessage({ id: "quotes.form.add" })}
-            </span>
-          </SyncfusionButton>
-        )}
+            <HiOutlineEye className="size-4 text-[#4F46E5]" />
+            {intl.formatMessage({ id: "quotes.form.clientView" })}
+          </button>
+          {canUpdate && onAdd && (
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              onClick={onAdd}
+              className="!min-h-8"
+            >
+              <span className="flex items-center gap-1.5">
+                <FiPlus size={16} aria-hidden />
+                {intl.formatMessage({ id: "quotes.form.add" })}
+              </span>
+            </SyncfusionButton>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col">
@@ -427,6 +446,13 @@ export function QuoteProductServiceDisplayCard({
             </div>
           )}
       </div>
+
+      <QuoteClientViewModal
+        variant="view"
+        isOpen={clientViewOpen}
+        onClose={() => setClientViewOpen(false)}
+        visibility={resolvedClientView}
+      />
     </div>
   );
 }

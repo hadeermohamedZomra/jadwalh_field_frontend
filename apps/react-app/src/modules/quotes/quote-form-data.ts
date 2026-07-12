@@ -18,6 +18,8 @@ import {
   type CustomFieldRenderDefinition,
   type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
+import type { QuoteClientViewVisibility } from "@/modules/quotes/quoteClientViewVisibility";
+import { quoteClientViewVisibilityToApiPayload } from "@/modules/quotes/quoteClientViewVisibility";
 
 function appendIfPresent(
   formData: FormData,
@@ -118,6 +120,7 @@ function appendDepositPaymentScheduleToFormData(
 export interface BuildQuoteFormDataOptions {
   payload: CreateQuotePayload;
   notes: RequestNote[];
+  clientView?: QuoteClientViewVisibility;
   introductionImage?: File | null;
   attachmentFiles?: File[];
   imageFiles?: File[];
@@ -224,6 +227,17 @@ function appendSimilarQuoteNotesToFormData(
   }
 }
 
+function appendQuoteClientViewToFormData(
+  formData: FormData,
+  view: QuoteClientViewVisibility,
+): void {
+  const api = quoteClientViewVisibilityToApiPayload(view);
+  appendIfPresent(formData, "client_view[quantities]", api.quantities);
+  appendIfPresent(formData, "client_view[unit_prices]", api.unit_prices);
+  appendIfPresent(formData, "client_view[quote_total]", api.quote_total);
+  appendIfPresent(formData, "client_view[totals]", api.totals);
+}
+
 /** Multipart body for POST/PUT `…/member/quotes`. */
 export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData {
   const {
@@ -249,6 +263,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     keepTemplateAttachmentIds,
     keepTemplateImageIds,
     keepIntroductionImage,
+    clientView,
   } = options;
   const formData = new FormData();
 
@@ -402,6 +417,10 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
       customFieldDefinitions,
       customFieldValues ?? {},
     );
+  }
+
+  if (clientView) {
+    appendQuoteClientViewToFormData(formData, clientView);
   }
 
   return formData;

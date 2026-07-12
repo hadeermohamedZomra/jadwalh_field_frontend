@@ -16,7 +16,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { CSSProperties, Dispatch, ReactNode, SetStateAction } from "react";
+import type {
+  CSSProperties,
+  Dispatch,
+  ReactNode,
+  SetStateAction,
+} from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineTruck } from "react-icons/hi2";
 import { FiPlus } from "react-icons/fi";
@@ -48,6 +53,7 @@ export interface QuoteProductServiceSectionProps {
   onBeforeOpenAddModal?: () => void;
   onRemoveServiceItem?: (item: QuoteProductServiceItem) => void;
   replaceFooter?: ReactNode;
+  sectionHeaderTrailing?: ReactNode;
 }
 
 function SortableQuoteLine({
@@ -151,6 +157,7 @@ export function QuoteProductServiceSection({
   onBeforeOpenAddModal,
   onRemoveServiceItem,
   replaceFooter,
+  sectionHeaderTrailing,
 }: QuoteProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -187,10 +194,11 @@ export function QuoteProductServiceSection({
       id="quote-product-service"
       className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
-      <div className="flex items-center rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6">
-        <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+      <div className="flex min-h-[52px] items-center justify-between gap-3 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 py-3 md:px-6">
+        <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "quotes.form.productService" })}
         </h2>
+        {sectionHeaderTrailing}
       </div>
       {sectionError?.trim() ? (
         <div className="px-6 pt-3">

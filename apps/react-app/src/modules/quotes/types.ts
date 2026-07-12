@@ -2,6 +2,7 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { ClientStatus } from "../clients/types";
 import type { QuoteDatePeriodFilter } from "./quote-list-filters";
 import type { ClientCustomFieldViewRow } from "@/services/types";
+import type { QuoteClientViewVisibility } from "./quoteClientViewVisibility";
 
 export interface PaymentScheduleRow {
   description: string | null;
@@ -58,6 +59,8 @@ export interface QuoteListItem {
   /** From show/view API `custom_fields[]`. */
   customFields?: ClientCustomFieldViewRow[];
   payment_schedule?: PaymentSchedule | null;
+  /** From show/view API `client_view`. */
+  clientView?: QuoteClientViewVisibility | null;
 }
 
 export interface QuotesFilters {

@@ -696,6 +696,7 @@ export function QuoteDetailsPage() {
                 balanceAmount={quote.balanceAmount}
                 depositAmount={quote.depositAmount}
                 paymentSchedule={quote.payment_schedule}
+                clientView={quote.clientView}
                 canUpdate={hasUpdate}
                 onAdd={() => {
                   setEditingServiceItem(null);

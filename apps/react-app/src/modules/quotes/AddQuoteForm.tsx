@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { useIntl } from "react-intl";
+import { HiOutlineEye } from "react-icons/hi2";
 import { useForm, type Path } from "react-hook-form";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
@@ -106,6 +107,12 @@ import { QuoteClientDetailsSection } from "@/modules/quotes/components/addQuote/
 import { QuoteAttachmentsSection } from "@/modules/quotes/components/addQuote/QuoteAttachmentsSection";
 import { QuoteFormFinancialSummaryCard } from "@/modules/quotes/components/addQuote/QuoteFormFinancialSummaryCard";
 import { QuoteProductServiceSection } from "@/modules/quotes/components/addQuote/QuoteProductServiceSection";
+import { QuoteClientViewModal } from "@/modules/quotes/components/QuoteClientViewModal";
+import {
+  DEFAULT_QUOTE_CLIENT_VIEW_VISIBILITY,
+  parseQuoteClientViewVisibilityFromRaw,
+  type QuoteClientViewVisibility,
+} from "@/modules/quotes/quoteClientViewVisibility";
 import { QuoteExtraFieldsSection } from "@/modules/quotes/components/QuoteExtraFieldsSection";
 import { mapRequestProductsToQuoteServiceItems } from "@/modules/quotes/components/addQuote/quoteRequestPrefill";
 import type {
@@ -394,6 +401,10 @@ export function AddQuoteForm() {
   );
   const [productSectionError, setProductSectionError] = useState<string | null>(
     null,
+  );
+  const [clientViewOpen, setClientViewOpen] = useState(false);
+  const [clientView, setClientView] = useState<QuoteClientViewVisibility>(
+    () => ({ ...DEFAULT_QUOTE_CLIENT_VIEW_VISIBILITY }),
   );
   const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
   const [staleTaxSnapshot, setStaleTaxSnapshot] =
@@ -781,6 +792,8 @@ export function AddQuoteForm() {
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     editHydratedRef.current = true;
     lastEditHydrationKeyRef.current = hydrationKey;
+    const parsedClientView = parseQuoteClientViewVisibilityFromRaw(raw.client_view);
+    if (parsedClientView) setClientView(parsedClientView);
     setEditHydrateReady(true);
   }, [
     customFieldsHydrationKey,
@@ -1144,6 +1157,7 @@ export function AddQuoteForm() {
         attachmentFiles: attachmentUploads,
         imageFiles: imageUploads,
         isEdit: isEditMode,
+        clientView,
         deletedProductLineIds,
         deletedImageIds,
         deletedAttachmentIds,
@@ -1547,6 +1561,16 @@ export function AddQuoteForm() {
             onBeforeOpenAddModal={() => setProductSectionError(null)}
             onRemoveServiceItem={handleRemoveServiceItem}
             replaceFooter={financialFooter}
+            sectionHeaderTrailing={
+              <button
+                type="button"
+                onClick={() => setClientViewOpen(true)}
+                className="m-0 flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
+              >
+                <HiOutlineEye className="size-4 text-[#4F46E5]" />
+                {formatMessage({ id: "quotes.form.clientView" })}
+              </button>
+            }
           />
 
           <QuoteExtraFieldsSection
@@ -1694,6 +1718,15 @@ export function AddQuoteForm() {
           createCatalogProductPayloadRef.current = payload;
           createCatalogProductMutation.mutate(payload);
         }}
+      />
+
+      <QuoteClientViewModal
+        isOpen={clientViewOpen}
+        onClose={() => setClientViewOpen(false)}
+        visibility={clientView}
+        onToggle={(key) =>
+          setClientView((prev) => ({ ...prev, [key]: !prev[key] }))
+        }
       />
 
       <NoteModal
