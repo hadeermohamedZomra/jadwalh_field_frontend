@@ -11,8 +11,8 @@ const QUOTE_CLIENT_VIEW_KEYS: {
 }[] = [
   { key: "quantities", labelId: "quotes.detail.clientViewQuantities" },
   { key: "unitPrices", labelId: "quotes.detail.clientViewUnitPrices" },
+  { key: "lineTotals", labelId: "quotes.detail.clientViewLineTotals" },
   { key: "quoteTotals", labelId: "quotes.detail.clientViewQuoteTotals" },
-  { key: "totals", labelId: "quotes.detail.clientViewTotals" },
 ];
 
 export type QuoteClientViewModalVariant = "edit" | "view";

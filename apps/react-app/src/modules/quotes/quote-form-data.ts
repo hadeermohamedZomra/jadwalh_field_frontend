@@ -234,8 +234,8 @@ function appendQuoteClientViewToFormData(
   const api = quoteClientViewVisibilityToApiPayload(view);
   appendIfPresent(formData, "client_view[quantities]", api.quantities);
   appendIfPresent(formData, "client_view[unit_prices]", api.unit_prices);
+  appendIfPresent(formData, "client_view[line_item_totals]", api.line_item_totals);
   appendIfPresent(formData, "client_view[quote_total]", api.quote_total);
-  appendIfPresent(formData, "client_view[totals]", api.totals);
 }
 
 /** Multipart body for POST/PUT `…/member/quotes`. */

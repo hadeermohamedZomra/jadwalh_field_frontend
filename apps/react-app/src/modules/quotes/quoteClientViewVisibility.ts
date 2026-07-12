@@ -1,28 +1,28 @@
 export type QuoteClientViewVisibilityKey =
   | "quantities"
   | "unitPrices"
-  | "quoteTotals"
-  | "totals";
+  | "lineTotals"
+  | "quoteTotals";
 
 export interface QuoteClientViewVisibility {
   quantities: boolean;
   unitPrices: boolean;
+  lineTotals: boolean;
   quoteTotals: boolean;
-  totals: boolean;
 }
 
 export const DEFAULT_QUOTE_CLIENT_VIEW_VISIBILITY: QuoteClientViewVisibility = {
   quantities: true,
   unitPrices: true,
+  lineTotals: true,
   quoteTotals: true,
-  totals: true,
 };
 
 export interface QuoteClientHubVisibilityApi {
   quantities: boolean;
   unit_prices: boolean;
+  line_item_totals: boolean;
   quote_total: boolean;
-  totals: boolean;
 }
 
 function pickBoolFromApi(v: unknown, fallback: boolean): boolean {
@@ -43,11 +43,14 @@ export function parseQuoteClientViewVisibilityFromRaw(
   return {
     quantities: pickBoolFromApi(o.quantities, d.quantities),
     unitPrices: pickBoolFromApi(o.unit_prices ?? o.unitPrices, d.unitPrices),
+    lineTotals: pickBoolFromApi(
+      o.line_item_totals ?? o.lineTotals,
+      d.lineTotals,
+    ),
     quoteTotals: pickBoolFromApi(
       o.quote_total ?? o.quoteTotals,
       d.quoteTotals,
     ),
-    totals: pickBoolFromApi(o.totals, d.totals),
   };
 }
 
@@ -57,7 +60,7 @@ export function quoteClientViewVisibilityToApiPayload(
   return {
     quantities: view.quantities,
     unit_prices: view.unitPrices,
+    line_item_totals: view.lineTotals,
     quote_total: view.quoteTotals,
-    totals: view.totals,
   };
 }
