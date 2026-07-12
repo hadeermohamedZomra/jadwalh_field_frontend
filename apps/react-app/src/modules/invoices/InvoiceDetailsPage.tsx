@@ -107,6 +107,7 @@ export function InvoiceDetailsPage() {
     isFetching,
   } = useViewInvoiceById(viewInvoiceId);
 
+
   const invoice =
     invoiceFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
@@ -389,6 +390,7 @@ export function InvoiceDetailsPage() {
     );
   }
 
+
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
@@ -417,11 +419,7 @@ export function InvoiceDetailsPage() {
                 />
               )}
               <span className="truncate text-lg font-semibold">
-                {invoice.subject?.trim() ||
-                  intl.formatMessage(
-                    { id: "invoices.detail.pageTitle" },
-                    { number: invoice.invoiceNumberDisplay },
-                  )}
+                {invoice.subject?.trim() }
               </span>
               {isFetching ? (
                 <span

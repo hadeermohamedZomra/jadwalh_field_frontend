@@ -565,10 +565,11 @@ function formatSendQuoteTemplatePhone(
 function formatSendQuoteTemplateMoney(
   amount: number | null | undefined,
   intl: IntlShape,
-  currencyCode?: ProfileCurrencyValue,
+  currencyCode: ProfileCurrencyValue | undefined,
+  language: SendQuoteEmailLanguage,
 ): string {
   if (amount == null || !Number.isFinite(amount)) return "";
-  return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? {});
+  return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? {}, 2, language);
 }
 
 function formatSendQuoteTemplateCurrentDate(
@@ -622,6 +623,7 @@ export function buildSendQuoteEmailTemplateVariables(
     quote.totalAmount,
     intl,
     currencyCode,
+    language,
   );
   const depositAmount =
     quote.payment_schedule?.payment_schedule_mode === "1"
@@ -630,16 +632,19 @@ export function buildSendQuoteEmailTemplateVariables(
           quote.payment_schedule?.monetary_value,
           intl,
           currencyCode,
+          language,
         );
   const discountAmount = formatSendQuoteTemplateMoney(
     quote.discountAmount,
     intl,
     currencyCode,
+    language,
   );
   const accountBalance = formatSendQuoteTemplateMoney(
     quote.balanceAmount,
     intl,
     currencyCode,
+    language,
   );
 
   const daysAgo = (() => {
@@ -665,8 +670,8 @@ export function buildSendQuoteEmailTemplateVariables(
     FIRST_NAME: clientFirstName,
     CLIENT_LAST_NAME: clientLastName,
     LAST_NAME: clientLastName,
-    CLIENT_TITLE: quote.clientTitle ?? "",
-    TITLE: quote.clientTitle ?? "",
+    CLIENT_TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : undefined,
+    TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : undefined,
     COMPANY_NAME: companyName,
     DEFAULT_EMAIL: defaultEmail,
     COMPANY_PHONE: businessPhone,

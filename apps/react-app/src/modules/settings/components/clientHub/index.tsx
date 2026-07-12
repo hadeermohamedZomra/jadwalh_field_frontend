@@ -332,7 +332,6 @@ export default function ClientHubTab() {
     isError,
     refetch,
   } = useGetClientHubSettings();
-  console.log("settingsData", settingsData);
 
   const saveMutation = useUpdateClientHubSettings();
 

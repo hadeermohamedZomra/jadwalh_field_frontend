@@ -686,7 +686,7 @@ export function DepositPaymentScheduleModal({
         }
         .e-dialog.custom-modal-dialog.deposit-payment-schedule-modal {
           height: auto !important;
-          max-height: min(90dvh, 720px) !important;
+          max-height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
         }
         .e-dialog.custom-modal-dialog.deposit-payment-schedule-modal .e-dlg-content {
           height: auto !important;

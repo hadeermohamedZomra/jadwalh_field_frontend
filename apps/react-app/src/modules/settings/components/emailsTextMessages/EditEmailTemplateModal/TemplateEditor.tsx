@@ -171,6 +171,8 @@ export const TemplateEditor = forwardRef<
     field: FocusedField;
     pos: number;
   } | null>(null);
+  /** Ignore DOM selection updates while a controlled-value re-render may jump the caret. */
+  const ignoreSelectionCaptureRef = useRef(false);
   const bodyScrollTopRef = useRef(0);
 
   const subjectHistory = useFieldUndoRedo(
@@ -191,15 +193,37 @@ export const TemplateEditor = forwardRef<
   );
 
   const captureSubjectSelection = useCallback(() => {
-    subjectSelectionRef.current = readSelection(getSubjectInput());
+    if (ignoreSelectionCaptureRef.current) return;
+    const input = getSubjectInput();
+    if (!input || document.activeElement !== input) return;
+    subjectSelectionRef.current = readSelection(input);
+    lastFocusedFieldRef.current = "subject";
+  }, [getSubjectInput]);
+
+  const persistSubjectSelection = useCallback(() => {
+    const input = getSubjectInput();
+    if (!input) return;
+    subjectSelectionRef.current = readSelection(input);
     lastFocusedFieldRef.current = "subject";
   }, [getSubjectInput]);
 
   const captureBodySelection = useCallback(() => {
+    if (ignoreSelectionCaptureRef.current) return;
     const textarea = getBodyTextarea();
-    if (textarea) {
-      bodyScrollTopRef.current = textarea.scrollTop;
-    }
+    // Only trust live selection while the textarea is focused. Controlled
+    // re-renders (and some blur paths) briefly report caret-at-end and would
+    // otherwise overwrite the last real insert position.
+    if (!textarea || document.activeElement !== textarea) return;
+    bodyScrollTopRef.current = textarea.scrollTop;
+    bodySelectionRef.current = readSelection(textarea);
+    lastFocusedFieldRef.current = "body";
+  }, [getBodyTextarea]);
+
+  const persistBodySelection = useCallback(() => {
+    const textarea = getBodyTextarea();
+    if (!textarea) return;
+    bodyScrollTopRef.current = textarea.scrollTop;
+    // At blur time the browser still exposes the pre-blur caret.
     bodySelectionRef.current = readSelection(textarea);
     lastFocusedFieldRef.current = "body";
   }, [getBodyTextarea]);
@@ -219,19 +243,22 @@ export const TemplateEditor = forwardRef<
         selection.end,
       );
 
+      // Lock selection captures until we restore the caret after React commits
+      // the new controlled value (which otherwise jumps selection to the end).
+      ignoreSelectionCaptureRef.current = true;
+      pendingCaretRef.current = { field, pos: newCaret };
+
       if (field === "subject") {
-        subjectHistory.commit(newValue);
         subjectSelectionRef.current = { start: newCaret, end: newCaret };
+        subjectHistory.commit(newValue);
       } else {
         const textarea = getBodyTextarea();
         if (textarea) {
           bodyScrollTopRef.current = textarea.scrollTop;
         }
-        bodyHistory.commit(newValue);
         bodySelectionRef.current = { start: newCaret, end: newCaret };
+        bodyHistory.commit(newValue);
       }
-
-      pendingCaretRef.current = { field, pos: newCaret };
     },
     [body, bodyHistory, getBodyTextarea, subject, subjectHistory],
   );
@@ -279,7 +306,23 @@ export const TemplateEditor = forwardRef<
         const scrollTop =
           pending.field === "body" ? bodyScrollTopRef.current : undefined;
         setCaretWithoutScroll(element, pending.pos, scrollTop);
+        if (pending.field === "subject") {
+          subjectSelectionRef.current = {
+            start: pending.pos,
+            end: pending.pos,
+          };
+        } else {
+          bodySelectionRef.current = {
+            start: pending.pos,
+            end: pending.pos,
+          };
+        }
       }
+      // Allow selection capture again on the next tick, after any synthetic
+      // select/focus events from setSelectionRange have settled.
+      queueMicrotask(() => {
+        ignoreSelectionCaptureRef.current = false;
+      });
       return;
     }
 
@@ -320,6 +363,7 @@ export const TemplateEditor = forwardRef<
         ref={subjectContainerRef}
         onMouseUp={captureSubjectSelection}
         onKeyUp={captureSubjectSelection}
+        onBlur={persistSubjectSelection}
       >
         <SyncfusionInput
           id={`email-template-subject-${activeLang}`}
@@ -377,6 +421,7 @@ export const TemplateEditor = forwardRef<
           onClick={captureBodySelection}
           onKeyUp={captureBodySelection}
           onSelect={captureBodySelection}
+          onBlur={persistBodySelection}
           onScroll={(event) => {
             bodyScrollTopRef.current = event.currentTarget.scrollTop;
           }}

@@ -199,7 +199,7 @@ function parseClientTitleKey(raw: unknown): number {
   return 0;
 }
 
-function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
+export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   const flat = normalizeQuoteListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
       string,
@@ -248,6 +248,18 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     "title_value",
   ]);
   const title_value = titleValueRaw != null ? String(titleValueRaw).trim() : "";
+
+  const titleEnglishRaw = readQuoteClientField(client, flat, "title_en", [
+    "title_en",
+  ]);
+  const clientEnglishTitle = titleEnglishRaw != null ? String(titleEnglishRaw).trim() : "";
+
+
+  const titleArabicRaw = readQuoteClientField(client, flat, "title_ar", [
+    "title_ar",
+  ]);
+  const clientArabicTitle = titleArabicRaw != null ? String(titleArabicRaw).trim() : "";
+
   const clientTitle =
     title_key !== 0 && title_value !== "" ? title_value : undefined;
 
@@ -384,6 +396,8 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(clientCompanyName != null ? { clientCompanyName } : undefined),
     clientName,
     clientTitle,
+    ...(clientArabicTitle ? { clientArabicTitle } : {}),
+    ...(clientEnglishTitle ? { clientEnglishTitle } : {}),
     ...(clientFirstName ? { clientFirstName } : {}),
     ...(clientLastName ? { clientLastName } : {}),
     ...(payment_schedule ? { payment_schedule: payment_schedule } : {}),
@@ -813,7 +827,7 @@ export async function showQuoteById(quoteId: number): Promise<QuoteShowBundle> {
 export async function viewQuoteById(
   quoteId: number,
   options?: { signal?: AbortSignal },
-): Promise<QuoteListItem> {
+): Promise<Record<string, unknown>> {
   const { data: body } = await instance.get<unknown>(
     `${quotesListUrl()}/view/${encodeURIComponent(String(quoteId))}`,
     { signal: options?.signal },
@@ -827,7 +841,7 @@ export async function viewQuoteById(
   ) {
     payload = (payload as { data: unknown }).data;
   }
-  return mapApiToQuoteListItem(payload);
+  return (payload as Record<string, unknown>) ?? {};
 }
 
 export class QuotePdfError extends Error {
@@ -949,8 +963,7 @@ function mapApiToQuoteTemplateListItem(raw: unknown): QuoteTemplateListItem {
   const templateNumber =
     Number(flat.template_number ?? flat.templateNumber ?? flat.number) || id;
   const name =
-    pickString(flat, ["name", "title", "template_name", "templateName"]) ??
-    `Template #${templateNumber}`;
+    pickString(flat, ["name", "title", "template_name", "templateName"]) ?? '';
   const updatedAt =
     pickString(flat, [
       "updated_at",

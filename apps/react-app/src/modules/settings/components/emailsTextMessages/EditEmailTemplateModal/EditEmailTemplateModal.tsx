@@ -84,6 +84,18 @@ function languageTabLabel(
   });
 }
 
+function emailContentTabLabel(
+  intl: ReturnType<typeof useIntl>,
+  lang: TemplateLanguage,
+) {
+  return intl.formatMessage({
+    id:
+      lang === "ar"
+        ? "settings.emailsTextMessages.emailTabAr"
+        : "settings.emailsTextMessages.emailTab",
+  });
+}
+
 export function EditEmailTemplateModal({
   isOpen,
   onClose,
@@ -243,9 +255,7 @@ export function EditEmailTemplateModal({
               </div>
               <div
                 role="tablist"
-                aria-label={intl.formatMessage({
-                  id: "settings.emailsTextMessages.emailTab",
-                })}
+                aria-label={emailContentTabLabel(intl, activeLang)}
                 className="flex border-t border-[#E5E7EB]"
                 dir={activeLang === "ar" ? "rtl" : "ltr"}
               >
@@ -254,9 +264,7 @@ export function EditEmailTemplateModal({
                   aria-selected
                   className="border-b-2 border-[#4F46E5] py-2.5 text-sm font-medium text-[#4F46E5]"
                 >
-                  {intl.formatMessage({
-                    id: "settings.emailsTextMessages.emailTab",
-                  })}
+                  {emailContentTabLabel(intl, activeLang)}
                 </span>
               </div>
             </div>

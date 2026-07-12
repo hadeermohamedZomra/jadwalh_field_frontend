@@ -1391,7 +1391,6 @@ export function AddInvoiceForm() {
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
 
-  console.log("invoiceJobSelections", invoiceJobSelections);
 
   const serviceSubtotal = useMemo(
     () => computeInvoiceProductsSubtotal(serviceItems),

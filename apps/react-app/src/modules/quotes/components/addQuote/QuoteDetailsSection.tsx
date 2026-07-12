@@ -77,8 +77,8 @@ export function QuoteDetailsSection({
           />
         </div>
 
-        <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-end md:gap-4">
-          <div className="w-full md:w-[160px] md:shrink-0">
+        <div className="flex flex-col gap-5 md:flex-row md:flex-wrap md:items-start md:gap-4">
+          <div className="w-full md:w-[200px] md:shrink-0">
             <Controller
               name="quote_number"
               control={control}
@@ -95,13 +95,15 @@ export function QuoteDetailsSection({
                 />
               )}
             />
-            <ErrorMessage
-              errors={errors}
-              name="quote_number"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
+            <div className="mt-1 min-h-5" aria-live="polite">
+              <ErrorMessage
+                errors={errors}
+                name="quote_number"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} />
+                )}
+              />
+            </div>
           </div>
 
           <div className="w-full min-w-0 md:flex-1 md:min-w-[200px]">
@@ -127,16 +129,18 @@ export function QuoteDetailsSection({
                 />
               )}
             />
-            <ErrorMessage
-              errors={errors}
-              name="user_id"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
+            <div className="mt-1 min-h-5" aria-live="polite">
+              <ErrorMessage
+                errors={errors}
+                name="user_id"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} />
+                )}
+              />
+            </div>
           </div>
 
-          <div className="flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:pb-1">
+          <div className="flex w-full flex-col gap-2 md:w-auto md:shrink-0 md:pb-6">
             <span className="text-sm text-[#374151]">
               {formatMessage({ id: "quotes.form.rateOpportunity" })}
             </span>

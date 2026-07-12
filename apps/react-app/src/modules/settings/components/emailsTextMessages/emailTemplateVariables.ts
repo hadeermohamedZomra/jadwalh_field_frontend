@@ -24,7 +24,6 @@ export type EmailTemplateVariable =
   | "INVOICE_BALANCE"
   | "JOB_NUMBER"
   | "QUOTE_DEPOSIT_AMOUNT"
-  | "QUOTE_JOB_TITLE"
   | "QUOTE_DISCOUNT_AMOUNT"
   | "QUOTE_ADDRESS"
   | "QUOTE_NUMBER"
@@ -133,8 +132,9 @@ export const INVOICE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         placeholder: "COMPANY_PHONE",
         labelEn: "Phone Number",
         labelAr: "رقم الهاتف",
-        previewValueEn: "+20 100 123 4567",
-        previewValueAr: "+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧",
+        previewValueEn: "+201001234567",
+        // Western digits so RTL preview can keep +code then number (LTR).
+        previewValueAr: "+966501234567",
       },
     ],
   },
@@ -302,8 +302,9 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         placeholder: "COMPANY_PHONE",
         labelEn: "Phone Number",
         labelAr: "رقم الهاتف",
-        previewValueEn: "+1 (555) 019-2834",
-        previewValueAr: "+٩٦٦ ٥٠ ١٢٣ ٤٥٦٧",
+        previewValueEn: "+15550192834",
+        // Western digits so RTL preview can keep +code then number (LTR).
+        previewValueAr: "+966501234567",
       },
     ],
   },
@@ -317,13 +318,6 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         labelAr: "مبلغ الدفعة المقدمة",
         previewValueEn: "$300.00",
         previewValueAr: "١,٥٠٠ ريال",
-      },
-      {
-        placeholder: "QUOTE_JOB_TITLE",
-        labelEn: "Job Title",
-        labelAr: "المسمى الوظيفي للعمل",
-        previewValueEn: "E-commerce Website Development",
-        previewValueAr: "تصميم وتطوير متجر إلكتروني",
       },
       {
         placeholder: "QUOTE_DISCOUNT_AMOUNT",

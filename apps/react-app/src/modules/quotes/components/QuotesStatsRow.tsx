@@ -84,14 +84,14 @@ function QuoteMetricCard({
           <p className="m-0 font-normal text-sm text-[#6B7280]">{periodLabel}</p>
         </div>
         {showInfo && (
-          <button
-            type="button"
-            className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600"
-            title={infoTooltip}
-            aria-label={infoTooltip}
-          >
-            <FiInfo size={20} aria-hidden color="#0D2B46" />
-          </button>
+          // <button
+          //   type="button"
+          //   className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600"
+          //   // title={infoTooltip}
+          //   // aria-label={infoTooltip}
+          // >
+            <FiInfo size={20} color="#0D2B46" />
+          // </button>
         )}
       </div>
       <div className="flex flex-col gap-1">
@@ -155,9 +155,9 @@ export function QuotesStatsRow({
         value={conversionRate}
         percentageChange={conversionDelta}
         showInfo
-        infoTooltip={intl.formatMessage({
-          id: "quotes.stats.conversionRateTooltip",
-        })}
+        // infoTooltip={intl.formatMessage({
+        //   id: "quotes.stats.conversionRateTooltip",
+        // })}
       />
       <QuoteMetricCard
         title={intl.formatMessage({ id: "quotes.stats.sent" })}

@@ -75,13 +75,14 @@ export function QuotePdfViewerPage() {
   }, [blob]);
 
   useEffect(() => {
-    if (!quote?.quoteNumber) return;
+    const num = quote?.number?.toString();
+    if (!num) return;
     const previousTitle = document.title;
-    document.title = quote.quoteNumber;
+    document.title = num;
     return () => {
       document.title = previousTitle;
     };
-  }, [quote?.quoteNumber]);
+  }, [quote?.number]);
 
   const errorReasonKey = useMemo(
     () =>

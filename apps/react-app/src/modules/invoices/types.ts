@@ -32,6 +32,8 @@ export interface InvoiceListItem {
   clientFirstName?: string;
   clientLastName?: string;
   clientTitle?: string;
+  clientArabicTitle?: string;
+  clientEnglishTitle?: string;
   /** Client `title_key` from API — title prefix only when `!== 0`. */
   clientTitleKey?: number;
   clientId?: number;

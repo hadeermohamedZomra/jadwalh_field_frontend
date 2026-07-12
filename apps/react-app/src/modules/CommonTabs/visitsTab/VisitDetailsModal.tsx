@@ -141,15 +141,15 @@ function buildAddressLines(address: Record<string, unknown> | null): {
 
 function buildVisitDisplayTitle(
   data: Record<string, unknown> | null,
-  job: Record<string, unknown> | null,
 ): string {
   if (!data) return "";
-  const explicitVisitTitle = pickString(data.visit_title ?? data.visitTitle);
-  if (explicitVisitTitle) return explicitVisitTitle;
-
-  const title = pickString(data.title);
-  const jobTitle = pickString(job?.title);
-  return title && title !== jobTitle ? title : "";
+  return (
+    pickString(data.visit_title ?? data.visitTitle) ||
+    pickString(data.title) ||
+    pickString(data.name) ||
+    pickString(data.subject) ||
+    ""
+  );
 }
 
 function formatContactName(c: Record<string, unknown>): string {
@@ -577,8 +577,8 @@ export function VisitDetailsModal({
   );
 
   const visitTitle = isRequestSource
-    ? pickString(data?.title)
-    : buildVisitDisplayTitle(data, job);
+    ? pickString(data?.title) || pickString(data?.name) || pickString(data?.subject)
+    : buildVisitDisplayTitle(data);
   const clientId = client?.id != null ? Number(client.id) : NaN;
   const jobNumericId = job?.id != null ? Number(job.id) : NaN;
 
@@ -726,7 +726,7 @@ export function VisitDetailsModal({
         title={intl.formatMessage({ id: "visits.details.title" })}
         maxWidth="564px"
         className="visit-details-modal"
-        contentClassName="flex h-[min(70vh,640px)] min-h-0 flex-col overflow-hidden px-1"
+        contentClassName="flex h-[min(640px,calc(var(--app-viewport-height,100vh)-8rem))] min-h-0 flex-col overflow-hidden px-1"
       >
         {isPending ? (
           <VisitDetailsModalSkeleton />
@@ -743,7 +743,7 @@ export function VisitDetailsModal({
             <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
                 <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
-                  {visitTitle}
+                  {visitTitle || "—"}
                 </h3>
                 <div>
                   <p className="text-xs font-medium text-[#6B7280]">

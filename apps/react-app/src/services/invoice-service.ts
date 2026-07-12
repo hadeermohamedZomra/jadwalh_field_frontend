@@ -489,6 +489,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       unknown
     >,
   );
+  
 
   const id = Number(flat.id ?? flat.invoice_id) || 0;
   const invStatus = resolveInvoiceStatus({
@@ -521,14 +522,29 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     "title_key",
   ]);
   const title_key = parseInvoiceClientTitleKey(titleKeyRaw);
-  const titleValueRaw = readInvoiceClientField(client, flat, "title_value", [
+  const titleValueRaw = readInvoiceClientField(client, flat, "title_en", [
     "client_title_value",
     "title_value",
   ]);
+  const titleArabicRaw = readInvoiceClientField(client, flat, "title_ar", [
+    "title_ar",
+  ]);
+
+  const titleEnglishRaw = readInvoiceClientField(client, flat, "title_en", [
+    "title_en",
+  ]);
   const title_value =
     titleValueRaw != null ? String(titleValueRaw).trim() : "";
+
+  const titleArabic = titleArabicRaw != null ? String(titleArabicRaw).trim() : "";
+
+  const titleEnglish = titleEnglishRaw != null ? String(titleEnglishRaw).trim() : "";
+
   const clientTitle =
     title_key !== 0 && title_value !== "" ? title_value : undefined;
+
+  const clientArabicTitle = titleArabic != null ? titleArabic : undefined;
+  const clientEnglishTitle = titleEnglish != null ? titleEnglish : undefined;
 
   const clientStatusKeyRaw = readInvoiceClientField(client, flat, "status_key", [
     "client_status_key",
@@ -692,6 +708,8 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(clientFirstName ? { clientFirstName } : {}),
     ...(clientLastName ? { clientLastName } : {}),
     clientTitle,
+    ...(clientArabicTitle ? { clientArabicTitle } : {}),
+    ...(clientEnglishTitle ? { clientEnglishTitle } : {}),
     clientTitleKey: title_key,
     clientId,
     companyName: companyName?.trim() || undefined,

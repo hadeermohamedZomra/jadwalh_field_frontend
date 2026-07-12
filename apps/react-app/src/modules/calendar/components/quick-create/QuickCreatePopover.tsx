@@ -374,7 +374,7 @@ export function QuickCreatePopover({
         right: 0,
         bottom: keyboardInset,
         width: "100%",
-        maxHeight: `calc(92dvh - ${keyboardInset}px)`,
+        maxHeight: `calc(var(--app-viewport-height, 100vh) - ${VIEWPORT_MARGIN * 2}px)`,
         zIndex: 9000,
         transition: "bottom 0.15s ease-out",
       }
@@ -383,7 +383,7 @@ export function QuickCreatePopover({
         left: position.x,
         top: position.y,
         width: POPOVER_WIDTH,
-        maxHeight: `calc(100dvh - ${VIEWPORT_MARGIN * 2}px)`,
+        maxHeight: `calc(var(--app-viewport-height, 100vh) - ${VIEWPORT_MARGIN * 2}px)`,
         zIndex: 9000,
         userSelect: isDragging ? "none" : undefined,
       };

@@ -32,7 +32,6 @@ import {
   deleteInvoice,
   purgeInvoiceDeleteCheckQuery,
   purgeInvoiceQueriesAfterDelete,
-  sendInvoiceById,
 } from "@/services";
 
 import { useHasPermission } from "@/hooks/usePermission";
@@ -95,7 +94,6 @@ export function InvoicesListPage() {
   const [deleteConfirmInvoiceId, setDeleteConfirmInvoiceId] = useState<
     number | null
   >(null);
-  const [sendingInvoiceId, setSendingInvoiceId] = useState<number | null>(null);
 
   const hasShow = useHasPermission("invoices.show");
 
@@ -359,32 +357,11 @@ export function InvoicesListPage() {
     },
   });
 
-  const sendInvoiceMutation = useMutation({
-    mutationFn: (invoiceId: number) => sendInvoiceById(invoiceId),
-    onMutate: (invoiceId) => {
-      setSendingInvoiceId(invoiceId);
-    },
-    onSuccess: (_data, invoiceId) => {
-      toast.success(intl.formatMessage({ id: "invoices.form.sendSuccess" }));
-      void queryClient.invalidateQueries({
-        queryKey: ["invoices", "view", invoiceId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
-    },
-    onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      if (msg) toast.error(msg);
-    },
-    onSettled: () => {
-      setSendingInvoiceId(null);
-    },
-  });
-
   const handleSendInvoice = useCallback(
     (inv: InvoiceListItem) => {
-      sendInvoiceMutation.mutate(inv.id);
+      navigate(`/invoices/${inv.id}`, { state: { invoice: inv, openSendEmail: true } });
     },
-    [sendInvoiceMutation],
+    [navigate],
   );
 
   const handleDeleteInvoice = useCallback((inv: InvoiceListItem) => {
@@ -534,10 +511,6 @@ export function InvoicesListPage() {
                           onSend={handleSendInvoice}
                           onDelete={handleDeleteInvoice}
                           onOpenInNewTab={handleOpenInNewTab}
-                          isSending={
-                            sendingInvoiceId === inv.id &&
-                            sendInvoiceMutation.isPending
-                          }
                         />
                       ) : undefined
                     }

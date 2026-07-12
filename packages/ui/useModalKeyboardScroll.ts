@@ -34,7 +34,12 @@ export function scrollFocusedElementIntoVisibleViewport(
   focusedElement: HTMLElement,
 ) {
   const containerRect = scrollContainer.getBoundingClientRect();
-  const focusedRect = focusedElement.getBoundingClientRect();
+  // Prefer a marked field wrapper (e.g. email chips) so the whole control
+  // stays visible, not only the caret/input at the end of a wrapped row.
+  const scrollTarget =
+    focusedElement.closest<HTMLElement>("[data-keyboard-scroll-target]") ??
+    focusedElement;
+  const focusedRect = scrollTarget.getBoundingClientRect();
 
   const vv = window.visualViewport;
   const visibleTop = vv ? vv.offsetTop : 0;
