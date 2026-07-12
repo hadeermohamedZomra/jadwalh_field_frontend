@@ -12,13 +12,13 @@ import {
   Megaphone,
   ChevronDown,
   LogOut,
-  Gift,
   Phone,
   MessageCircle,
   Mail,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLang } from "../contexts/LangContext";
+import { ReferAFriendModal } from "./ReferAFriendModal";
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -57,6 +57,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     },
   ];
   const [contactOpen, setContactOpen] = useState(false);
+  const [referModalOpen, setReferModalOpen] = useState(false);
 
   const getTransform = () => {
     if (!onClose) return "translateX(0)";
@@ -136,14 +137,18 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             <span className="flex items-center justify-center w-[18px] h-[18px] shrink-0 text-[#6B7280]">
               <Megaphone className="w-[18px] h-[18px] stroke-[1.5]" />
             </span>
-            <span className={`flex-1 ${isRTL ? "text-right" : "text-left"}`}>{t("sidebar.contactUs")}</span>
+            <span className={`flex-1 ${isRTL ? "text-right" : "text-left"}`}>
+              {t("sidebar.contactUs")}
+            </span>
             <ChevronDown
               className={`w-4 h-4 transition-transform duration-200 text-[#6B7280] ${contactOpen ? "rotate-180" : ""}`}
             />
           </button>
 
           {contactOpen && (
-            <div className={`flex flex-col gap-0.5 ${!isRTL ? "ml-6" : "mr-6"}`}>
+            <div
+              className={`flex flex-col gap-0.5 ${!isRTL ? "ml-6" : "mr-6"}`}
+            >
               <a
                 href="tel:+966112004477"
                 onClick={handleLinkClick}
@@ -192,11 +197,18 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       </nav>
 
       <button
-        onClick={handleLinkClick}
+        onClick={() => {
+          handleLinkClick();
+          setReferModalOpen(true);
+        }}
         className="flex items-center gap-3 w-full h-10 px-3 text-[13px] hover:underline rounded-md text-sm font-medium text-[#4f46e5] transition-colors border-none bg-transparent cursor-pointer"
       >
         <span>{t("sidebar.referAFriend")}</span>
       </button>
+      <ReferAFriendModal
+        isOpen={referModalOpen}
+        onClose={() => setReferModalOpen(false)}
+      />
     </aside>
   );
 }

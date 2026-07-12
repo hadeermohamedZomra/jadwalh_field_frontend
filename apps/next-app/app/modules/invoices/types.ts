@@ -12,4 +12,5 @@ export interface Invoice {
 
 export interface InvoicesFilters {
   search?: string;
+  status?: string;
 }

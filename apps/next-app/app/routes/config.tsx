@@ -58,6 +58,13 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (t) => t('nav.contact'),
     sideBarActiveState: 'contact',
   },
+  unauthorized: {
+    path: '/unauthorized',
+    privileges: true,
+    to: () => '/unauthorized',
+    fullTitle: (t) => [{ name: t('unauthorized.title') }],
+    title: (t) => t('unauthorized.title'),
+  },
   notFound: {
     path: '*',
     privileges: true,

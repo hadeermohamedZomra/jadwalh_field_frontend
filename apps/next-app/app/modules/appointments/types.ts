@@ -9,5 +9,5 @@ export interface Appointment {
 
 export interface AppointmentsFilters {
   search?: string;
-  status?: string[];
+  status?: string;
 }

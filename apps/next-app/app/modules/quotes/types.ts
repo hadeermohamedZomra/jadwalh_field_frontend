@@ -19,6 +19,6 @@ export interface Quote {
 
 export interface QuotesFilters {
   date?: string;
-  status?: string[];
+  status?: string;
   search?: string;
 }

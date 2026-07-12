@@ -1,7 +1,6 @@
 export const routes = {
   home: '/',
-  about: '/about',
-  contact: '/contact',
+  unauthorized: '/unauthorized',
   requests: '/clienthub/requests',
   quotes: '/clienthub/quotes',
   invoices: '/clienthub/invoices',

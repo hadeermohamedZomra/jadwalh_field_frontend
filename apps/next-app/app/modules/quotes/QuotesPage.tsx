@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Calendar, MapPin, Search, ListFilter } from "lucide-react";
@@ -9,6 +9,14 @@ import type { Quote, QuotesFilters } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "in_review", label: "In Review" },
+  { value: "approved", label: "Approved" },
+  { value: "draft", label: "Draft" },
+  { value: "rejected", label: "Rejected" },
+] as const;
 
 const MOCK_QUOTES: Quote[] = [
   {
@@ -78,9 +86,8 @@ function filterQuotes(quotes: Quote[], filters: QuotesFilters): Quote[] {
         r.clientName.toLowerCase().includes(q),
     );
   }
-  if (filters.status?.length) {
-    const keys = filters.status.map(Number).filter((n) => !Number.isNaN(n));
-    if (keys.length) result = result.filter((r) => keys.includes(r.statusKey));
+  if (filters.status) {
+    result = result.filter((r) => r.statusValue === filters.status);
   }
   return result;
 }
@@ -93,7 +100,7 @@ export function QuotesPage() {
   const filters: QuotesFilters = useMemo(
     () => ({
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
-      status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
+      status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
     }),
     [searchParams],
   );
@@ -101,6 +108,34 @@ export function QuotesPage() {
   const filtered = useMemo(
     () => filterQuotes(MOCK_QUOTES, filters),
     [filters],
+  );
+
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+        setStatusDropdownOpen(false);
+      }
+    }
+    if (statusDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [statusDropdownOpen]);
+
+  const handleStatusToggle = useCallback(
+    (value: string) => {
+      const p = new URLSearchParams(searchParams.toString());
+      if (p.get(SEARCH_PARAM_STATUS) === value) {
+        p.delete(SEARCH_PARAM_STATUS);
+      } else {
+        p.set(SEARCH_PARAM_STATUS, value);
+      }
+      router.replace(`/clienthub/quotes?${p.toString()}`);
+    },
+    [searchParams, router],
   );
 
   const handleSearchChange = useCallback(
@@ -134,11 +169,39 @@ export function QuotesPage() {
               className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
           </div>
-          <div className="relative">
-            <button className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+          <div ref={statusDropdownRef} className="relative">
+            <button
+              onClick={() => setStatusDropdownOpen((p) => !p)}
+              className={`inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold transition-colors ${
+                filters.status
+                  ? "border-[#4f46e5] text-[#4f46e5]"
+                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
+              }`}
+            >
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
+              {filters.status && (
+                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
+              )}
             </button>
+            {statusDropdownOpen && (
+              <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                {STATUS_FILTER_OPTIONS.map((opt) => {
+                  const selected = filters.status === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => handleStatusToggle(opt.value)}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
+                        selected ? "font-semibold text-[#4f46e5] bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

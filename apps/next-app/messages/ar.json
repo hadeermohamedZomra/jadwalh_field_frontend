@@ -9,8 +9,27 @@
     "about": "حول",
     "contact": "اتصل بنا"
   },
+  "common": {
+    "status": {
+      "pending": "قيد الإنتظار",
+      "in_review": "قيد المراجعة",
+      "new": "جديد",
+      "assessment_complete": "تم التقييم",
+      "overdue": "متأخر",
+      "unscheduled": "غير مجدول",
+      "converted": "تم التحويل",
+      "approved": "موافق عليه",
+      "draft": "مسودة"
+    }
+  },
   "page": {
     "notFound": "الصفحة غير موجودة"
+  },
+  "unauthorized": {
+    "title": "تم رفض الوصول",
+    "description": "ليس لديك صلاحية لعرض هذه الصفحة. يرجى الاتصال بالمسؤول إذا كنت تعتقد أن هذا خطأ.",
+    "goBack": "رجوع",
+    "goHome": "الذهاب للرئيسية"
   },
   "auth": {
     "signIn": "تسجيل الدخول",
@@ -73,6 +92,16 @@
     "lastActiveAt": "آخر نشاط",
     "requestedDate": "تاريخ الطلب",
     "loadingMore": "جاري تحميل المزيد...",
+    "filter": {
+      "overdue": "متأخر",
+      "today": "اليوم",
+      "unscheduled": "غير مجدول",
+      "upcoming": "قريباً",
+      "assessment_complete": "تم التقييم",
+      "archived": "مؤرشف",
+      "converted": "تم التحويل",
+      "new": "جديد"
+    },
     "details": {
       "title": "الطلب",
       "notFound": "الطلب غير موجود",
@@ -119,5 +148,15 @@
     "emptyState": "لا توجد فواتير بعد",
     "emptyStateHint": "ستظهر الفواتير من طلبات الخدمة الخاصة بك هنا.",
     "fromTotal": "من إجمالي {total}"
+  },
+  "referAFriend": {
+    "title": "ادعُ صديقًا",
+    "reward": "اهدِ 15% خصم، واحصل على 150 ريال رصيد",
+    "note": "شارك رابطك — سيحصل صديقك على خصم في أول خدمة، وتحصل أنت على رصيد.",
+    "linkLabel": "رابط الدعوة الخاص بك",
+    "shareWhatsApp": "مشاركة عبر واتساب",
+    "copyLink": "نسخ الرابط",
+    "copied": "تم النسخ!",
+    "close": "إغلاق"
   }
 }

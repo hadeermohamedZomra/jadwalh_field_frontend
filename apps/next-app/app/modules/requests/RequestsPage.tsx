@@ -2,27 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Calendar, MapPin, Search, ListFilter, Check } from "lucide-react"
+import { Calendar, MapPin, Search, ListFilter } from "lucide-react"
 import { ListCard } from "@/app/components/ListCard"
 import { useInfiniteServiceRequests } from "@/app/services"
 import { useTranslation } from "react-i18next"
 import type { Request } from "./types"
 
-const SEARCH_PARAM_SEARCH = "search"
-const SEARCH_PARAM_DATE = "date"
-const SEARCH_PARAM_STATUS = "status"
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "pending", label: "Pending" },
-  { value: "in_review", label: "In Review" },
-  { value: "new", label: "New" },
-  { value: "assessment_complete", label: "Assessment Complete" },
-  { value: "overdue", label: "Overdue" },
-  { value: "unscheduled", label: "Unscheduled" },
-  { value: "converted", label: "Converted" },
-  { value: "approved", label: "Approved" },
-  { value: "draft", label: "Draft" },
-] as const
 
 const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "default"> = {
   pending: "warning",
@@ -41,25 +27,33 @@ function formatProperty(r: Request): string {
   return parts.length ? parts.join(", ") : (r.location ?? "")
 }
 
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr)
-  return d.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  })
-}
 
 export function RequestsPage() {
   const { t } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
 
+
+const SEARCH_PARAM_SEARCH = "search"
+const SEARCH_PARAM_DATE = "date"
+const SEARCH_PARAM_STATUS = "status"
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "overdue", label: t("requests.filter.overdue") },
+  { value: "today", label: t("requests.filter.today") },
+  { value: "unscheduled", label: t("requests.filter.unscheduled") },
+  { value: "upcoming", label: t("requests.filter.upcoming") },
+  { value: "assessment_complete", label: t("requests.filter.assessment_complete") },
+  { value: "archived", label: t("requests.filter.archived") },
+  { value: "converted", label: t("requests.filter.converted") },
+  { value: "new", label: t("requests.filter.new") },
+] as const
+
   const filters = useMemo(
     () => ({
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
-      status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
+      status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
     }),
     [searchParams],
   )
@@ -68,7 +62,7 @@ export function RequestsPage() {
     () => ({
       search: filters.search || undefined,
       date: filters.date || undefined,
-      status: filters.status && filters.status.length ? filters.status : undefined,
+      status: filters.status || undefined,
     }),
     [filters.search, filters.date, filters.status],
   )
@@ -122,13 +116,10 @@ export function RequestsPage() {
   const handleStatusToggle = useCallback(
     (value: string) => {
       const p = new URLSearchParams(searchParams.toString())
-      const current = p.getAll(SEARCH_PARAM_STATUS).filter(Boolean)
-      if (current.includes(value)) {
-        const next = current.filter((s) => s !== value)
+      if (p.get(SEARCH_PARAM_STATUS) === value) {
         p.delete(SEARCH_PARAM_STATUS)
-        for (const s of next) p.append(SEARCH_PARAM_STATUS, s)
       } else {
-        p.append(SEARCH_PARAM_STATUS, value)
+        p.set(SEARCH_PARAM_STATUS, value)
       }
       router.replace(`/clienthub/requests?${p.toString()}`)
     },
@@ -169,33 +160,30 @@ export function RequestsPage() {
           <div ref={statusDropdownRef} className="relative">
             <button
               onClick={() => setStatusDropdownOpen((p) => !p)}
-              className="inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              className={`inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold transition-colors ${
+                filters.status
+                  ? "border-[#4f46e5] text-[#4f46e5]"
+                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
+              }`}
             >
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
-              {filters.status.length > 0 && (
-                <span className="flex size-[18px] items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
-                  {filters.status.length}
-                </span>
+              {filters.status && (
+                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
               )}
             </button>
             {statusDropdownOpen && (
               <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
                 {STATUS_FILTER_OPTIONS.map((opt) => {
-                  const selected = filters.status.includes(opt.value)
+                  const selected = filters.status === opt.value
                   return (
                     <button
                       key={opt.value}
                       onClick={() => handleStatusToggle(opt.value)}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-gray-700 hover:bg-gray-100 border-none bg-transparent cursor-pointer"
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
+                        selected ? "font-semibold text-indigo-600 bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                      }`}
                     >
-                      <span
-                        className={`flex size-4 shrink-0 items-center justify-center rounded border ${
-                          selected ? "border-indigo-600 bg-indigo-600" : "border-gray-300"
-                        }`}
-                      >
-                        {selected && <Check size={11} strokeWidth={3} className="text-white" />}
-                      </span>
                       {opt.label}
                     </button>
                   )
@@ -249,7 +237,7 @@ export function RequestsPage() {
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: formatDate(r.createdAt),
+                    text: r.createdAt,
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,

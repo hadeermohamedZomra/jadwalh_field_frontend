@@ -10,7 +10,7 @@ export interface GetServiceRequestsParams {
   page?: number
   search?: string
   date?: string
-  status?: string[]
+  status?: string
 }
 
 function getAuthApiBase(): string {

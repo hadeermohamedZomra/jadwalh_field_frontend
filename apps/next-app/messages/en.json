@@ -9,8 +9,27 @@
     "about": "About",
     "contact": "Contact"
   },
+  "common": {
+    "status": {
+      "pending": "Pending",
+      "in_review": "In review",
+      "new": "New",
+      "assessment_complete": "Assessment complete",
+      "overdue": "Overdue",
+      "unscheduled": "Unscheduled",
+      "converted": "Converted",
+      "approved": "Approved",
+      "draft": "Draft"
+    }
+  },
   "page": {
     "notFound": "Page Not Found"
+  },
+  "unauthorized": {
+    "title": "Access Denied",
+    "description": "You don't have permission to view this page. Please contact your administrator if you believe this is a mistake.",
+    "goBack": "Go Back",
+    "goHome": "Go to Home"
   },
   "auth": {
     "signIn": "Sign in",
@@ -80,6 +99,16 @@
     "lastActiveAt": "Last active",
     "requestedDate": "Requested",
     "loadingMore": "Loading more...",
+    "filter": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "unscheduled": "Unscheduled",
+      "upcoming": "Upcoming",
+      "assessment_complete": "Assessment complete",
+      "archived": "Archived",
+      "converted": "Converted",
+      "new": "New"
+    },
     "details": {
       "title": "Request",
       "notFound": "Request not found",
@@ -119,5 +148,15 @@
     "emptyState": "No invoices yet",
     "emptyStateHint": "Invoices from your service requests will appear here.",
     "fromTotal": "From total of {total}"
+  },
+  "referAFriend": {
+    "title": "Refer a Friend",
+    "reward": "Give 15% off, get 150 SAR credit",
+    "note": "Share your link — your friend gets a discount on their first service, and you earn credit.",
+    "linkLabel": "Your referral link",
+    "shareWhatsApp": "Share on WhatsApp",
+    "copyLink": "Copy link",
+    "copied": "Copied!",
+    "close": "Close"
   }
 }
