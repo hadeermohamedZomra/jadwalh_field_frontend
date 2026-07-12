@@ -70,7 +70,6 @@ const STATUS_FILTER_OPTIONS = [
   const {
     data,
     isPending,
-    isError,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -214,12 +213,6 @@ const STATUS_FILTER_OPTIONS = [
               </div>
             </div>
           ))}
-        </div>
-      ) : isError ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-          <p className="text-base font-medium text-red-600">
-            {t("requests.errorState")}
-          </p>
         </div>
       ) : requests.length > 0 ? (
         <>
