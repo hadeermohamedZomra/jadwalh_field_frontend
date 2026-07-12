@@ -48,33 +48,3 @@ export interface UpdateUserDto {
   email?: string
 }
 
-// Auth types
-export interface LoginDto {
-  email: string
-  password: string
-}
-
-export interface RegisterDto {
-  name: string
-  email: string
-  password: string
-}
-
-export interface AuthResponse {
-  user: User & {
-    tenants?: { tenant: string; provisioning_status?: number }[]
-  }
-  token: string
-  redirect_to?: number
-  data?: { email?: string; invitation_code?: string }
-}
-
-// OTP-based email login (send OTP → verify OTP)
-export interface SignInInputs {
-  email: string
-}
-
-export interface VerifyOtpInputs {
-  email: string
-  otp: string
-}

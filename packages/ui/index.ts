@@ -106,3 +106,5 @@ export type {
   DatePeriodFilterValue,
 } from './FilterDatePeriodSelect'
 export { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
+export { EmptyState } from './EmptyState'
+export type { EmptyStateProps } from './EmptyState'

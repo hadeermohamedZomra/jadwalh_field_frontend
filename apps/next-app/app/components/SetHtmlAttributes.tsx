@@ -7,6 +7,7 @@ interface SetHtmlAttributesProps {
   className: string
 }
 
+
 export function SetHtmlAttributes({ lang, className }: SetHtmlAttributesProps) {
   useEffect(() => {
     document.documentElement.setAttribute('lang', lang)

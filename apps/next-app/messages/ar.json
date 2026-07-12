@@ -1,4 +1,5 @@
 {
+  "locale": "ar",
   "app": {
     "title": "تطبيق Next.js",
     "welcome": "مرحباً"
@@ -8,8 +9,27 @@
     "about": "حول",
     "contact": "اتصل بنا"
   },
+  "common": {
+    "status": {
+      "pending": "قيد الإنتظار",
+      "in_review": "قيد المراجعة",
+      "new": "جديد",
+      "assessment_complete": "تم التقييم",
+      "overdue": "متأخر",
+      "unscheduled": "غير مجدول",
+      "converted": "تم التحويل",
+      "approved": "موافق عليه",
+      "draft": "مسودة"
+    }
+  },
   "page": {
     "notFound": "الصفحة غير موجودة"
+  },
+  "unauthorized": {
+    "title": "تم رفض الوصول",
+    "description": "ليس لديك صلاحية لعرض هذه الصفحة. يرجى الاتصال بالمسؤول إذا كنت تعتقد أن هذا خطأ.",
+    "goBack": "رجوع",
+    "goHome": "الذهاب للرئيسية"
   },
   "auth": {
     "signIn": "تسجيل الدخول",
@@ -32,7 +52,111 @@
     "changeEmail": "بريد خاطئ؟",
     "changeEmailLink": "تغيير البريد",
     "noEmailFound": "لم يتم العثور على بريد",
+    "emailNotRecognized": "عذراً، لا نتعرف على هذا البريد الإلكتروني. يرجى التحقق من الإملاء والمحاولة مرة أخرى.",
+    "wrongPassword": "رمز خاطئ.",
     "goBack": "رجوع",
     "logout": "تسجيل الخروج"
+  },
+  "header": {
+    "search": "بحث"
+  },
+  "sidebar": {
+    "newRequest": "طلب جديد",
+    "requests": "الطلبات",
+    "quotes": "عروض الأسعار",
+    "appointments": "المواعيد",
+    "invoices": "الفواتير",
+    "contactUs": "اتصل بنا",
+    "callUs": "اتصل",
+    "whatsapp": "واتساب",
+    "emailUs": "البريد الإلكتروني",
+    "logout": "تسجيل الخروج",
+    "referAFriend": "دعوة صديق",
+    "settings": "الإعدادات"
+  },
+  "listPage": {
+    "searchPlaceholder": "بحث…",
+    "filterButton": "تصفية",
+    "loading": "جاري التحميل...",
+    "noSearchResults": "لا توجد نتائج تطابق بحثك.",
+    "noItems": "لا توجد عناصر مع عوامل التصفية الحالية."
+  },
+  "requests": {
+    "title": "الطلبات",
+    "subtitle": "تتبع حالة طلبات الخدمة الخاصة بك",
+    "newRequest": "طلب جديد",
+    "emptyState": "لا توجد طلبات بعد",
+    "errorState": "فشل تحميل الطلبات",
+    "emptyStateHint": "قم بإنشاء طلب الخدمة الأول الخاص بك للبدء.",
+    "back": "رجوع",
+    "lastActiveAt": "آخر نشاط",
+    "requestedDate": "تاريخ الطلب",
+    "loadingMore": "جاري تحميل المزيد...",
+    "filter": {
+      "overdue": "متأخر",
+      "today": "اليوم",
+      "unscheduled": "غير مجدول",
+      "upcoming": "قريباً",
+      "assessment_complete": "تم التقييم",
+      "archived": "مؤرشف",
+      "converted": "تم التحويل",
+      "new": "جديد"
+    },
+    "details": {
+      "title": "الطلب",
+      "notFound": "الطلب غير موجود",
+      "edit": "تعديل",
+      "archive": "أرشفة",
+      "delete": "حذف",
+      "convertToJob": "تحويل إلى مهمة",
+      "convertToQuote": "تحويل إلى عرض سعر",
+      "archiveConfirmTitle": "أرشفة الطلب",
+      "archiveConfirmMessage": "هل أنت متأكد من رغبتك في أرشفة هذا الطلب؟",
+      "deleteConfirmTitle": "حذف الطلب",
+      "deleteConfirmMessage": "هل أنت متأكد من رغبتك في حذف هذا الطلب؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleteError": "فشل حذف الطلب"
+    }
+  },
+  "requestDetails": {
+    "date": "تاريخ الطلب",
+    "salesPerson": "المندوب المبيعات",
+    "description": "الوصف",
+    "shareImages": "شارك صور العمل المنجز",
+    "noImagesUploaded": "لا توجد صور مرفوعة"
+  },
+  "addRequest": {
+    "title": "طلب جديد",
+    "editTitle": "تعديل الطلب",
+    "description": "إنشاء طلب خدمة جديد"
+  },
+  "quotes": {
+    "title": "عروض الأسعار",
+    "subtitle": "مراجعة عروض الأسعار المرسلة إليك والموافقة عليها",
+    "newQuote": "عرض سعر جديد",
+    "emptyState": "لا توجد عروض أسعار بعد",
+    "emptyStateHint": "ستظهر عروض الأسعار من طلبات الخدمة الخاصة بك هنا."
+  },
+  "appointments": {
+    "title": "المواعيد",
+    "subtitle": "زيارات الخدمة القادمة والسابقة",
+    "emptyState": "لا توجد مواعيد بعد",
+    "emptyStateHint": "ستظهر زيارات الخدمة المجدولة هنا."
+  },
+  "invoices": {
+    "title": "الفواتير",
+    "subtitle": "عرض الفواتير ودفعها",
+    "emptyState": "لا توجد فواتير بعد",
+    "emptyStateHint": "ستظهر الفواتير من طلبات الخدمة الخاصة بك هنا.",
+    "fromTotal": "من إجمالي {total}"
+  },
+  "referAFriend": {
+    "title": "ادعُ صديقًا",
+    "reward": "اهدِ 15% خصم، واحصل على 150 ريال رصيد",
+    "note": "شارك رابطك — سيحصل صديقك على خصم في أول خدمة، وتحصل أنت على رصيد.",
+    "linkLabel": "رابط الدعوة الخاص بك",
+    "shareWhatsApp": "مشاركة عبر واتساب",
+    "copyLink": "نسخ الرابط",
+    "copied": "تم النسخ!",
+    "close": "إغلاق"
   }
 }
