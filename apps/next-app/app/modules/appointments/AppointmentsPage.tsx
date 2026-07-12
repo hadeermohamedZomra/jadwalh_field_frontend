@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
-import type { Appointment, AppointmentsFilters } from "./types";
+import { useAppointments } from "@/app/services";
+import type { Appointment } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
@@ -16,83 +17,29 @@ const STATUS_FILTER_OPTIONS = [
   { value: "cancelled", label: "Cancelled" },
 ] as const;
 
-const MOCK_APPOINTMENTS: Appointment[] = [
-  {
-    id: "apt-1042",
-    refCode: "APT-1042",
-    statusValue: "upcoming",
-    statusLabel: "Upcoming",
-    dateTime: "Thu, 2 Jul 2026 · 10:00 AM",
-    location: "Al Yasmin, Riyadh",
-  },
-  {
-    id: "apt-1045",
-    refCode: "APT-1045",
-    statusValue: "upcoming",
-    statusLabel: "Upcoming",
-    dateTime: "Sat, 5 Jul 2026 · 4:00 PM",
-    location: "Al Olaya, Riyadh",
-  },
-  {
-    id: "apt-1021",
-    refCode: "APT-1021",
-    statusValue: "done",
-    statusLabel: "Done",
-    dateTime: "Mon, 15 Jun 2026 · 9:00 AM",
-    location: "Al Yasmin, Riyadh",
-  },
-  {
-    id: "apt-1009",
-    refCode: "APT-1009",
-    statusValue: "done",
-    statusLabel: "Done",
-    dateTime: "Tue, 27 May 2026 · 1:00 PM",
-    location: "Al Narjis, Riyadh",
-  },
-];
-
 const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "neutral" | "default"> = {
   upcoming: "neutral",
   done: "success",
   cancelled: "danger",
 };
 
-function filterAppointments(
-  items: Appointment[],
-  filters: AppointmentsFilters,
-): Appointment[] {
-  let result = [...items];
-  if (filters.search) {
-    const q = filters.search.toLowerCase();
-    result = result.filter(
-      (a) =>
-        a.refCode.toLowerCase().includes(q) ||
-        a.location.toLowerCase().includes(q),
-    );
-  }
-  if (filters.status) {
-    result = result.filter((a) => a.statusValue === filters.status);
-  }
-  return result;
-}
-
 export function AppointmentsPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const filters: AppointmentsFilters = useMemo(
-    () => ({
-      search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
-      status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
-    }),
-    [searchParams],
-  );
+  const filters = useMemo(() => {
+    const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
+    const trimmedSearch = rawSearch.trim();
+    return {
+      search: trimmedSearch || undefined,
+      status: searchParams.get(SEARCH_PARAM_STATUS) || undefined,
+    };
+  }, [searchParams]);
 
-  const filtered = useMemo(
-    () => filterAppointments(MOCK_APPOINTMENTS, filters),
-    [filters],
-  );
+  const hasActiveFilters = Boolean(filters.search || filters.status);
+
+  const { data: filtered = [], isLoading } = useAppointments(filters);
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -148,7 +95,7 @@ export function AppointmentsPage() {
             <Search size={16} strokeWidth={2} />
             <input
               placeholder={t("listPage.searchPlaceholder")}
-              value={filters.search}
+              value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
               onChange={handleSearchChange}
               className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
@@ -191,8 +138,12 @@ export function AppointmentsPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {filtered.length > 0 ? (
-          filtered.map((a) => (
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
+          </div>
+        ) : filtered.length > 0 ? (
+          filtered.map((a: Appointment) => (
             <ListCard
               key={a.id}
               refCode={a.refCode}
@@ -209,6 +160,15 @@ export function AppointmentsPage() {
               ]}
             />
           ))
+        ) : hasActiveFilters ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-base font-medium text-gray-700">
+              {t("appointments.noSearchResults")}
+            </p>
+            <p className="mt-2 max-w-md text-sm text-gray-500">
+              {t("appointments.noSearchResultsHint")}
+            </p>
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="text-base font-medium text-gray-700">

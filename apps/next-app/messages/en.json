@@ -93,8 +93,9 @@
     "subtitle": "Track the status of your service requests",
     "newRequest": "New Request",
     "emptyState": "No requests yet",
+    "emptyStateTitle": "Get work done",
     "errorState": "Failed to load requests",
-    "emptyStateHint": "Create your first service request to get started.",
+    "emptyStateHint": "Send us a request to fill us in on the details.",
     "back": "Back",
     "lastActiveAt": "Last active",
     "requestedDate": "Requested",
@@ -134,19 +135,25 @@
     "subtitle": "Review and approve quotations sent to you",
     "newQuote": "New Quote",
     "emptyState": "No quotations yet",
-    "emptyStateHint": "Quotations from your service requests will appear here."
+    "emptyStateHint": "Quotations from your service requests will appear here.",
+    "noSearchResults": "No quotations match your search.",
+    "noSearchResultsHint": "Try a different search term or clear your filters."
   },
   "appointments": {
     "title": "Appointments",
     "subtitle": "Your upcoming and past service visits",
     "emptyState": "No appointments yet",
-    "emptyStateHint": "Scheduled service visits will appear here."
+    "emptyStateHint": "Scheduled service visits will appear here.",
+    "noSearchResults": "No appointments match your search.",
+    "noSearchResultsHint": "Try a different search term or clear your filters."
   },
   "invoices": {
     "title": "Invoices",
     "subtitle": "View and pay your invoices",
     "emptyState": "No invoices yet",
     "emptyStateHint": "Invoices from your service requests will appear here.",
+    "noSearchResults": "No invoices match your search.",
+    "noSearchResultsHint": "Try a different search term or clear your filters.",
     "fromTotal": "From total of {total}"
   },
   "referAFriend": {

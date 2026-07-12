@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
-import type { Invoice, InvoicesFilters } from "./types";
+import { useInvoices } from "@/app/services";
+import type { Invoice } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
@@ -16,85 +17,29 @@ const STATUS_FILTER_OPTIONS = [
   { value: "paid", label: "Paid" },
 ] as const;
 
-const MOCK_INVOICES: Invoice[] = [
-  {
-    id: "in1",
-    refCode: "INV-5520",
-    statusValue: "past_due",
-    statusLabel: "Past due",
-    serviceName: "Annual AC maintenance contract",
-    dueLabel: "Due 20 Jun 2026",
-    location: "Al Yasmin, Riyadh",
-    amount: "2,438.00 SAR",
-    totalAmount: "4,876.00 SAR",
-  },
-  {
-    id: "in2",
-    refCode: "INV-5511",
-    statusValue: "sent",
-    statusLabel: "Sent but not due",
-    serviceName: "Bathroom plumbing repair",
-    dueLabel: "Due 15 Jul 2026",
-    location: "Al Olaya, Riyadh",
-    amount: "724.50 SAR",
-    totalAmount: "724.50 SAR",
-  },
-  {
-    id: "in3",
-    refCode: "INV-5498",
-    statusValue: "paid",
-    statusLabel: "Paid",
-    serviceName: "Villa deep cleaning",
-    dueLabel: "Paid 12 Jun 2026",
-    location: "Al Yasmin, Riyadh",
-    amount: "690.00 SAR",
-    totalAmount: "690.00 SAR",
-  },
-];
-
 const statusVariantMap: Record<string, "warning" | "success" | "info" | "danger" | "neutral" | "default"> = {
   past_due: "warning",
   sent: "info",
   paid: "success",
 };
 
-function filterInvoices(
-  items: Invoice[],
-  filters: InvoicesFilters,
-): Invoice[] {
-  let result = [...items];
-  if (filters.search) {
-    const q = filters.search.toLowerCase();
-    result = result.filter(
-      (inv) =>
-        inv.refCode.toLowerCase().includes(q) ||
-        inv.serviceName.toLowerCase().includes(q) ||
-        inv.location.toLowerCase().includes(q),
-    );
-  }
-  if (filters.status) {
-    result = result.filter((inv) => inv.statusValue === filters.status);
-  }
-  return result;
-}
-
 export function InvoicesPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const filters: InvoicesFilters = useMemo(
-    () => ({
-      search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
-      status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
-    }),
-    [searchParams],
-  );
+  const filters = useMemo(() => {
+    const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
+    const trimmedSearch = rawSearch.trim();
+    return {
+      search: trimmedSearch || undefined,
+      status: searchParams.get(SEARCH_PARAM_STATUS) || undefined,
+    };
+  }, [searchParams]);
 
-  const filtered = useMemo(
-    () => filterInvoices(MOCK_INVOICES, filters),
-    [filters],
-  );
+  const hasActiveFilters = Boolean(filters.search || filters.status);
+
+  const { data: filtered = [], isLoading } = useInvoices(filters);
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -150,7 +95,7 @@ export function InvoicesPage() {
             <Search size={16} strokeWidth={2} />
             <input
               placeholder={t("listPage.searchPlaceholder")}
-              value={filters.search}
+              value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
               onChange={handleSearchChange}
               className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
@@ -193,8 +138,12 @@ export function InvoicesPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {filtered.length > 0 ? (
-          filtered.map((inv) => (
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
+          </div>
+        ) : filtered.length > 0 ? (
+          filtered.map((inv: Invoice) => (
             <ListCard
               key={inv.id}
               href={`/clienthub/invoices/${inv.id}/pay`}
@@ -204,7 +153,6 @@ export function InvoicesPage() {
                 variant: statusVariantMap[inv.statusValue] ?? "default",
               }}
               title={inv.serviceName}
-              // titleClassName="mt-1 text-[14px] font-medium text-[var(--gray-600)]"
               metaItems={[
                 {
                   icon: <Calendar size={12.5} strokeWidth={2} />,
@@ -218,6 +166,15 @@ export function InvoicesPage() {
               amount={inv.amount}
             />
           ))
+        ) : hasActiveFilters ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-base font-medium text-gray-700">
+              {t("invoices.noSearchResults")}
+            </p>
+            <p className="mt-2 max-w-md text-sm text-gray-500">
+              {t("invoices.noSearchResultsHint")}
+            </p>
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="text-base font-medium text-gray-700">

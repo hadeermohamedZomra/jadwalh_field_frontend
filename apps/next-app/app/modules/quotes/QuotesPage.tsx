@@ -5,7 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Calendar, MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
-import type { Quote, QuotesFilters } from "./types";
+import { useQuotes } from "@/app/services";
+import type { Quote } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
@@ -17,41 +18,6 @@ const STATUS_FILTER_OPTIONS = [
   { value: "draft", label: "Draft" },
   { value: "rejected", label: "Rejected" },
 ] as const;
-
-const MOCK_QUOTES: Quote[] = [
-  {
-    id: "qt1",
-    title: "Annual AC maintenance contract for 4 split units.",
-    clientName: "Ahmed Al-Saud",
-    location: "Al Yasmin, Riyadh",
-    street: "Al Yasmin",
-    city: "Riyadh",
-    province: "Riyadh Province",
-    status: "pending",
-    statusValue: "in_review",
-    statusKey: 2,
-    statusLabel: "In Review",
-    createdAt: "2026-06-26T10:00:00Z",
-    code: "QT-7841",
-    amount: "2,438.00 SAR",
-  },
-  {
-    id: "qt2",
-    title: "Bathroom plumbing repair and mixer tap replacement.",
-    clientName: "Nora Al-Otaibi",
-    location: "Al Olaya, Riyadh",
-    street: "Al Olaya",
-    city: "Riyadh",
-    province: "Riyadh Province",
-    status: "approved",
-    statusValue: "approved",
-    statusKey: 4,
-    statusLabel: "Approved",
-    createdAt: "2026-06-18T14:30:00Z",
-    code: "QT-7836",
-    amount: "724.50 SAR",
-  },
-];
 
 const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "default"> = {
   pending: "warning",
@@ -75,40 +41,23 @@ function formatDate(dateStr: string): string {
   });
 }
 
-function filterQuotes(quotes: Quote[], filters: QuotesFilters): Quote[] {
-  let result = [...quotes];
-  if (filters.search) {
-    const q = filters.search.toLowerCase();
-    result = result.filter(
-      (r) =>
-        r.title.toLowerCase().includes(q) ||
-        r.code?.toLowerCase().includes(q) ||
-        r.clientName.toLowerCase().includes(q),
-    );
-  }
-  if (filters.status) {
-    result = result.filter((r) => r.statusValue === filters.status);
-  }
-  return result;
-}
-
 export function QuotesPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const filters: QuotesFilters = useMemo(
-    () => ({
-      search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
-      status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
-    }),
-    [searchParams],
-  );
+  const filters = useMemo(() => {
+    const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
+    const trimmedSearch = rawSearch.trim();
+    return {
+      search: trimmedSearch || undefined,
+      status: searchParams.get(SEARCH_PARAM_STATUS) || undefined,
+    };
+  }, [searchParams]);
 
-  const filtered = useMemo(
-    () => filterQuotes(MOCK_QUOTES, filters),
-    [filters],
-  );
+  const hasActiveFilters = Boolean(filters.search || filters.status);
+
+  const { data: filtered = [], isLoading } = useQuotes(filters);
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -164,7 +113,7 @@ export function QuotesPage() {
             <Search size={16} strokeWidth={2} />
             <input
               placeholder={t("listPage.searchPlaceholder")}
-              value={filters.search}
+              value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
               onChange={handleSearchChange}
               className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
@@ -207,8 +156,12 @@ export function QuotesPage() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {filtered.length > 0 ? (
-          filtered.map((q) => (
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
+          </div>
+        ) : filtered.length > 0 ? (
+          filtered.map((q: Quote) => (
             <ListCard
               key={q.id}
               href={`/clienthub/quotes/${q.id}`}
@@ -231,14 +184,23 @@ export function QuotesPage() {
               amount={q.amount}
             />
           ))
+        ) : hasActiveFilters ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-base font-medium text-gray-700">
+              {t("quotes.noSearchResults")}
+            </p>
+            <p className="mt-2 max-w-md text-sm text-gray-500">
+              {t("quotes.noSearchResultsHint")}
+            </p>
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-              <p className="text-base font-medium text-gray-700">
-                {t("quotes.emptyState")}
-              </p>
-              <p className="mt-2 max-w-md text-sm text-gray-500">
-                {t("quotes.emptyStateHint")}
-              </p>
+            <p className="text-base font-medium text-gray-700">
+              {t("quotes.emptyState")}
+            </p>
+            <p className="mt-2 max-w-md text-sm text-gray-500">
+              {t("quotes.emptyStateHint")}
+            </p>
           </div>
         )}
       </div>

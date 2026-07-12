@@ -1,9 +1,9 @@
-import './globals.css'
 import type { Viewport } from 'next'
 import { ReactNode } from 'react'
 import { Providers } from './providers'
 import { I18nProvider } from './providers/I18nProvider'
 import { LangProvider } from './contexts/LangContext'
+import './globals.css'
 
 export const viewport: Viewport = {
   width: 'device-width',
