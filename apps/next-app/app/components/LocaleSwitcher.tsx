@@ -1,34 +1,18 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
-import { useLocale } from 'next-intl'
-import { locales, type Locale } from '../../i18n'
+import { useLang } from '../contexts/LangContext'
 
 export function LocaleSwitcher() {
-  const router = useRouter()
-  const pathname = usePathname()
-  const locale = useLocale()
-
-  const switchLocale = (newLocale: Locale) => {
-    if (newLocale === locale) return
-    
-    // Get pathname without locale prefix
-    const segments = pathname.split('/').filter(Boolean)
-    const pathWithoutLocale = segments.length > 1 && segments[0] !== newLocale
-      ? '/' + segments.slice(1).join('/')
-      : '/'
-    // Navigate to new locale
-    router.push(`/${newLocale}${pathWithoutLocale}`)
-  }
+  const { lang, setLang } = useLang()
 
   return (
     <div className="flex gap-2">
-      {locales.map((loc) => (
+      {(['en', 'ar'] as const).map((loc) => (
         <button
           key={loc}
-          onClick={() => switchLocale(loc)}
+          onClick={() => setLang(loc)}
           className={`px-3 py-1 rounded ${
-            locale === loc
+            lang === loc
               ? 'bg-blue-600 text-white'
               : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
           }`}

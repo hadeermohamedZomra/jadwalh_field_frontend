@@ -4,15 +4,14 @@ This directory contains all the root-level providers for the Next.js application
 
 ## Available Providers
 
-### 1. IntlProvider (next-intl)
-- Handled by `next-intl` middleware and `[locale]/layout.tsx`
+### 1. TranslationsProvider
+- Handled by `LangContext` with `localStorage`-based language (`lang` key)
 - Supports multiple locales: `en`, `ar`
 - Messages are stored in `messages/*.json` files
-- Locale is part of the URL path (`/en`, `/ar`)
 
 **Usage:**
 ```tsx
-import { useTranslations } from 'next-intl'
+import { useTranslations } from '@/app/contexts/TranslationsProvider'
 
 export default function MyPage() {
   const t = useTranslations()
@@ -69,16 +68,14 @@ export default function MyComponent() {
 
 ### 4. Providers (`index.tsx`)
 - Combines all providers
-- Note: IntlProvider is handled separately by next-intl
+- Note: TranslationsProvider is handled by LangContext with localStorage
 
 ## Internationalization Setup
 
-The app uses `next-intl` for internationalization:
-
 - **Messages**: Stored in `messages/*.json`
-- **Locale routing**: URLs include locale (`/en/about`, `/ar/about`)
-- **Middleware**: `middleware.ts` handles locale detection
-- **Configuration**: `i18n.ts` configures next-intl
+- **Language source**: `localStorage.getItem('lang')` — default `'en'`
+- **RTL/LTR**: Handled by `LangContext` via `document.documentElement.dir`
+- **No URL prefix**: Routes use fixed paths (`/clienthub/...`, `/login`)
 
 ## Adding New Providers
 

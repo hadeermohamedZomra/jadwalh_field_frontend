@@ -1,8 +1,16 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { configureStore, createSlice } from '@reduxjs/toolkit'
+
+const appSlice = createSlice({
+  name: 'app',
+  initialState: {},
+  reducers: {},
+})
 
 export const makeStore = () => {
   return configureStore({
-    reducer: {},
+    reducer: {
+      app: appSlice.reducer,
+    },
   })
 }
 

@@ -8,7 +8,7 @@
 
 // Client-side services (React Query hooks)
 export * from './user-service'
-export * from './auth-service'
+export * from './request-service'
 
 // Types
 export * from './types'
