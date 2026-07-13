@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { toast } from "react-toastify";
 import {
   Link,
   useLocation,
@@ -82,6 +83,16 @@ function isUnauthorizedError(error: unknown): boolean {
   return status === 401;
 }
 
+function extractBackendErrorMessage(error: unknown): string | null {
+  if (error == null || typeof error !== "object") return null;
+  const data = (error as { response?: { data?: unknown } }).response?.data;
+  if (data != null && typeof data === "object" && "error" in data) {
+    const msg = (data as Record<string, unknown>).error;
+    if (typeof msg === "string" && msg.trim()) return msg.trim();
+  }
+  return null;
+}
+
 async function resolveVerifyEmailUserId(
   searchParams: URLSearchParams,
   profileFromStore: ReturnType<typeof getProfileData>,
@@ -152,8 +163,14 @@ export function EmailVerifiedPage() {
           await queryClient.invalidateQueries({ queryKey: ["profile-data"] });
         }
       } catch (error) {
-        if (!cancelled && isUnauthorizedError(error)) {
+        if (cancelled) return;
+        if (isUnauthorizedError(error)) {
           navigate("/login", { replace: true, state: { redirectTo: returnTo } });
+          return;
+        }
+        const msg = extractBackendErrorMessage(error);
+        if (msg) {
+          toast.error(msg);
         }
       }
     })();
