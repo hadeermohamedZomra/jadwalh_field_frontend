@@ -8,24 +8,22 @@ import { useInfiniteServiceRequests } from "@/app/services"
 import { useTranslation } from "react-i18next"
 import { useTenant } from "@/app/hooks/useTenant"
 import type { Request } from "./types"
+import { getEnumsData } from "@/app/store/enums.slice"
+import { useSelector } from "react-redux"
 
-
-
-const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "default"> = {
-  pending: "warning",
-  in_review: "warning",
-  new: "info",
-  assessment_complete: "success",
-  overdue: "danger",
-  unscheduled: "default",
-  converted: "success",
-  approved: "success",
-  draft: "default",
+const statusVariantMap: Record<number, "warning" | "success" | "danger" | "info" | "default"> = {
+  1: "default",    // Archived
+  2: "success",    // Assessment Complete
+  3: "success",    // Converted
+  4: "info",       // New
+  5: "danger",     // Overdue
+  6: "warning",    // Today
+  7: "default",    // Unscheduled
+  8: "info",       // Upcoming
 }
 
-function formatProperty(r: Request): string {
-  const parts = [r.street, r.city, r.province].filter(Boolean)
-  return parts.length ? parts.join(", ") : (r.location ?? "")
+function formatAddress(addr: Request["address"]): string {
+  return [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
 }
 
 
@@ -34,6 +32,8 @@ export function RequestsPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { path } = useTenant()
+  const { enums } = useSelector(getEnumsData)
+  console.log("enums", enums)
 
 
 const SEARCH_PARAM_SEARCH = "search"
@@ -41,14 +41,14 @@ const SEARCH_PARAM_DATE = "date"
 const SEARCH_PARAM_STATUS = "status"
 
 const STATUS_FILTER_OPTIONS = [
-  { value: "overdue", label: t("requests.filter.overdue") },
-  { value: "today", label: t("requests.filter.today") },
-  { value: "unscheduled", label: t("requests.filter.unscheduled") },
-  { value: "upcoming", label: t("requests.filter.upcoming") },
-  { value: "assessment_complete", label: t("requests.filter.assessment_complete") },
-  { value: "archived", label: t("requests.filter.archived") },
-  { value: "converted", label: t("requests.filter.converted") },
-  { value: "new", label: t("requests.filter.new") },
+  { value: "5", label: t("requests.filter.overdue") },
+  { value: "6", label: t("requests.filter.today") },
+  { value: "7", label: t("requests.filter.unscheduled") },
+  { value: "8", label: t("requests.filter.upcoming") },
+  { value: "2", label: t("requests.filter.assessment_complete") },
+  { value: "1", label: t("requests.filter.archived") },
+  { value: "3", label: t("requests.filter.converted") },
+  { value: "4", label: t("requests.filter.new") },
 ] as const
 
   const filters = useMemo(
@@ -221,24 +221,32 @@ const STATUS_FILTER_OPTIONS = [
           <div className="flex flex-col gap-4">
             {requests.map((r) => (
               <ListCard
-                key={r.id}
-                href={path(`/clienthub/requests/${r.id}`)}
-                refCode={r.code ?? ""}
+                key={r.uuid}
+                href={path(`/clienthub/requests/${r.uuid}`)}
+                refCode=""
                 status={{
-                  label: r.statusLabel,
-                  variant: statusVariantMap[r.statusValue] ?? "default",
+                  label: r.status_value,
+                  variant: statusVariantMap[r.status_key] ?? "default",
                 }}
                 title={r.title}
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: r.createdAt,
+                    text: r.assessment_date,
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
-                    text: formatProperty(r),
+                    text: formatAddress(r.address),
                   },
                 ]}
+                thumbs={r.attachments?.slice(0, 3).map((a) => (
+                  <img
+                    key={a.url}
+                    src={a.url}
+                    alt={a.name}
+                    className="size-12 rounded-lg object-cover"
+                  />
+                ))}
               />
             ))}
           </div>

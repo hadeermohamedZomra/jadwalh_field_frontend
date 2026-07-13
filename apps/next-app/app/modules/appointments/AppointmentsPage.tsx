@@ -1,34 +1,46 @@
-'use client'
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MapPin, Search, ListFilter } from "lucide-react";
+import { MapPin, Search, ListFilter, Loader2, BadgeCheck } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { useAppointments } from "@/app/services";
+import { mapStatusToVariant } from "@/app/services/appointment-service";
 import { useTenant } from "@/app/hooks/useTenant";
+import { useSelector } from "react-redux";
+import { getEnumsData } from "@/app/store/enums.slice";
 import type { Appointment } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
-
-const STATUS_FILTER_OPTIONS = [
-  { value: "upcoming", label: "Upcoming" },
-  { value: "done", label: "Done" },
-  { value: "cancelled", label: "Cancelled" },
-] as const;
-
-const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "neutral" | "default"> = {
-  upcoming: "neutral",
-  done: "success",
-  cancelled: "danger",
-};
 
 export function AppointmentsPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { path } = useTenant();
+  const { enums } = useSelector(getEnumsData);
+
+  const STATUS_FILTER_OPTIONS = useMemo(() => {
+    const statusEnum = enums?.service_request_status_enum;
+    if (!Array.isArray(statusEnum)) return [];
+
+    const find = (label: string) =>
+      statusEnum.find((item: { label: string; value: string }) => item.label === label);
+
+    return [
+      { match: find("Overdue"), i18nKey: "requests.filter.overdue" },
+      { match: find("Today"), i18nKey: "requests.filter.today" },
+      { match: find("Upcoming"), i18nKey: "requests.filter.upcoming" },
+      { match: find("Assessment Complete"), i18nKey: "requests.filter.assessment_complete" },
+    ]
+      .filter((o) => o.match != null)
+      .map((o) => ({
+        value: (o.match as { label: string; value: string }).value,
+        label: t(o.i18nKey),
+      }));
+  }, [enums, t]);
 
   const filters = useMemo(() => {
     const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
@@ -41,14 +53,26 @@ export function AppointmentsPage() {
 
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
-  const { data: filtered = [], isLoading } = useAppointments(filters);
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useAppointments(filters);
+
+  const appointments = useMemo(
+    () => data?.pages.flatMap((page) => page.data) ?? [],
+    [data],
+  );
+
+  const lastPageMeta = data?.pages[data.pages.length - 1]?.meta;
+  const total = lastPageMeta?.total ?? 0;
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+      if (
+        statusDropdownRef.current &&
+        !statusDropdownRef.current.contains(e.target as Node)
+      ) {
         setStatusDropdownOpen(false);
       }
     }
@@ -66,7 +90,7 @@ export function AppointmentsPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`${path('/clienthub/appointments')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
@@ -76,7 +100,7 @@ export function AppointmentsPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`${path('/clienthub/appointments')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
@@ -114,7 +138,10 @@ export function AppointmentsPage() {
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
               {filters.status && (
-                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
+                <span
+                  className="rounded-full bg-[#4f46e5]"
+                  style={{ width: 6, height: 6 }}
+                />
               )}
             </button>
             {statusDropdownOpen && (
@@ -126,7 +153,9 @@ export function AppointmentsPage() {
                       key={opt.value}
                       onClick={() => handleStatusToggle(opt.value)}
                       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                        selected ? "font-semibold text-[#4f46e5] bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                        selected
+                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
                       }`}
                     >
                       {opt.label}
@@ -144,24 +173,62 @@ export function AppointmentsPage() {
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
           </div>
-        ) : filtered.length > 0 ? (
-          filtered.map((a: Appointment) => (
-            <ListCard
-              key={a.id}
-              refCode={a.refCode}
-              status={{
-                label: a.statusLabel,
-                variant: statusVariantMap[a.statusValue] ?? "neutral",
-              }}
-              date={a.dateTime}
-              metaItems={[
-                {
-                  icon: <MapPin size={12.5} strokeWidth={2} />,
-                  text: a.location,
-                },
-              ]}
-            />
-          ))
+        ) : appointments.length > 0 ? (
+          <>
+            {appointments.map((a: Appointment) => (
+              <ListCard
+                key={a.id}
+                href={path(`/clienthub/appointments/${a.id}`)}
+                status={{
+                  label: a.statusLabel,
+                  variant: mapStatusToVariant(a.statusLabel),
+                }}
+                date={a.dateTime}
+                metaItems={[
+                  {
+                    icon: <MapPin size={12.5} strokeWidth={2} />,
+                    text: a.location,
+                  },
+                ]}
+                thumbs={
+                  a.isConfirmed
+                    ? [
+                        <span
+                          key="confirmed"
+                          title={t("appointments.confirmed")}
+                          className="inline-flex items-center justify-center"
+                        >
+                          <BadgeCheck
+                            size={20}
+                            className="text-[#15803d]"
+                            strokeWidth={1.5}
+                          />
+                        </span>,
+                      ]
+                    : undefined
+                }
+              />
+            ))}
+
+            {hasNextPage && (
+              <button
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="inline-flex items-center justify-center gap-2 self-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+              >
+                {isFetchingNextPage ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : null}
+                {t("appointments.loadMore")}
+              </button>
+            )}
+
+            {total > 0 && (
+              <p className="text-center text-xs text-gray-400">
+                {appointments.length} / {total}
+              </p>
+            )}
+          </>
         ) : hasActiveFilters ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="text-base font-medium text-gray-700">

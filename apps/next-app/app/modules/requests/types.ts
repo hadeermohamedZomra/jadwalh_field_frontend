@@ -1,30 +1,25 @@
-import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { Note } from "./components/note/types";
-import type { ClientStatus } from "../clients/types";
+
+export interface RequestAttachment {
+  name: string;
+  url: string;
+  size: string;
+}
+
+export interface RequestAddress {
+  street: string;
+  city: string;
+  province: string;
+}
 
 export interface Request {
-  id: string;
+  uuid: string;
   title: string;
-  clientName: string;
-  clientTitle: string;
-  clientImageUrl?: string;
-  clientId?: string;
-  clientStatusKey: number;
-  clientStatusLabel: string;
-  clientStatus: ClientStatus;
-  companyName?: string;
-  location?: string;
-  street?: string;
-  city?: string;
-  province?: string;
-  status: StatusBadgeStatus;
-  statusValue: string;
-  statusKey: number;
-  statusLabel: string;
-  createdAt: string;
-  serviceType?: string;
-  code?: string;
-  clientEmail?: string;
+  status_key: number;
+  status_value: string;
+  address: RequestAddress;
+  assessment_date: string;
+  attachments: RequestAttachment[];
 }
 
 export interface RequestsFilters {
@@ -62,12 +57,7 @@ export interface ScheduleAssessment {
 }
 
 export interface RequestDetail extends Request {
-  requestNumber: string;
-  date: string;
-  description: string;
-  images?: RequestDetailImage[];
-  attachments?: RequestDetailImage[];
+  description?: string;
   scheduleAssessments?: ScheduleAssessment[];
   notes?: Note[];
-  isAssessmentCompleted: boolean;
 }

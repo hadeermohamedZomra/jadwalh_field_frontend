@@ -1,4 +1,4 @@
-import type { FilterMultiselectOption, StatusBadgeStatus } from "@jadwalh-field/ui";
+import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 
 export const ServiceRequestStatusEnum = {
   Archived: 1,
@@ -14,40 +14,13 @@ export const ServiceRequestStatusEnum = {
 export type ServiceRequestStatusKey =
   (typeof ServiceRequestStatusEnum)[keyof typeof ServiceRequestStatusEnum];
 
-const LABEL_BY_KEY: Record<ServiceRequestStatusKey, string> = {
-  1: "Archived",
-  2: "Assessment Complete",
-  3: "Converted",
-  4: "New",
-  5: "Overdue",
-  6: "Today",
-  7: "Unscheduled",
-  8: "Upcoming",
-};
-
-const BADGE_BY_KEY: Record<ServiceRequestStatusKey, StatusBadgeStatus> = {
-  1: "archived",
-  2: "assessment_complete",
-  3: "converted",
-  4: "new",
-  5: "overdue",
-  6: "today",
-  7: "unscheduled",
-  8: "upcoming",
-};
-
-export const SERVICE_REQUEST_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] = (
-  [
-    ServiceRequestStatusEnum.Archived,
-    ServiceRequestStatusEnum.AssessmentComplete,
-    ServiceRequestStatusEnum.Converted,
-    ServiceRequestStatusEnum.New,
-    ServiceRequestStatusEnum.Overdue,
-    ServiceRequestStatusEnum.Today,
-    ServiceRequestStatusEnum.Unscheduled,
-    ServiceRequestStatusEnum.Upcoming,
-  ] as const
-).map((key) => ({
-  value: String(key),
-  label: LABEL_BY_KEY[key],
-}));
+export const SERVICE_REQUEST_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] = [
+  { value: String(ServiceRequestStatusEnum.Overdue), label: "Overdue" },
+  { value: String(ServiceRequestStatusEnum.Today), label: "Today" },
+  { value: String(ServiceRequestStatusEnum.Unscheduled), label: "Unscheduled" },
+  { value: String(ServiceRequestStatusEnum.Upcoming), label: "Upcoming" },
+  { value: String(ServiceRequestStatusEnum.AssessmentComplete), label: "Assessment Complete" },
+  { value: String(ServiceRequestStatusEnum.Archived), label: "Archived" },
+  { value: String(ServiceRequestStatusEnum.Converted), label: "Converted" },
+  { value: String(ServiceRequestStatusEnum.New), label: "New" },
+];

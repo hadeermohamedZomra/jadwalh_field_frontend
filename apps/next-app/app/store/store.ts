@@ -1,5 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit'
 import authReducer from './auth.slice'
+import enumsReducer from './enums.slice'
 import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
 
 const appSlice = createSlice({
@@ -16,6 +17,7 @@ export const makeStore = () => {
     reducer: {
       app: appSlice.reducer,
       auth: authReducer,
+      enumsData: enumsReducer,
     },
     preloadedState: {
       auth: {

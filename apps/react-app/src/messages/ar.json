@@ -695,6 +695,7 @@
   "quotes.sendEmail.variables.quoteNumber": "رقم عرض السعر",
   "quotes.sendEmail.variables.quoteTotal": "إجمالي عرض السعر",
   "quotes.sendEmail.variables.quoteSentDate": "تاريخ إرسال عرض السعر",
+  "quotes.sendEmail.variables.quoteDaysAgoSent": "عدد الأيام منذ الإرسال",
   "quotes.sendEmail.variables.quoteLabel": "تسمية عرض السعر",
   "quotes.sendEmail.variables.depositAmount": "مبلغ الدفعة الأولى",
   "quotes.sendEmail.variables.discountAmount": "مبلغ الخصم",

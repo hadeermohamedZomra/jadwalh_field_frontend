@@ -13,7 +13,7 @@ type PropertyAddressCardLineFields = {
 export function formatPropertyAddressCardLine(
   address: PropertyAddressCardLineFields,
 ): string {
-  const parts = [address.city, address.province, address.street]
+  const parts = [address.street, address.city, address.province]
     .map((s) => (s == null ? "" : String(s).trim()))
     .filter(Boolean);
   if (parts.length > 0) return parts.join(", ");

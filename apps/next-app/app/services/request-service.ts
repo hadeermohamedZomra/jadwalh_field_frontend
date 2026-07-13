@@ -3,7 +3,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '@jadwalh-field/utils'
-import type { PaginatedResponse } from './types'
 import type { Request } from '../modules/requests/types'
 
 export interface GetServiceRequestsParams {
@@ -21,11 +20,21 @@ function getAuthApiBase(): string {
   return base.replace(/\/$/, '')
 }
 
+interface ServiceRequestsResponse {
+  data: Request[]
+  meta?: {
+    current_page: number
+    last_page: number
+    limit: number
+    total: number
+  }
+}
+
 async function fetchServiceRequests(
   params?: GetServiceRequestsParams,
-): Promise<{ data: Request[]; meta: PaginatedResponse<unknown>['meta'] }> {
+): Promise<{ data: Request[]; meta: NonNullable<ServiceRequestsResponse['meta']> }> {
   const tenant = getAuthTenant()
-  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/member/service-requests`
+  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/client-hub/service-requests`
 
   const queryParams = new URLSearchParams()
   if (params?.page) queryParams.set('page', String(params.page))
@@ -35,21 +44,15 @@ async function fetchServiceRequests(
     for (const s of params.status) queryParams.append('status', s)
   }
 
-  const { data: body } = await instance.get<unknown>(
+  const { data: body } = await instance.get<ServiceRequestsResponse>(
     `${url}?${queryParams.toString()}`,
   )
 
   const rows: Request[] = Array.isArray(body)
     ? (body as Request[])
-    : (body as Record<string, unknown>)?.data
-      ? Array.isArray((body as Record<string, unknown>).data)
-        ? ((body as Record<string, unknown>).data as Request[])
-        : []
-      : []
+    : (body as ServiceRequestsResponse)?.data ?? []
 
-  const meta = (body as Record<string, unknown>)?.meta as
-    | PaginatedResponse<unknown>['meta']
-    | undefined
+  const meta = (body as ServiceRequestsResponse)?.meta
 
   return {
     data: rows,

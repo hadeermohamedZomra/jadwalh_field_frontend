@@ -28,6 +28,7 @@ export type EmailTemplateVariable =
   | "QUOTE_ADDRESS"
   | "QUOTE_NUMBER"
   | "QUOTE_SENT_DATE"
+  | "QUOTE_DAYS_AGO_SENT"
   | "QUOTE_TOTAL"
   | "QUOTE_LABEL";
 
@@ -346,6 +347,13 @@ export const QUOTE_VARIABLE_GROUPS: EmailTemplateVariableGroup[] = [
         labelAr: "تاريخ الإرسال",
         previewValueEn: "June 25, 2026",
         previewValueAr: "٢٥ يونيو ٢٠٢٦",
+      },
+      {
+        placeholder: "QUOTE_DAYS_AGO_SENT",
+        labelEn: "Days Since Sent",
+        labelAr: "عدد الأيام منذ الإرسال",
+        previewValueEn: "5",
+        previewValueAr: "٥",
       },
       {
         placeholder: "QUOTE_TOTAL",

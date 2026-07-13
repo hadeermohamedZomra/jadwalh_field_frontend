@@ -4,8 +4,10 @@ import { useParams } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/app/components/AppShell'
 import { ProtectedRoute } from '@/app/components/ProtectedRoute'
+import { useGetEnums } from '@/app/services'
 
 export default function ClientHubLayout({ children }: { children: ReactNode }) {
+  useGetEnums()
   const params = useParams()
   const tenant = params.tenant as string
 

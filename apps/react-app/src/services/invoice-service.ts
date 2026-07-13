@@ -220,9 +220,9 @@ function formatInvoiceAddressLine(addr: unknown): string {
   };
   return (
     formatPropertyAddressCardLine({
+      street: read("street") ?? "",
       city: read("city") ?? "",
       province: read("province") ?? "",
-      street: read("street") ?? "",
       short_address:
         read("short_address") ?? read("shortAddress") ?? read("location"),
       title: read("title") ?? "",

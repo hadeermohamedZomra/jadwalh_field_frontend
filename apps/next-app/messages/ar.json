@@ -19,7 +19,8 @@
       "unscheduled": "غير مجدول",
       "converted": "تم التحويل",
       "approved": "موافق عليه",
-      "draft": "مسودة"
+      "draft": "مسودة",
+      "confirmed": "مؤكد"
     }
   },
   "page": {
@@ -152,7 +153,8 @@
     "emptyState": "لا توجد مواعيد بعد",
     "emptyStateHint": "ستظهر زيارات الخدمة المجدولة هنا.",
     "noSearchResults": "لا توجد مواعيد تطابق بحثك.",
-    "noSearchResultsHint": "جرّب مصطلح بحث مختلف أو امسح عوامل التصفية."
+    "noSearchResultsHint": "جرّب مصطلح بحث مختلف أو امسح عوامل التصفية.",
+    "loadMore": "تحميل المزيد"
   },
   "invoices": {
     "title": "الفواتير",

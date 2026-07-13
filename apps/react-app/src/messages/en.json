@@ -691,6 +691,7 @@
   "quotes.sendEmail.variables.quoteNumber": "Quote number",
   "quotes.sendEmail.variables.quoteTotal": "Quote total",
   "quotes.sendEmail.variables.quoteSentDate": "Quote sent date",
+  "quotes.sendEmail.variables.quoteDaysAgoSent": "Days since sent",
   "quotes.sendEmail.variables.quoteLabel": "Quote label",
   "quotes.sendEmail.variables.depositAmount": "Deposit amount",
   "quotes.sendEmail.variables.discountAmount": "Discount amount",

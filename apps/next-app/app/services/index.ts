@@ -13,6 +13,7 @@ export * from './appointment-service'
 export * from './quote-service'
 export * from './invoice-service'
 export * from './client-auth-service'
+export * from './global-service'
 
 // Types
 export * from './types'

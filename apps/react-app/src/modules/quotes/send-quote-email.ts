@@ -91,6 +91,7 @@ export type SendQuoteEmailTemplateVariableKey =
   | "NUMBER"
   | "QUOTE_TOTAL"
   | "QUOTE_SENT_DATE"
+  | "QUOTE_DAYS_AGO_SENT"
   | "QUOTE_LABEL"
   | "DEPOSIT_AMOUNT"
   | "DISCOUNT_AMOUNT"
@@ -221,6 +222,11 @@ export const SEND_QUOTE_EMAIL_TEMPLATE_VARIABLES: readonly SendQuoteEmailTemplat
     {
       key: "QUOTE_SENT_DATE",
       labelKey: "quotes.sendEmail.variables.quoteSentDate",
+      groupKey: "quote",
+    },
+    {
+      key: "QUOTE_DAYS_AGO_SENT",
+      labelKey: "quotes.sendEmail.variables.quoteDaysAgoSent",
       groupKey: "quote",
     },
     {
@@ -648,8 +654,9 @@ export function buildSendQuoteEmailTemplateVariables(
   );
 
   const daysAgo = (() => {
-    if (!quote.createdDate) return "";
-    const iso = apiDateStringToIsoDate(quote.createdDate);
+    const rawDate = quote.sentDate ?? quote.createdDate;
+    if (!rawDate) return "";
+    const iso = apiDateStringToIsoDate(rawDate);
     if (!iso) return "";
     const diffMs = Date.now() - new Date(iso).getTime();
     const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));

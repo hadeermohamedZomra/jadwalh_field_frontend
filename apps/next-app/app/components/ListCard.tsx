@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -17,7 +17,7 @@ interface StatusData {
 
 export interface ListCardProps {
   href?: string;
-  refCode: string;
+  refCode?: string;
   status: StatusData;
   title?: string;
   titleClassName?: string;
@@ -48,7 +48,11 @@ export function ListCard({
   const cardBody = (
     <>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-gray-500">{refCode}</span>
+        {refCode ? (
+          <span className="text-xs font-semibold text-gray-500">{refCode}</span>
+        ) : (
+          <div />
+        )}
         <StatusPill label={status.label} variant={status.variant} />
       </div>
 

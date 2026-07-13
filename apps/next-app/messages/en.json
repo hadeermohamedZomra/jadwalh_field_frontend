@@ -19,7 +19,8 @@
       "unscheduled": "Unscheduled",
       "converted": "Converted",
       "approved": "Approved",
-      "draft": "Draft"
+      "draft": "Draft",
+      "confirmed": "Confirmed"
     }
   },
   "page": {
@@ -152,7 +153,8 @@
     "emptyState": "No appointments yet",
     "emptyStateHint": "Scheduled service visits will appear here.",
     "noSearchResults": "No appointments match your search.",
-    "noSearchResultsHint": "Try a different search term or clear your filters."
+    "noSearchResultsHint": "Try a different search term or clear your filters.",
+    "loadMore": "Load more"
   },
   "invoices": {
     "title": "Invoices",

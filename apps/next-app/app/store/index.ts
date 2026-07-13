@@ -13,3 +13,6 @@ export {
   selectAuthTenant,
   selectIsAuthenticated,
 } from './auth.slice'
+
+// Enums slice
+export { setEnums, getEnumsData } from './enums.slice'
