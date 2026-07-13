@@ -9,6 +9,9 @@
 // Client-side services (React Query hooks)
 export * from './user-service'
 export * from './request-service'
+export * from './appointment-service'
+export * from './quote-service'
+export * from './invoice-service'
 
 // Types
 export * from './types'
