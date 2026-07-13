@@ -13,3 +13,15 @@ export {
   selectAuthTenant,
   selectIsAuthenticated,
 } from './auth.slice'
+
+// Profile slice
+export {
+  setProfile,
+  setClient,
+  setSettings,
+  clearProfile,
+  selectClientProfile,
+  selectClientHubSettings,
+  selectClientHubProfile,
+} from './profile.slice'
+export type { ProfileState } from './profile.slice'

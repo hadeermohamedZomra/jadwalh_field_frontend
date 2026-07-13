@@ -48,3 +48,29 @@ export interface UpdateUserDto {
   email?: string
 }
 
+// Client Hub profile types
+export interface ClientHubTitle {
+  key: number
+  value: string
+}
+
+export interface ClientHubClient {
+  uuid: string | null
+  title: ClientHubTitle | null
+  first_name: string
+  last_name: string
+  email: string
+}
+
+export interface ClientHubSettings {
+  show_quotes_invoices_menu: boolean
+  require_signature_on_approval: boolean
+  allow_request_changes_on_quote: boolean
+  show_scheduled_appointment: boolean
+}
+
+export interface ClientHubProfileResponse {
+  client: ClientHubClient
+  settings: ClientHubSettings
+}
+
