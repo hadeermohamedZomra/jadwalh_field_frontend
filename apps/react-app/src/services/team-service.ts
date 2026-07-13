@@ -176,7 +176,7 @@ export const teamService = {
     const { data } = await instance.put<unknown>(
       `${getApiBase()}/${encodeURIComponent(tenant)}/member/users/${encodeURIComponent(String(userId))}/verify-email`,
       {},
-      { params },
+      { params, skipGlobalErrorToast: true },
     );
     return data;
   },
