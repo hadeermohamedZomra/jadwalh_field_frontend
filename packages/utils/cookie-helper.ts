@@ -33,15 +33,22 @@ export function getAuthToken(): string | null {
 }
 
 /**
- * Set authentication token in cookie
+ * Set authentication token in cookie and localStorage.
+ * @param days Cookie lifetime in days. Pass `null` for no expiry (indefinite session).
  */
-export function setAuthToken(token: string, days: number = 7): void {
+export function setAuthToken(token: string, days: number | null = 7): void {
   if (typeof document === 'undefined') return
-  
-  const expires = new Date()
-  expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000)
-  
-  document.cookie = `${AUTH_TOKEN_KEY}=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`
+
+  const cookieValue =
+    days === null
+      ? `${AUTH_TOKEN_KEY}=${token}; path=/; SameSite=Lax`
+      : (() => {
+          const expires = new Date()
+          expires.setTime(expires.getTime() + days * 24 * 60 * 60 * 1000)
+          return `${AUTH_TOKEN_KEY}=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`
+        })()
+
+  document.cookie = cookieValue
   localStorage.setItem(AUTH_TOKEN_KEY, token)
 }
 

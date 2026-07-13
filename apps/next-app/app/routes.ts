@@ -1,10 +1,27 @@
+import { getAuthTenant } from '@jadwalh-field/utils'
+import { tenantPath } from './utils/tenant-routes'
+
+export function tenantRoutes(tenant: string) {
+  return {
+    home: tenantPath(tenant, '/clienthub'),
+    login: tenantPath(tenant, '/clienthub/login'),
+    loginVerify: tenantPath(tenant, '/clienthub/login/verify'),
+    requests: tenantPath(tenant, '/clienthub/requests'),
+    quotes: tenantPath(tenant, '/clienthub/quotes'),
+    invoices: tenantPath(tenant, '/clienthub/invoices'),
+    appointments: tenantPath(tenant, '/clienthub/appointments'),
+  } as const
+}
+
 export const routes = {
   home: '/',
   unauthorized: '/unauthorized',
-  requests: '/clienthub/requests',
-  quotes: '/clienthub/quotes',
-  invoices: '/clienthub/invoices',
-  appointments: '/clienthub/appointments',
 } as const
+
+export function getAuthenticatedHomePath(): string | null {
+  const tenant = getAuthTenant()
+  if (!tenant) return null
+  return tenantPath(tenant, '/clienthub/requests')
+}
 
 export type Route = typeof routes[keyof typeof routes]

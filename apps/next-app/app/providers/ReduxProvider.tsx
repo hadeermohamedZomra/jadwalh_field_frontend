@@ -1,20 +1,38 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useRef } from 'react'
-import { Provider } from 'react-redux'
+import { useRef, useEffect } from 'react'
+import { Provider, useStore } from 'react-redux'
 import { getStore, AppStore } from '../store/store'
+import { setAuth } from '../store/auth.slice'
+import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
 
 interface ReduxProviderProps {
   children: ReactNode
 }
 
+function AuthHydrate() {
+  const reduxStore = useStore()
+  useEffect(() => {
+    const token = getAuthTokenFromStorage()
+    const tenant = getAuthTenant()
+    if (token && tenant) {
+      reduxStore.dispatch(setAuth({ token, tenant }))
+    }
+  }, [reduxStore])
+  return null
+}
+
 export function ReduxProvider({ children }: ReduxProviderProps) {
   const storeRef = useRef<AppStore | undefined>(undefined)
   if (!storeRef.current) {
-    // Use the singleton store instance
     storeRef.current = getStore()
   }
 
-  return <Provider store={storeRef.current}>{children}</Provider>
+  return (
+    <Provider store={storeRef.current}>
+      <AuthHydrate />
+      {children}
+    </Provider>
+  )
 }

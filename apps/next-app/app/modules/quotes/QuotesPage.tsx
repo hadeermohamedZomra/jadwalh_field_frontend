@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Calendar, MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { useQuotes } from "@/app/services";
+import { useTenant } from "@/app/hooks/useTenant";
 import type { Quote } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
@@ -45,6 +46,7 @@ export function QuotesPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { path } = useTenant();
 
   const filters = useMemo(() => {
     const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
@@ -82,9 +84,9 @@ export function QuotesPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`/clienthub/quotes?${p.toString()}`);
+      router.replace(`${path('/clienthub/quotes')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   const handleSearchChange = useCallback(
@@ -92,9 +94,9 @@ export function QuotesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/clienthub/quotes?${p.toString()}`);
+      router.replace(`${path('/clienthub/quotes')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   return (
@@ -164,7 +166,7 @@ export function QuotesPage() {
           filtered.map((q: Quote) => (
             <ListCard
               key={q.id}
-              href={`/clienthub/quotes/${q.id}`}
+              href={path(`/clienthub/quotes/${q.id}`)}
               refCode={q.code ?? `QT-${q.id.toUpperCase()}`}
               status={{
                 label: q.statusLabel,

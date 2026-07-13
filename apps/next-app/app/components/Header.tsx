@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLang } from "../contexts/LangContext";
+import { useTenant } from "../hooks/useTenant";
+import { useClientLogout } from "../hooks/useClientLogout";
 
 export interface HeaderProps {
   onMenuClick?: () => void;
@@ -24,6 +26,8 @@ export interface HeaderProps {
 export function Header({ onMenuClick }: HeaderProps) {
   const { t } = useTranslation();
   const { lang, setLang, isRTL } = useLang();
+  const { tenant, path } = useTenant();
+  const logout = useClientLogout(tenant);
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -55,7 +59,7 @@ export function Header({ onMenuClick }: HeaderProps) {
           </button>
 
           <Link
-            href="/clienthub"
+            href={path("/clienthub")}
             className="flex items-center gap-3 no-underline text-white flex-shrink-0"
           >
             <div className="flex size-8 items-center justify-center rounded-full bg-[#E2BA63] text-black text-sm font-bold">
@@ -182,11 +186,12 @@ export function Header({ onMenuClick }: HeaderProps) {
                   <button
                     onClick={() => {
                       setAccountMenuOpen(false);
+                      logout();
                     }}
                     className="flex items-center gap-3 w-full px-4 py-3 text-sm text-red-600 hover:bg-red-50 border-none bg-transparent cursor-pointer text-left"
                   >
                     <LogOut className="w-5 h-5 text-red-500" />
-                    Log out
+                    {t("auth.logout")}
                   </button>
                 </div>
               )}

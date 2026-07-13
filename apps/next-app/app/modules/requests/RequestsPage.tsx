@@ -6,6 +6,7 @@ import { Calendar, MapPin, Search, ListFilter, ClipboardList } from "lucide-reac
 import { ListCard } from "@/app/components/ListCard"
 import { useInfiniteServiceRequests } from "@/app/services"
 import { useTranslation } from "react-i18next"
+import { useTenant } from "@/app/hooks/useTenant"
 import type { Request } from "./types"
 
 
@@ -32,6 +33,7 @@ export function RequestsPage() {
   const { t } = useTranslation()
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { path } = useTenant()
 
 
 const SEARCH_PARAM_SEARCH = "search"
@@ -120,9 +122,9 @@ const STATUS_FILTER_OPTIONS = [
       } else {
         p.set(SEARCH_PARAM_STATUS, value)
       }
-      router.replace(`/clienthub/requests?${p.toString()}`)
+      router.replace(`${path('/clienthub/requests')}?${p.toString()}`)
     },
-    [searchParams, router],
+    [searchParams, router, path],
   )
 
   const handleSearchChange = useCallback(
@@ -130,9 +132,9 @@ const STATUS_FILTER_OPTIONS = [
       const p = new URLSearchParams(searchParams.toString())
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value)
       else p.delete(SEARCH_PARAM_SEARCH)
-      router.replace(`/clienthub/requests?${p.toString()}`)
+      router.replace(`${path('/clienthub/requests')}?${p.toString()}`)
     },
-    [searchParams, router],
+    [searchParams, router, path],
   )
 
   return (
@@ -220,7 +222,7 @@ const STATUS_FILTER_OPTIONS = [
             {requests.map((r) => (
               <ListCard
                 key={r.id}
-                href={`/clienthub/requests/${r.id}`}
+                href={path(`/clienthub/requests/${r.id}`)}
                 refCode={r.code ?? ""}
                 status={{
                   label: r.statusLabel,

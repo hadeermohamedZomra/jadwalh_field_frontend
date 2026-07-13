@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { useInvoices } from "@/app/services";
+import { useTenant } from "@/app/hooks/useTenant";
 import type { Invoice } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
@@ -27,6 +28,7 @@ export function InvoicesPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { path } = useTenant();
 
   const filters = useMemo(() => {
     const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
@@ -64,9 +66,9 @@ export function InvoicesPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`/clienthub/invoices?${p.toString()}`);
+      router.replace(`${path('/clienthub/invoices')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   const handleSearchChange = useCallback(
@@ -74,9 +76,9 @@ export function InvoicesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/clienthub/invoices?${p.toString()}`);
+      router.replace(`${path('/clienthub/invoices')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   return (
@@ -146,7 +148,7 @@ export function InvoicesPage() {
           filtered.map((inv: Invoice) => (
             <ListCard
               key={inv.id}
-              href={`/clienthub/invoices/${inv.id}/pay`}
+              href={path(`/clienthub/invoices/${inv.id}/pay`)}
               refCode={inv.refCode}
               status={{
                 label: inv.statusLabel,

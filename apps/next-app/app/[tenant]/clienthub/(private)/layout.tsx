@@ -1,0 +1,17 @@
+'use client'
+
+import { useParams } from 'next/navigation'
+import type { ReactNode } from 'react'
+import { AppShell } from '@/app/components/AppShell'
+import { ProtectedRoute } from '@/app/components/ProtectedRoute'
+
+export default function ClientHubLayout({ children }: { children: ReactNode }) {
+  const params = useParams()
+  const tenant = params.tenant as string
+
+  return (
+    <ProtectedRoute tenant={tenant}>
+      <AppShell>{children}</AppShell>
+    </ProtectedRoute>
+  )
+}

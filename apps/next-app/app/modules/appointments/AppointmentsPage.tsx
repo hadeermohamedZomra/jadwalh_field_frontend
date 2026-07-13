@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { useAppointments } from "@/app/services";
+import { useTenant } from "@/app/hooks/useTenant";
 import type { Appointment } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
@@ -27,6 +28,7 @@ export function AppointmentsPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { path } = useTenant();
 
   const filters = useMemo(() => {
     const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
@@ -64,9 +66,9 @@ export function AppointmentsPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`/clienthub/appointments?${p.toString()}`);
+      router.replace(`${path('/clienthub/appointments')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   const handleSearchChange = useCallback(
@@ -74,9 +76,9 @@ export function AppointmentsPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`/clienthub/appointments?${p.toString()}`);
+      router.replace(`${path('/clienthub/appointments')}?${p.toString()}`);
     },
-    [searchParams, router],
+    [searchParams, router, path],
   );
 
   return (

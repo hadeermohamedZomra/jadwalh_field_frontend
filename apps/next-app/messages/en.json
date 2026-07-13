@@ -33,6 +33,13 @@
   },
   "auth": {
     "signIn": "Sign in",
+    "loginTitle": "Login",
+    "loginDescription": "Enter your email below and we'll send you a link that will securely log you into our client hub",
+    "checkEmailTitle": "Check your email",
+    "codePlaceholder": "Code",
+    "incorrectCode": "Incorrect code. Please try again.",
+    "resendEmailLink": "Resend email",
+    "poweredBy": "Powered by",
     "verifyEmailText": "Enter your email to receive a verification code",
     "emailPlaceholder": "Email",
     "emailRequired": "Please enter your email address",

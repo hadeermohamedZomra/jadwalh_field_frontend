@@ -8,8 +8,8 @@ i18n.use(initReactI18next).init({
     en: { translation: enMessages },
     ar: { translation: arMessages },
   },
-  lng: 'en',
-  fallbackLng: 'en',
+  lng: 'ar',
+  fallbackLng: 'ar',
   interpolation: {
     escapeValue: false,
   },

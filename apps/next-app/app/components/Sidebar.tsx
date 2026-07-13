@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useLang } from "../contexts/LangContext";
+import { useTenant } from "../hooks/useTenant";
+import { useClientLogout } from "../hooks/useClientLogout";
 import { ReferAFriendModal } from "./ReferAFriendModal";
 
 interface SidebarProps {
@@ -29,31 +31,33 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { isRTL } = useLang();
   const { t } = useTranslation();
+  const { tenant, path } = useTenant();
+  const logout = useClientLogout(tenant);
 
   const navItems = [
     {
       id: "requests",
       label: t("sidebar.requests"),
       icon: <Inbox className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: "/clienthub/requests",
+      path: path("/clienthub/requests"),
     },
     {
       id: "quotes",
       label: t("sidebar.quotes"),
       icon: <FileText className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: "/clienthub/quotes",
+      path: path("/clienthub/quotes"),
     },
     {
       id: "appointments",
       label: t("sidebar.appointments"),
       icon: <CalendarCheck className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: "/clienthub/appointments",
+      path: path("/clienthub/appointments"),
     },
     {
       id: "invoices",
       label: t("sidebar.invoices"),
       icon: <Receipt className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: "/clienthub/invoices",
+      path: path("/clienthub/invoices"),
     },
   ];
   const [contactOpen, setContactOpen] = useState(false);
@@ -185,7 +189,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           )}
 
           <button
-            onClick={handleLinkClick}
+            onClick={() => {
+              handleLinkClick();
+              logout();
+            }}
             className="flex items-center gap-3 w-full h-10 px-3 rounded-md text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
           >
             <span className="flex items-center justify-center w-[18px] h-[18px] shrink-0 text-[#6B7280]">

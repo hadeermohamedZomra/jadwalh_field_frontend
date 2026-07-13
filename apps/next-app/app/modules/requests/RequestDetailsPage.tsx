@@ -7,12 +7,14 @@ import { StatusPill } from "@/app/components/StatusPill";
 import { Surface } from "@/app/components/Surface";
 import { useLayout } from "@/app/contexts/LayoutContext";
 import { useTranslation } from "react-i18next";
+import { useTenant } from "@/app/hooks/useTenant";
 
 export function RequestDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const requestId = params?.requestId as string;
   const { t } = useTranslation();
+  const { path } = useTenant();
 
   const { setHideSidebar } = useLayout();
 
@@ -22,7 +24,7 @@ export function RequestDetailsPage() {
   }, [setHideSidebar]);
 
   const handleBack = () => {
-    router.push(`/clienthub/requests`);
+    router.push(path("/clienthub/requests"));
   };
 
   return (

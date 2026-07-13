@@ -1,4 +1,6 @@
 import { configureStore, createSlice } from '@reduxjs/toolkit'
+import authReducer from './auth.slice'
+import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
 
 const appSlice = createSlice({
   name: 'app',
@@ -7,9 +9,19 @@ const appSlice = createSlice({
 })
 
 export const makeStore = () => {
+  const token = typeof window !== 'undefined' ? getAuthTokenFromStorage() : null
+  const tenant = typeof window !== 'undefined' ? getAuthTenant() : null
+
   return configureStore({
     reducer: {
       app: appSlice.reducer,
+      auth: authReducer,
+    },
+    preloadedState: {
+      auth: {
+        token,
+        tenant,
+      },
     },
   })
 }

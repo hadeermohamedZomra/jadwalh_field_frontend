@@ -2,18 +2,22 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { getAuthToken } from '@jadwalh-field/utils'
+import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
+import { tenantPath } from './utils/tenant-routes'
 
 export default function HomePage() {
   const router = useRouter()
 
   useEffect(() => {
-    const token = getAuthToken()
-    if (!token) {
-      router.replace('/clienthub/requests')
+    const token = getAuthTokenFromStorage()
+    const tenant = getAuthTenant()
+
+    if (token && tenant) {
+      router.replace(tenantPath(tenant, '/clienthub/requests'))
       return
     }
-    router.replace('/clienthub/requests')
+
+    router.replace('/unauthorized')
   }, [router])
 
   return null

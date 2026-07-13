@@ -4,3 +4,12 @@ export type { AppStore, RootState, AppDispatch } from './store'
 
 // Export hooks
 export { useAppDispatch, useAppSelector } from './hooks'
+
+// Auth slice
+export {
+  setAuth,
+  clearAuth,
+  selectAuthToken,
+  selectAuthTenant,
+  selectIsAuthenticated,
+} from './auth.slice'

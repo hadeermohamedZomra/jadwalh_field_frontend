@@ -17,11 +17,11 @@ function getInitialLang(): Lang {
     const stored = localStorage.getItem('lang') as Lang | null
     if (stored === 'en' || stored === 'ar') return stored
   }
-  return 'en'
+  return 'ar'
 }
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>('en')
+  const [lang, setLangState] = useState<Lang>('ar')
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
