@@ -26,6 +26,22 @@ export function VerifyEmailPromptModal({
   const { mutateAsync: sendVerificationEmail, isPending: isSending } =
     useMutation({
       mutationFn: (userId: number) => teamService.sendVerificationEmail(userId),
+      onError: (err) => {
+        const backendMessage =
+          err != null &&
+          typeof err === "object" &&
+          "response" in err &&
+          err.response != null &&
+          typeof err.response === "object" &&
+          "data" in err.response &&
+          err.response.data != null &&
+          typeof err.response.data === "object" &&
+          "error" in err.response.data &&
+          typeof (err.response.data as Record<string, unknown>).error === "string"
+            ? (err.response.data as Record<string, unknown>).error as string
+            : null;
+        toast.error(backendMessage);
+      },
     });
 
   const handleVerifyNow = async () => {
@@ -40,8 +56,6 @@ export function VerifyEmailPromptModal({
       toast.success(
         intl.formatMessage({ id: "auth.verifyEmailPrompt.sent" }),
       );
-    } catch {
-      toast.error(intl.formatMessage({ id: "auth.errorGeneric" }));
     } finally {
       onClose();
     }

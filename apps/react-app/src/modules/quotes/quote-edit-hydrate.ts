@@ -7,7 +7,7 @@ import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuo
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
 import { readDepositConfigFromQuoteShow } from "@/modules/quotes/deposit-payment-schedule/api-mapper";
 import type { ProductAttachment } from "@/modules/requests/components/types";
-import type { RequestNote } from "@/modules/requests/components/note/types";
+import type { Note } from "@/modules/requests/components/note/types";
 import {
   formatServiceRequestClientDisplayName,
   mapNoteApiToNote,
@@ -555,23 +555,10 @@ export function readQuoteServiceItemsFromShowRaw(
 
 export function readQuoteNotesFromShowRaw(
   raw: Record<string, unknown>,
-): RequestNote[] {
+): Note[] {
   const notesRaw = raw.notes;
   if (!Array.isArray(notesRaw)) return [];
-  return notesRaw.map((n) => {
-    const mapped = mapNoteApiToNote(n as NoteApi);
-    return {
-      id: mapped.id,
-      content: mapped.content,
-      attachments: mapped.attachments?.map((a) => ({
-        id: a.id,
-        url: a.url,
-        name: a.name ?? "",
-        size: a.size,
-      })),
-      related_links: mapped.related_links,
-    };
-  });
+  return notesRaw.map((n) => mapNoteApiToNote(n as NoteApi));
 }
 
 export interface QuoteEditHydrateState {
@@ -585,7 +572,7 @@ export interface QuoteEditHydrateState {
   isTaxSectionOpen: boolean;
   staleTaxSnapshot: InvoiceSelectSnapshot | null;
   serviceItems: QuoteProductServiceItem[];
-  notes: RequestNote[];
+  notes: Note[];
   selectedClientName: string | null;
   selectedPropertyText: string | null;
   depositPaymentConfig: DepositPaymentConfig | null;

@@ -148,6 +148,8 @@ export const teamService = {
   async sendVerificationEmail(id: number) {
     const { data } = await instance.post(
       `${usersUrl()}/${encodeURIComponent(String(id))}/send-verification-email`,
+      undefined,
+      { skipGlobalErrorToast: true },
     );
     return data;
   },
