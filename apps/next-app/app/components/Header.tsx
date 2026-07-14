@@ -18,6 +18,8 @@ import { useTranslation } from "react-i18next";
 import { useLang } from "../contexts/LangContext";
 import { useTenant } from "../hooks/useTenant";
 import { useClientLogout } from "../hooks/useClientLogout";
+import { useSelector } from "react-redux";
+import { selectClientProfile } from "../store/profile.slice";
 
 export interface HeaderProps {
   onMenuClick?: () => void;
@@ -33,6 +35,7 @@ export function Header({ onMenuClick }: HeaderProps) {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const client = useSelector(selectClientProfile);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -121,10 +124,10 @@ export function Header({ onMenuClick }: HeaderProps) {
               >
                 <span
                   className="flex items-center pt-1 justify-center rounded-full bg-[#EFEEFF] text-[#4F46E5] font-semibold select-none flex-shrink-0 overflow-hidden"
-                  title="Mohammed Al-Otaibi"
+                  title={`${client?.first_name} ${client?.last_name}`}
                   style={{ width: 32, height: 32, fontSize: 12.8 }}
                 >
-                  MA
+                  {client?.first_name?.charAt(0).toLocaleUpperCase()} {client?.last_name?.charAt(0).toLocaleUpperCase()}
                 </span>
               </button>
 
@@ -136,15 +139,15 @@ export function Header({ onMenuClick }: HeaderProps) {
                   <div className="flex items-center gap-3 px-4 py-4">
                     <span
                       className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 text-gray-700 text-sm font-semibold"
-                      title="Mohammed Al-Otaibi"
+                      title={`${client?.first_name} ${client?.last_name}`}
                     >
-                      MA
+                      {client?.first_name?.charAt(0).toLocaleUpperCase()} {client?.last_name?.charAt(0).toLocaleUpperCase()}
                     </span>
                     <div>
                       <div className="text-sm font-semibold text-gray-900">
-                        Mohammed Al-Otaibi
+                        {client?.first_name} {client?.last_name}
                       </div>
-                      <div className="text-xs text-gray-500">556666666</div>
+                      <div className="text-xs text-gray-500">{client?.email}</div>
                     </div>
                   </div>
 

@@ -2,6 +2,8 @@
  * Cookie helper utilities for managing authentication tokens
  */
 
+import { CLIENT_HUB_EMAIL_KEY } from "./tenant-routes"
+
 /**
  * Get authentication token from cookies
  */
@@ -44,4 +46,5 @@ export function removeAuthToken(): void {
   
   document.cookie = 'authToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
   localStorage.removeItem('authToken')
+  localStorage.removeItem(CLIENT_HUB_EMAIL_KEY)
 }

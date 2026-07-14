@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MapPin, Search, ListFilter, Loader2, BadgeCheck } from "lucide-react";
+import { MapPin, Search, ListFilter, BadgeCheck } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
+import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useAppointments } from "@/app/services";
 import { mapStatusToVariant } from "@/app/services/appointment-service";
 import { useTenant } from "@/app/hooks/useTenant";
@@ -21,25 +22,12 @@ export function AppointmentsPage() {
   const searchParams = useSearchParams();
   const { path } = useTenant();
   const { enums } = useSelector(getEnumsData);
+  console.log(enums, "enums");
 
   const STATUS_FILTER_OPTIONS = useMemo(() => {
-    const statusEnum = enums?.service_request_status_enum;
-    if (!Array.isArray(statusEnum)) return [];
-
-    const find = (label: string) =>
-      statusEnum.find((item: { label: string; value: string }) => item.label === label);
-
-    return [
-      { match: find("Overdue"), i18nKey: "requests.filter.overdue" },
-      { match: find("Today"), i18nKey: "requests.filter.today" },
-      { match: find("Upcoming"), i18nKey: "requests.filter.upcoming" },
-      { match: find("Assessment Complete"), i18nKey: "requests.filter.assessment_complete" },
-    ]
-      .filter((o) => o.match != null)
-      .map((o) => ({
-        value: (o.match as { label: string; value: string }).value,
-        label: t(o.i18nKey),
-      }));
+    const statusEnum = enums?.visit_status_enum;
+    if (!statusEnum) return [];
+    return statusEnum;
   }, [enums, t]);
 
   const filters = useMemo(() => {
@@ -63,6 +51,23 @@ export function AppointmentsPage() {
 
   const lastPageMeta = data?.pages[data.pages.length - 1]?.meta;
   const total = lastPageMeta?.total ?? 0;
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "100px", threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -91,6 +96,7 @@ export function AppointmentsPage() {
         p.set(SEARCH_PARAM_STATUS, value);
       }
       router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
+      setStatusDropdownOpen(false);
     },
     [searchParams, router, path],
   );
@@ -117,7 +123,7 @@ export function AppointmentsPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
+          {/* <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
             <Search size={16} strokeWidth={2} />
             <input
               placeholder={t("listPage.searchPlaceholder")}
@@ -125,7 +131,7 @@ export function AppointmentsPage() {
               onChange={handleSearchChange}
               className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
-          </div>
+          </div> */}
           <div ref={statusDropdownRef} className="relative">
             <button
               onClick={() => setStatusDropdownOpen((p) => !p)}
@@ -170,9 +176,7 @@ export function AppointmentsPage() {
 
       <div className="flex flex-col gap-4">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-            <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
-          </div>
+          <ListCardSkeleton />
         ) : appointments.length > 0 ? (
           <>
             {appointments.map((a: Appointment) => (
@@ -183,14 +187,14 @@ export function AppointmentsPage() {
                   label: a.statusLabel,
                   variant: mapStatusToVariant(a.statusLabel),
                 }}
-                date={a.dateTime}
+                refCode={a.dateTime}
                 metaItems={[
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
                     text: a.location,
                   },
                 ]}
-                thumbs={
+                icons={
                   a.isConfirmed
                     ? [
                         <span
@@ -210,17 +214,12 @@ export function AppointmentsPage() {
               />
             ))}
 
-            {hasNextPage && (
-              <button
-                onClick={() => fetchNextPage()}
-                disabled={isFetchingNextPage}
-                className="inline-flex items-center justify-center gap-2 self-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
-              >
-                {isFetchingNextPage ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : null}
-                {t("appointments.loadMore")}
-              </button>
+            <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+
+            {isFetchingNextPage && (
+              <div className="flex justify-center py-4">
+                <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+              </div>
             )}
 
             {total > 0 && (

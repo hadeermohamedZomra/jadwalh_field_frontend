@@ -8,9 +8,10 @@ import { ProtectedRoute } from '@/app/components/ProtectedRoute'
 import { useGetEnums } from '@/app/services'
 
 export default function ClientHubLayout({ children }: { children: ReactNode }) {
-  useGetEnums()
   const params = useParams()
   const tenant = params.tenant as string
+  useGetEnums()
+
 
   return (
     <ProtectedRoute tenant={tenant}>

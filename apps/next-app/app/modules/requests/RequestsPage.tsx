@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Calendar, MapPin, Search, ListFilter, ClipboardList } from "lucide-react"
 import { ListCard } from "@/app/components/ListCard"
+import { ListCardSkeleton } from "@/app/components/ListCardSkeleton"
 import { useInfiniteServiceRequests } from "@/app/services"
 import { useTranslation } from "react-i18next"
 import { useTenant } from "@/app/hooks/useTenant"
@@ -33,32 +34,26 @@ export function RequestsPage() {
   const searchParams = useSearchParams()
   const { path } = useTenant()
   const { enums } = useSelector(getEnumsData)
-  console.log("enums", enums)
 
 
 const SEARCH_PARAM_SEARCH = "search"
 const SEARCH_PARAM_DATE = "date"
 const SEARCH_PARAM_STATUS = "status"
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "5", label: t("requests.filter.overdue") },
-  { value: "6", label: t("requests.filter.today") },
-  { value: "7", label: t("requests.filter.unscheduled") },
-  { value: "8", label: t("requests.filter.upcoming") },
-  { value: "2", label: t("requests.filter.assessment_complete") },
-  { value: "1", label: t("requests.filter.archived") },
-  { value: "3", label: t("requests.filter.converted") },
-  { value: "4", label: t("requests.filter.new") },
-] as const
+const STATUS_FILTER_OPTIONS = useMemo(() => {
+  return enums?.service_request_status_enum;
+}, [enums]);
 
   const filters = useMemo(
     () => ({
-      search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
+      search: (searchParams.get(SEARCH_PARAM_SEARCH) ?? "").trim(),
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
       status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
     }),
     [searchParams],
   )
+
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.date)
 
   const apiParams = useMemo(
     () => ({
@@ -123,6 +118,7 @@ const STATUS_FILTER_OPTIONS = [
         p.set(SEARCH_PARAM_STATUS, value)
       }
       router.replace(`${path('/clienthub/requests')}?${p.toString()}`)
+      setStatusDropdownOpen(false)
     },
     [searchParams, router, path],
   )
@@ -196,26 +192,7 @@ const STATUS_FILTER_OPTIONS = [
       </div>
 
       {isPending ? (
-        <div className="flex flex-col gap-4">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className="block rounded-xl border border-gray-200 bg-white px-5 py-4 animate-pulse"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <div className="h-3 w-20 rounded bg-gray-200" />
-                <div className="h-5 w-16 rounded-full bg-gray-200" />
-              </div>
-              <div className="mt-3 h-4 w-3/4 rounded bg-gray-200" />
-              <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-3">
-                <div className="flex gap-4">
-                  <div className="h-3 w-24 rounded bg-gray-200" />
-                  <div className="h-3 w-32 rounded bg-gray-200" />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ListCardSkeleton />
       ) : requests.length > 0 ? (
         <>
           <div className="flex flex-col gap-4">
@@ -223,16 +200,15 @@ const STATUS_FILTER_OPTIONS = [
               <ListCard
                 key={r.uuid}
                 href={path(`/clienthub/requests/${r.uuid}`)}
-                refCode=""
+                refCode={r.title}
                 status={{
                   label: r.status_value,
                   variant: statusVariantMap[r.status_key] ?? "default",
                 }}
-                title={r.title}
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: r.assessment_date,
+                    text: r.assessment_date || t("requests.unscheduled"),
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
@@ -259,6 +235,18 @@ const STATUS_FILTER_OPTIONS = [
             </div>
           )}
         </>
+      ) : hasActiveFilters ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
+          <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">
+            <ClipboardList className="size-7 text-indigo-600" strokeWidth={1.5} />
+          </div>
+          <h2 className="mt-4 text-lg font-semibold text-gray-900">
+            {t("requests.noSearchResults")}
+          </h2>
+          <p className="mt-1 max-w-sm text-sm text-gray-500">
+            {t("requests.noSearchResultsHint")}
+          </p>
+        </div>
       ) : (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
           <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">

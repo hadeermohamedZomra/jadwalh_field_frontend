@@ -30,24 +30,25 @@ export function useGetEnums() {
   const { i18n } = useTranslation()
   const tenant = getAuthTenant()
 
-  const { data: enumsData } = useQuery({
+  const { data: enumsData } = useQuery<Record<string, Record<string, unknown>>>({
     queryKey: ['enums', tenant, i18n.language],
     queryFn: () => globalService.getEnums(),
     enabled: !!tenant,
   })
 
   useEffect(() => {
-    if (!enumsData?.enums) return
+    if (!enumsData) return
 
     const updatedData: Record<string, Array<{ label: string; value: string }>> = {}
-    for (const key in enumsData.enums) {
-      if (Object.prototype.hasOwnProperty.call(enumsData.enums, key)) {
-        updatedData[key] = Object.entries(enumsData.enums[key]).map(([label, value]) => ({
+    for (const key in enumsData) {
+      if (Object.prototype.hasOwnProperty.call(enumsData, key)) {
+        updatedData[key] = Object.entries(enumsData[key]).map(([label, value]) => ({
           label,
           value: String(value),
         }))
       }
     }
+    console.log(updatedData, "updatedData");
 
     dispatch(setEnums(updatedData))
   }, [dispatch, enumsData])

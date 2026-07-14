@@ -97,10 +97,13 @@
     "emptyStateTitle": "أنجز عملك",
     "errorState": "فشل تحميل الطلبات",
     "emptyStateHint": "أرسل لنا طلبًا لتمكيننا من التعرف على التفاصيل.",
+    "noSearchResults": "لا توجد طلبات تطابق بحثك.",
+    "noSearchResultsHint": "جرّب مصطلح بحث مختلف أو امسح عوامل التصفية.",
     "back": "رجوع",
     "lastActiveAt": "آخر نشاط",
     "requestedDate": "تاريخ الطلب",
     "loadingMore": "جاري تحميل المزيد...",
+    "unscheduled": "غير مجدول",
     "filter": {
       "overdue": "متأخر",
       "today": "اليوم",

@@ -24,6 +24,7 @@ export interface ListCardProps {
   date?: string;
   metaItems: MetaItem[];
   amount?: string;
+  icons?: ReactNode[];
   thumbs?: ReactNode[];
   className?: string;
 }
@@ -41,6 +42,7 @@ export function ListCard({
   metaItems,
   amount,
   thumbs,
+  icons,
   className = "",
 }: ListCardProps) {
   const sharedStyles =
@@ -50,24 +52,33 @@ export function ListCard({
       <div className="flex items-center justify-between gap-3">
         {refCode ? (
           <span className="text-xs font-semibold text-gray-500">{refCode}</span>
-        ) : (
+        ) : icons && icons.length > 0 ? null : (
           <div />
+        )}
+        {icons && icons.length > 0 && (
+          <div className="flex gap-2">
+            {icons.map((icon, i) => (
+              <span key={i} className="flex  items-center justify-center">
+                {icon}
+              </span>
+            ))}
+          </div>
         )}
         <StatusPill label={status.label} variant={status.variant} />
       </div>
 
-      {date ? (
-        <div className="mt-3 text-[15px] font-bold text-gray-900">{date}</div>
-      ) : title ? (
+      {date != null ? (
+        <div className="mt-3 min-h-[1.25rem] text-[15px] font-bold text-gray-900">{date}</div>
+      ) : title != null ? (
         <p
           className={
             titleClassName ??
-            "mt-2 line-clamp-2 text-[13px] leading-normal text-[var(--gray-600)]"
+            "mt-2 min-h-[1rem] line-clamp-2 text-[13px] leading-normal text-[var(--gray-600)]"
           }
         >
           {title}
         </p>
-      ) : null}
+      ) : <div/>}
 
       {(metaItems.length > 0 || amount) && (
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-200 pt-3">

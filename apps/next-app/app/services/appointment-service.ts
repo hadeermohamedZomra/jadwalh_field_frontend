@@ -39,8 +39,8 @@ function mapVisitToAppointment(row: VisitApiRow): Appointment {
     id: row.uuid,
     refCode: `APT-${row.uuid.slice(0, 8).toUpperCase()}`,
     statusLabel: row.status,
-    dateTime: dateParts.join(' · ') || '—',
-    location: parts.join(', ') || '—',
+    dateTime: dateParts.join(' · ') || ' ',
+    location: parts.join(', ') || ' ',
     isConfirmed: row.is_confirmed,
   }
 }

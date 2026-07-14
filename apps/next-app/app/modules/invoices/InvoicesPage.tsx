@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
+import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useInvoices } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import type { Invoice } from "./types";
@@ -41,7 +42,29 @@ export function InvoicesPage() {
 
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
-  const { data: filtered = [], isLoading } = useInvoices(filters);
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } = useInvoices(filters);
+
+  const invoices = useMemo(
+    () => data?.pages.flatMap((page) => page.data) ?? [],
+    [data],
+  );
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "100px", threshold: 0.1 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -141,33 +164,41 @@ export function InvoicesPage() {
 
       <div className="flex flex-col gap-4">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-            <p className="text-sm text-gray-500">{t("listPage.loading")}</p>
-          </div>
-        ) : filtered.length > 0 ? (
-          filtered.map((inv: Invoice) => (
-            <ListCard
-              key={inv.id}
-              href={path(`/clienthub/invoices/${inv.id}/pay`)}
-              refCode={inv.refCode}
-              status={{
-                label: inv.statusLabel,
-                variant: statusVariantMap[inv.statusValue] ?? "default",
-              }}
-              title={inv.serviceName}
-              metaItems={[
-                {
-                  icon: <Calendar size={12.5} strokeWidth={2} />,
-                  text: inv.dueLabel,
-                },
-                {
-                  icon: <MapPin size={12.5} strokeWidth={2} />,
-                  text: inv.location,
-                },
-              ]}
-              amount={inv.amount}
-            />
-          ))
+          <ListCardSkeleton />
+        ) : invoices.length > 0 ? (
+          <>
+            {invoices.map((inv: Invoice) => (
+              <ListCard
+                key={inv.id}
+                href={path(`/clienthub/invoices/${inv.id}/pay`)}
+                refCode={inv.refCode}
+                status={{
+                  label: inv.statusLabel,
+                  variant: statusVariantMap[inv.statusValue] ?? "default",
+                }}
+                title={inv.serviceName}
+                metaItems={[
+                  {
+                    icon: <Calendar size={12.5} strokeWidth={2} />,
+                    text: inv.dueLabel,
+                  },
+                  {
+                    icon: <MapPin size={12.5} strokeWidth={2} />,
+                    text: inv.location,
+                  },
+                ]}
+                amount={inv.amount}
+              />
+            ))}
+
+            <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+
+            {isFetchingNextPage && (
+              <div className="flex justify-center py-4">
+                <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
+              </div>
+            )}
+          </>
         ) : hasActiveFilters ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
             <p className="text-base font-medium text-gray-700">

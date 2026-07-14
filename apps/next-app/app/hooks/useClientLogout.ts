@@ -7,6 +7,7 @@ import { clearAuth } from '../store/auth.slice'
 import { clearProfile } from '../store/profile.slice'
 import { clientAuthService } from '../services/client-auth-service'
 import { tenantPath } from '../utils/tenant-routes'
+import { CLIENT_HUB_EMAIL_KEY } from '../utils/tenant-routes'
 
 export function useClientLogout(tenant: string) {
   const router = useRouter()
@@ -16,6 +17,7 @@ export function useClientLogout(tenant: string) {
     clientAuthService.logout()
     dispatch(clearAuth())
     dispatch(clearProfile())
+    
     router.replace(tenantPath(tenant, '/clienthub/login'))
   }, [dispatch, router, tenant])
 }
