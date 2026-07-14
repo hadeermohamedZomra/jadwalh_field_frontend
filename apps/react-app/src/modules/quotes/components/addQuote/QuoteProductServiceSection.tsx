@@ -54,6 +54,8 @@ export interface QuoteProductServiceSectionProps {
   onRemoveServiceItem?: (item: QuoteProductServiceItem) => void;
   replaceFooter?: ReactNode;
   sectionHeaderTrailing?: ReactNode;
+  onOpenTextOnlyModal?: () => void;
+  onEditTextOnlyItem?: (item: QuoteProductServiceItem) => void;
 }
 
 function SortableQuoteLine({
@@ -66,6 +68,7 @@ function SortableQuoteLine({
   onDelete,
   onToggleOptional,
   onToggleSelected,
+  hidePricing,
 }: {
   item: QuoteProductServiceItem;
   headline?: string;
@@ -76,6 +79,7 @@ function SortableQuoteLine({
   onDelete: () => void;
   onToggleOptional: (checked: boolean) => void;
   onToggleSelected: (selected: boolean) => void;
+  hidePricing?: boolean;
 }) {
   const { formatMessage } = useIntl();
   const {
@@ -129,16 +133,21 @@ function SortableQuoteLine({
             isSubmitting={isSubmitting}
             onEdit={onEdit}
             onDelete={onDelete}
+            hidePricing={hidePricing}
+            showImage={false}
+            showAttachments={false}
           />
         </div>
       </div>
-      <div className="ps-11">
-        <SyncfusionCheckbox
-          checked={item.is_optional === true}
-          change={(checked) => onToggleOptional(checked)}
-          label={formatMessage({ id: "quotes.form.markAsOptional" })}
-        />
-      </div>
+      {!hidePricing && (
+        <div className="ps-11">
+          <SyncfusionCheckbox
+            checked={item.is_optional === true}
+            change={(checked) => onToggleOptional(checked)}
+            label={formatMessage({ id: "quotes.form.markAsOptional" })}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -158,6 +167,8 @@ export function QuoteProductServiceSection({
   onRemoveServiceItem,
   replaceFooter,
   sectionHeaderTrailing,
+  onOpenTextOnlyModal,
+  onEditTextOnlyItem,
 }: QuoteProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -211,22 +222,36 @@ export function QuoteProductServiceSection({
           <p className="max-w-sm text-center text-sm text-[#000000]">
             {formatMessage({ id: "quotes.form.productServiceHint" })}
           </p>
-          <SyncfusionButton
-            type="button"
-            variant="primary"
-            className="min-w-[168px] rounded-lg"
-            disabled={isSubmitting}
-            onClick={() => {
-              onBeforeOpenAddModal?.();
-              setEditingServiceItem(null);
-              setIsAddServiceModalOpen(true);
-            }}
-          >
-            <span className="flex items-center justify-center gap-[8px]">
-              <FiPlus size={20} className="block shrink-0 text-current" />
-              {formatMessage({ id: "addRequest.addNewService" })}
-            </span>
-          </SyncfusionButton>
+          <div className="flex items-center gap-3">
+            <SyncfusionButton
+              type="button"
+              variant="primary"
+              className="min-w-[168px] rounded-lg"
+              disabled={isSubmitting}
+              onClick={() => {
+                onBeforeOpenAddModal?.();
+                setEditingServiceItem(null);
+                setIsAddServiceModalOpen(true);
+              }}
+            >
+              <span className="flex items-center justify-center gap-[8px]">
+                <FiPlus size={20} className="block shrink-0 text-current" />
+                {formatMessage({ id: "addRequest.addNewService" })}
+              </span>
+            </SyncfusionButton>
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => onOpenTextOnlyModal?.()}
+              className="min-w-[168px] rounded-lg"
+            >
+              <span className="flex items-center justify-center gap-[8px]">
+                <FiPlus size={20} className="block shrink-0 text-current" />
+                {formatMessage({ id: "quotes.form.addTextOnly" })}
+              </span>
+            </SyncfusionButton>
+          </div>
         </div>
       ) : (
         <div className="flex flex-col">
@@ -249,10 +274,15 @@ export function QuoteProductServiceSection({
                     formatCurrency={formatCurrency}
                     validationMessage={serviceItemErrors?.[item.id]}
                     isSubmitting={isSubmitting}
+                    hidePricing={item.is_text === true}
                     onEdit={() => {
                       onBeforeOpenAddModal?.();
-                      setEditingServiceItem(item);
-                      setIsAddServiceModalOpen(true);
+                      if (item.is_text) {
+                        onEditTextOnlyItem?.(item);
+                      } else {
+                        setEditingServiceItem(item);
+                        setIsAddServiceModalOpen(true);
+                      }
                     }}
                     onDelete={() => removeItem(item)}
                     onToggleOptional={(checked) => {
@@ -287,22 +317,36 @@ export function QuoteProductServiceSection({
                 ))}
               </SortableContext>
             </DndContext>
-            <SyncfusionButton
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => {
-                onBeforeOpenAddModal?.();
-                setEditingServiceItem(null);
-                setIsAddServiceModalOpen(true);
-              }}
-              className="inline-block w-max"
-            >
-              <span className="flex items-center gap-[8px]">
-                <FiPlus size={20} className="block shrink-0 text-current" />
-                {formatMessage({ id: "addRequest.addNewService" })}
-              </span>
-            </SyncfusionButton>
+            <div className="flex items-center gap-3">
+              <SyncfusionButton
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => {
+                  onBeforeOpenAddModal?.();
+                  setEditingServiceItem(null);
+                  setIsAddServiceModalOpen(true);
+                }}
+                className="inline-block w-max"
+              >
+                <span className="flex items-center gap-[8px]">
+                  <FiPlus size={20} className="block shrink-0 text-current" />
+                  {formatMessage({ id: "addRequest.addNewService" })}
+                </span>
+              </SyncfusionButton>
+              <SyncfusionButton
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => onOpenTextOnlyModal?.()}
+                className="inline-block w-max"
+              >
+                <span className="flex items-center gap-[8px]">
+                  <FiPlus size={20} className="block shrink-0 text-current" />
+                  {formatMessage({ id: "quotes.form.addTextOnly" })}
+                </span>
+              </SyncfusionButton>
+            </div>
           </div>
           <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] p-6">
             {replaceFooter ?? (

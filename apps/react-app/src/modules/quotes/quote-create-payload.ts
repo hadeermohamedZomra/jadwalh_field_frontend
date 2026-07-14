@@ -18,7 +18,15 @@ import {
 
 export type QuoteItemTypeApi = "product" | "service" | "custom" | "text";
 
-export interface CreateQuoteItemPayload {
+/** Minimal text-only line sent as name + is_text (+ sort_order / id). */
+export interface CreateQuoteTextItemPayload {
+  id?: number;
+  name: string;
+  is_text: true;
+  sort_order: number;
+}
+
+export interface CreateQuotePricedItemPayload {
   id?: number;
   product_id?: number;
   name?: string;
@@ -31,6 +39,16 @@ export interface CreateQuoteItemPayload {
   sort_order: number;
   is_optional?: boolean;
   is_selected?: boolean;
+}
+
+export type CreateQuoteItemPayload =
+  | CreateQuoteTextItemPayload
+  | CreateQuotePricedItemPayload;
+
+export function isCreateQuoteTextItemPayload(
+  product: CreateQuoteItemPayload,
+): product is CreateQuoteTextItemPayload {
+  return "is_text" in product && product.is_text === true;
 }
 
 export interface CreateQuotePayload {
@@ -97,7 +115,7 @@ function lineDescription(item: QuoteProductServiceItem): string {
 }
 
 function resolveQuoteItemType(item: QuoteProductServiceItem): QuoteItemTypeApi {
-  if (item.is_text_only) return "text";
+  if (item.is_text) return "text";
   if (item.is_private) return "custom";
   if (item.item_type === 2) return "service";
   if (item.item_type === 1) return "product";
@@ -117,13 +135,24 @@ export function mapQuoteServiceItemToPayload(
   options?: { forUpdate?: boolean },
 ): CreateQuoteItemPayload {
   const name = lineName(item);
-  const qty = item.is_text_only ? 0 : (Number(item.qty) || 0);
-  const unitPrice = item.is_text_only ? 0 : (Number(item.unitPrice) || 0);
-  const payload: CreateQuoteItemPayload = {
+  if (item.is_text) {
+    const payload: CreateQuoteTextItemPayload = {
+      name: lineName(item),
+      is_text: true,
+      sort_order: index,
+    };
+    const lineId = parseServerLineItemId(item.id);
+    if (options?.forUpdate && lineId != null) payload.id = lineId;
+    return payload;
+  }
+
+  const qty = Number(item.qty) || 0;
+  const unitPrice = Number(item.unitPrice) || 0;
+  const payload: CreateQuotePricedItemPayload = {
     description: lineDescription(item),
     quantity: qty,
     unit_price: unitPrice,
-    total: item.is_text_only ? 0 : productLineTotal(qty, unitPrice),
+    total: productLineTotal(qty, unitPrice),
     item_type: resolveQuoteItemType(item),
     sort_order: index,
   };
@@ -162,7 +191,7 @@ export function computeQuoteProductsSubtotal(
 export function quoteLineCountsTowardSubtotal(
   item: QuoteProductServiceItem,
 ): boolean {
-  if (item.is_text_only) return false;
+  if (item.is_text) return false;
   if (item.is_optional && item.is_selected !== true) return false;
   return true;
 }

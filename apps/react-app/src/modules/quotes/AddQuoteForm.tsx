@@ -119,6 +119,7 @@ import type {
   QuoteProductServiceItem,
   QuoteSaveMenuAction,
 } from "@/modules/quotes/components/addQuote/types";
+import { AddTextOnlyLineModal } from "@/modules/quotes/components/addQuote/AddTextOnlyLineModal";
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
@@ -421,6 +422,9 @@ export function AddQuoteForm() {
   );
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
+    useState<QuoteProductServiceItem | null>(null);
+  const [isTextOnlyModalOpen, setIsTextOnlyModalOpen] = useState(false);
+  const [editingTextOnlyItem, setEditingTextOnlyItem] =
     useState<QuoteProductServiceItem | null>(null);
   const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
     draft: AddServiceProductCreateDraft;
@@ -1049,6 +1053,66 @@ export function AddQuoteForm() {
     [],
   );
 
+  const applyTextOnlyLine = useCallback(
+    (text: string, editingItem: QuoteProductServiceItem | null) => {
+      const now = Date.now();
+      if (editingItem) {
+        setServiceItems((prev) =>
+          prev.map((row) =>
+            row.id === editingItem.id
+              ? { ...row, title: text, name: text }
+              : row,
+          ),
+        );
+      } else {
+        setServiceItems((prev) => [
+          ...prev,
+          {
+            id: `text-${now}`,
+            title: text,
+            name: text,
+            description: "",
+            qty: 0,
+            unitPrice: 0,
+            unitCost: 0,
+            markupPercent: 0,
+            is_text: true,
+            is_selected: true,
+          } satisfies QuoteProductServiceItem,
+        ]);
+      }
+      setProductSectionError(null);
+    },
+    [],
+  );
+
+  const handleOpenTextOnlyModal = useCallback(() => {
+    setEditingTextOnlyItem(null);
+    setIsTextOnlyModalOpen(true);
+  }, []);
+
+  const handleEditTextOnlyItem = useCallback(
+    (item: QuoteProductServiceItem) => {
+      setEditingTextOnlyItem(item);
+      setIsTextOnlyModalOpen(true);
+    },
+    [],
+  );
+
+  const handleTextOnlySave = useCallback(
+    (text: string) => {
+      applyTextOnlyLine(text, editingTextOnlyItem);
+      setIsTextOnlyModalOpen(false);
+      setEditingTextOnlyItem(null);
+    },
+    [applyTextOnlyLine, editingTextOnlyItem],
+  );
+
+  const handleTextOnlyClose = useCallback(() => {
+    setIsTextOnlyModalOpen(false);
+    setEditingTextOnlyItem(null);
+  }, []);
+
   const createCatalogProductMutation = useCreateSettingsProductService(
     (data) => {
       const created = getProductServiceItemFromMutationResponse(data);
@@ -1560,6 +1624,8 @@ export function AddQuoteForm() {
             isSubmitting={isSaving}
             onBeforeOpenAddModal={() => setProductSectionError(null)}
             onRemoveServiceItem={handleRemoveServiceItem}
+            onOpenTextOnlyModal={handleOpenTextOnlyModal}
+            onEditTextOnlyItem={handleEditTextOnlyItem}
             replaceFooter={financialFooter}
             sectionHeaderTrailing={
               <button
@@ -1662,6 +1728,13 @@ export function AddQuoteForm() {
           }}
         />
       ) : null}
+
+      <AddTextOnlyLineModal
+        isOpen={isTextOnlyModalOpen}
+        initialText={editingTextOnlyItem?.title ?? editingTextOnlyItem?.name ?? ""}
+        onClose={handleTextOnlyClose}
+        onSave={handleTextOnlySave}
+      />
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}

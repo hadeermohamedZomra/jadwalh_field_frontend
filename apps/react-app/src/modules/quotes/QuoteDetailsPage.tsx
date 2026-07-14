@@ -49,8 +49,10 @@ import {
 } from "@/services/product-service";
 import { productServiceShowToModalInitial } from "@/modules/jobs/components/detail/jobLineToModalInitial";
 import type { QuoteProductServiceItem } from "./components/addQuote/types";
+import { AddTextOnlyLineModal } from "@/modules/quotes/components/addQuote/AddTextOnlyLineModal";
 import {
   buildQuoteLineItemFormData,
+  buildTextOnlyLinePayload,
   parseQuoteLineItemId,
   quoteLinePayloadAsFormData,
 } from "./quote-details-line-items";
@@ -136,6 +138,9 @@ export function QuoteDetailsPage() {
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
+  const [isTextOnlyModalOpen, setIsTextOnlyModalOpen] = useState(false);
+  const [editingTextOnlyItem, setEditingTextOnlyItem] =
+    useState<QuoteProductServiceItem | null>(null);
   const [productModalBackendError, setProductModalBackendError] =
     useState<unknown>(null);
   const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
@@ -199,6 +204,56 @@ export function QuoteDetailsPage() {
     },
     [createLineMutation, numericId],
   );
+
+  const handleOpenTextOnlyModal = useCallback(() => {
+    setEditingTextOnlyItem(null);
+    setIsTextOnlyModalOpen(true);
+  }, []);
+
+  const handleEditTextOnlyItem = useCallback(
+    (itemId: string) => {
+      const item =
+        hydrateState?.serviceItems.find((i) => i.id === itemId) ?? null;
+      if (item?.is_text) {
+        setEditingTextOnlyItem(item);
+        setIsTextOnlyModalOpen(true);
+      }
+    },
+    [hydrateState?.serviceItems],
+  );
+
+  const handleTextOnlyAdd = useCallback(
+    (text: string) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      const formData = buildTextOnlyLinePayload(text, numericId);
+      createLineMutation.mutate(quoteLinePayloadAsFormData(formData));
+      setIsTextOnlyModalOpen(false);
+    },
+    [createLineMutation, numericId],
+  );
+
+  const handleTextOnlyUpdate = useCallback(
+    (text: string) => {
+      if (!Number.isFinite(numericId) || numericId <= 0) return;
+      const lineId = editingTextOnlyItem
+        ? parseQuoteLineItemId(editingTextOnlyItem.id)
+        : undefined;
+      if (lineId == null || lineId <= 0) return;
+      const formData = buildTextOnlyLinePayload(text, numericId);
+      updateLineMutation.mutate({
+        productId: lineId,
+        payload: quoteLinePayloadAsFormData(formData),
+      });
+      setIsTextOnlyModalOpen(false);
+      setEditingTextOnlyItem(null);
+    },
+    [editingTextOnlyItem, numericId, updateLineMutation],
+  );
+
+  const handleTextOnlyClose = useCallback(() => {
+    setIsTextOnlyModalOpen(false);
+    setEditingTextOnlyItem(null);
+  }, []);
 
   const handleUpdateLine = useCallback(
     (data: AddServiceProductSavePayload, lineIdOverride?: number) => {
@@ -704,8 +759,17 @@ export function QuoteDetailsPage() {
                   lineModalSnapshotForDeleteImageRef.current = null;
                   setIsAddServiceModalOpen(true);
                 }}
+                onAddTextOnly={handleOpenTextOnlyModal}
                 onEdit={(itemId) => {
-                  void openEditLine(itemId);
+                  const item =
+                    hydrateState?.serviceItems.find(
+                      (i) => i.id === itemId,
+                    ) ?? null;
+                  if (item?.is_text) {
+                    handleEditTextOnlyItem(itemId);
+                  } else {
+                    void openEditLine(itemId);
+                  }
                 }}
                 onDelete={handleDeleteLine}
                 quoteId={numericId}
@@ -786,6 +850,17 @@ export function QuoteDetailsPage() {
           confirmDisabled={deleteMutation.isPending}
         />
       )}
+
+      <AddTextOnlyLineModal
+        isOpen={isTextOnlyModalOpen}
+        initialText={
+          editingTextOnlyItem?.title ?? editingTextOnlyItem?.name ?? ""
+        }
+        onClose={handleTextOnlyClose}
+        onSave={
+          editingTextOnlyItem ? handleTextOnlyUpdate : handleTextOnlyAdd
+        }
+      />
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}

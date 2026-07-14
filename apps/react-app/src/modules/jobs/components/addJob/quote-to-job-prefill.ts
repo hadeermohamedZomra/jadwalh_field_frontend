@@ -13,6 +13,13 @@ function asRecord(v: unknown): Record<string, unknown> | null {
 }
 
 function rawRowIsTextOnly(row: Record<string, unknown>): boolean {
+  if (
+    row.is_text === true ||
+    row.is_text === 1 ||
+    row.is_text === "1"
+  ) {
+    return true;
+  }
   const itemType = String(row.item_type ?? "").toLowerCase();
   return itemType === "text";
 }
@@ -34,7 +41,7 @@ export function quoteLineShouldCopyToJob(
   item: QuoteProductServiceItem,
   textOnlyLineIds: Set<string>,
 ): boolean {
-  if (item.is_text_only || textOnlyLineIds.has(item.id)) return false;
+  if (item.is_text || textOnlyLineIds.has(item.id)) return false;
   if (item.is_optional && item.is_selected !== true) return false;
   return true;
 }

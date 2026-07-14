@@ -525,6 +525,11 @@ export function readQuoteServiceItemsFromShowRaw(
         row.is_selected === true ||
         row.is_selected === 1 ||
         row.is_selected === "1";
+      const isText =
+        row.is_text === true ||
+        row.is_text === 1 ||
+        row.is_text === "1" ||
+        String(row.item_type ?? "").toLowerCase() === "text";
 
       return {
         sortOrder,
@@ -534,16 +539,20 @@ export function readQuoteServiceItemsFromShowRaw(
           title: name,
           name,
           description,
-          qty,
-          unitPrice,
-          unitCost,
-          markupPercent,
+          qty: isText ? 0 : qty,
+          unitPrice: isText ? 0 : unitPrice,
+          unitCost: isText ? 0 : (unitCost ?? 0),
+          markupPercent: isText ? 0 : (markupPercent ?? 0),
+          is_text: isText || undefined,
           ...(attachments != null && attachments.length > 0
             ? { attachments }
             : {}),
-          ...(isOptional
-            ? { is_optional: true, is_selected: isSelected }
-            : { is_selected: true }),
+          // Text-only lines are never optional.
+          ...(isText
+            ? { is_selected: true }
+            : isOptional
+              ? { is_optional: true, is_selected: isSelected }
+              : { is_selected: true }),
         } satisfies QuoteProductServiceItem,
       };
     })

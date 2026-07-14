@@ -38,6 +38,8 @@ export interface ServiceItemCardProps {
   serviceDateLabel?: string;
   /** Clears the line service date (invoice form). */
   onClearServiceDate?: () => void;
+  /** When true, hides qty × price = total (text-only lines). */
+  hidePricing?: boolean;
 }
 
 export function ServiceItemCard({
@@ -53,6 +55,7 @@ export function ServiceItemCard({
   showAttachments = true,
   serviceDateLabel,
   onClearServiceDate,
+  hidePricing = false,
 }: ServiceItemCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
@@ -86,7 +89,9 @@ export function ServiceItemCard({
       <div className="min-w-0 flex-1 text-start">
         <div
           dir="auto"
-          className="min-w-0 break-words text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
+          className={`min-w-0 break-words text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]${
+            hidePricing ? " whitespace-pre-wrap" : ""
+          }`}
         >
           {titleLine ||
             formatMessage({ id: "addRequest.addServiceProduct.unnamedLine" })}
@@ -116,23 +121,22 @@ export function ServiceItemCard({
             ) : null}
           </div>
         ) : null}
-        {/**
-         * Keep qty × price = total in a forced LTR segment so digits and $ order stay correct in RTL.
-         */}
-        <div
-          className="mt-2 text-[16px] leading-[24px] font-normal text-[#374151]"
-          dir="ltr"
-        >
-          <span className="inline-flex flex-wrap items-baseline gap-x-1 tabular-nums">
-            <span>{item.qty}</span>
-            <span aria-hidden>×</span>
-            <span>{formatCurrency(item.unitPrice)}</span>
-            <span aria-hidden>=</span>
-            <span className="font-semibold text-[#374151]">
-              {formatCurrency(lineTotal)}
+        {!hidePricing && (
+          <div
+            className="mt-2 text-[16px] leading-[24px] font-normal text-[#374151]"
+            dir="ltr"
+          >
+            <span className="inline-flex flex-wrap items-baseline gap-x-1 tabular-nums">
+              <span>{item.qty}</span>
+              <span aria-hidden>×</span>
+              <span>{formatCurrency(item.unitPrice)}</span>
+              <span aria-hidden>=</span>
+              <span className="font-semibold text-[#374151]">
+                {formatCurrency(lineTotal)}
+              </span>
             </span>
-          </span>
-        </div>
+          </div>
+        )}
         {showAttachments && attachmentCount > 0 && (
           <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--color-text-secondary)]">
             <HiOutlinePaperClip className="h-3.5 w-3.5 shrink-0" />

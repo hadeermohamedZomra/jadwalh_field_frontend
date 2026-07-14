@@ -68,7 +68,7 @@ function DisplayLine({
   const lineTotal = item.qty * item.unitPrice;
   const hasPricing = Number.isFinite(item.unitPrice) && item.unitPrice > 0;
   const isOptional = item.is_optional;
-  const isTextOnly = item.is_text_only;
+  const isTextOnly = item.is_text;
   const isSelected = item.is_selected === true;
 
   return (
@@ -79,7 +79,11 @@ function DisplayLine({
             {isOptional ? (
               <SyncfusionCheckbox checked={isSelected} disabled={true} />
             ) : null}
-            <p className="m-0 text-sm font-medium leading-[20px] text-[#111827]">
+            <p
+              className={`m-0 text-sm font-medium leading-[20px] text-[#111827]${
+                isTextOnly ? " whitespace-pre-wrap" : ""
+              }`}
+            >
               {item.title || item.name || EM_DASH}
             </p>
           </div>
@@ -193,6 +197,7 @@ export interface QuoteProductServiceDisplayCardProps {
   onEdit?: (itemId: string) => void;
   onDelete?: (itemId: string) => void;
   onAdd?: () => void;
+  onAddTextOnly?: () => void;
   canUpdate?: boolean;
   quoteId?: number;
 }
@@ -208,6 +213,7 @@ export function QuoteProductServiceDisplayCard({
   onEdit,
   onDelete,
   onAdd,
+  onAddTextOnly,
   canUpdate = false,
 }: QuoteProductServiceDisplayCardProps) {
   const intl = useIntl();
@@ -282,18 +288,35 @@ export function QuoteProductServiceDisplayCard({
             <HiOutlineEye className="size-4 text-[#4F46E5]" />
             {intl.formatMessage({ id: "quotes.form.clientView" })}
           </button>
-          {canUpdate && onAdd && (
-            <SyncfusionButton
-              type="button"
-              variant="outline"
-              onClick={onAdd}
-              className="!min-h-8"
-            >
-              <span className="flex items-center gap-1.5">
-                <FiPlus size={16} aria-hidden />
-                {intl.formatMessage({ id: "quotes.form.add" })}
-              </span>
-            </SyncfusionButton>
+          {canUpdate && (
+            <>
+              {onAdd && (
+                <SyncfusionButton
+                  type="button"
+                  variant="outline"
+                  onClick={onAdd}
+                  className="!min-h-8"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <FiPlus size={16} aria-hidden />
+                    {intl.formatMessage({ id: "quotes.form.add" })}
+                  </span>
+                </SyncfusionButton>
+              )}
+              {onAddTextOnly && (
+                <SyncfusionButton
+                  type="button"
+                  variant="outline"
+                  onClick={onAddTextOnly}
+                  className="!min-h-8"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <FiPlus size={16} aria-hidden />
+                    {intl.formatMessage({ id: "quotes.form.addTextOnly" })}
+                  </span>
+                </SyncfusionButton>
+              )}
+            </>
           )}
         </div>
       </div>

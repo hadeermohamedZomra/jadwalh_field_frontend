@@ -55,6 +55,7 @@ import { IntroductionSection } from "@/modules/quotes/components/addQuote/Introd
 import { QuoteAttachmentsSection } from "@/modules/quotes/components/addQuote/QuoteAttachmentsSection";
 import { QuoteProductServiceSection } from "@/modules/quotes/components/addQuote/QuoteProductServiceSection";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import { AddTextOnlyLineModal } from "@/modules/quotes/components/addQuote/AddTextOnlyLineModal";
 import { QuoteTemplateDeleteConfirmationModal } from "@/modules/quotes/components/QuoteTemplateDeleteConfirmationModal";
 import { TemplateFormHeader } from "@/modules/quotes/components/addTemplate/TemplateFormHeader";
 import { TemplateDetailsSection } from "@/modules/quotes/components/addTemplate/TemplateDetailsSection";
@@ -185,6 +186,9 @@ export function AddTemplateForm() {
   );
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
+    useState<QuoteProductServiceItem | null>(null);
+  const [isTextOnlyModalOpen, setIsTextOnlyModalOpen] = useState(false);
+  const [editingTextOnlyItem, setEditingTextOnlyItem] =
     useState<QuoteProductServiceItem | null>(null);
   const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
     draft: AddServiceProductCreateDraft;
@@ -357,6 +361,66 @@ export function AddTemplateForm() {
     },
     [],
   );
+
+  const applyTextOnlyLine = useCallback(
+    (text: string, editingItem: QuoteProductServiceItem | null) => {
+      if (editingItem) {
+        setServiceItems((prev) =>
+          prev.map((row) =>
+            row.id === editingItem.id
+              ? { ...row, title: text, name: text }
+              : row,
+          ),
+        );
+      } else {
+        const now = Date.now();
+        setServiceItems((prev) => [
+          ...prev,
+          {
+            id: `text-${now}`,
+            title: text,
+            name: text,
+            description: "",
+            qty: 0,
+            unitPrice: 0,
+            unitCost: 0,
+            markupPercent: 0,
+            is_text: true,
+            is_selected: true,
+          } satisfies QuoteProductServiceItem,
+        ]);
+      }
+      setProductSectionError(null);
+    },
+    [],
+  );
+
+  const handleOpenTextOnlyModal = useCallback(() => {
+    setEditingTextOnlyItem(null);
+    setIsTextOnlyModalOpen(true);
+  }, []);
+
+  const handleEditTextOnlyItem = useCallback(
+    (item: QuoteProductServiceItem) => {
+      setEditingTextOnlyItem(item);
+      setIsTextOnlyModalOpen(true);
+    },
+    [],
+  );
+
+  const handleTextOnlySave = useCallback(
+    (text: string) => {
+      applyTextOnlyLine(text, editingTextOnlyItem);
+      setIsTextOnlyModalOpen(false);
+      setEditingTextOnlyItem(null);
+    },
+    [applyTextOnlyLine, editingTextOnlyItem],
+  );
+
+  const handleTextOnlyClose = useCallback(() => {
+    setIsTextOnlyModalOpen(false);
+    setEditingTextOnlyItem(null);
+  }, []);
 
   const createCatalogProductMutation = useCreateSettingsProductService(
     (data) => {
@@ -621,9 +685,18 @@ export function AddTemplateForm() {
             isSubmitting={isSaving}
             onBeforeOpenAddModal={() => setProductSectionError(null)}
             onRemoveServiceItem={handleRemoveServiceItem}
+            onOpenTextOnlyModal={handleOpenTextOnlyModal}
+            onEditTextOnlyItem={handleEditTextOnlyItem}
           />
         </div>
       </form>
+
+      <AddTextOnlyLineModal
+        isOpen={isTextOnlyModalOpen}
+        initialText={editingTextOnlyItem?.title ?? editingTextOnlyItem?.name ?? ""}
+        onClose={handleTextOnlyClose}
+        onSave={handleTextOnlySave}
+      />
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}

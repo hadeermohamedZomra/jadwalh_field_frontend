@@ -1,6 +1,7 @@
-import type {
-  CreateQuoteItemPayload,
-  CreateQuotePayload,
+import {
+  isCreateQuoteTextItemPayload,
+  type CreateQuoteItemPayload,
+  type CreateQuotePayload,
 } from "@/modules/quotes/quote-create-payload";
 import type { UploadedFile } from "@/components/shared";
 import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
@@ -39,6 +40,17 @@ function appendQuoteProductToFormData(
   product: CreateQuoteItemPayload,
 ): void {
   const base = `products[${index}]`;
+  if (isCreateQuoteTextItemPayload(product)) {
+    if (product.id != null) {
+      formData.append(`${base}[id]`, String(product.id));
+    }
+    if (product.name) {
+      formData.append(`${base}[name]`, product.name);
+    }
+    formData.append(`${base}[is_text]`, "1");
+    formData.append(`${base}[sort_order]`, String(product.sort_order));
+    return;
+  }
   if (product.id != null) {
     formData.append(`${base}[id]`, String(product.id));
   }

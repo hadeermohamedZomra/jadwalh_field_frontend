@@ -1,6 +1,9 @@
 import type { AddTemplateFormData } from "@/modules/quotes/components/addTemplate/constants";
 import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
-import { mapQuoteServiceItemToPayload } from "@/modules/quotes/quote-create-payload";
+import {
+  isCreateQuoteTextItemPayload,
+  mapQuoteServiceItemToPayload,
+} from "@/modules/quotes/quote-create-payload";
 
 function appendIfPresent(
   formData: FormData,
@@ -21,6 +24,15 @@ function appendTemplateProductToFormData(
 ): void {
   const product = mapQuoteServiceItemToPayload(item, index, { forUpdate: true });
   const base = `products[${index}]`;
+  if (isCreateQuoteTextItemPayload(product)) {
+    if (product.id != null) {
+      formData.append(`${base}[id]`, String(product.id));
+    }
+    formData.append(`${base}[name]`, product.name);
+    formData.append(`${base}[is_text]`, "1");
+    formData.append(`${base}[sort_order]`, String(product.sort_order));
+    return;
+  }
   if (product.id != null) {
     formData.append(`${base}[id]`, String(product.id));
   }
@@ -34,6 +46,7 @@ function appendTemplateProductToFormData(
   formData.append(`${base}[quantity]`, String(product.quantity));
   formData.append(`${base}[unit_price]`, String(product.unit_price));
   formData.append(`${base}[total]`, String(product.total));
+  formData.append(`${base}[sort_order]`, String(product.sort_order));
   if (item.unitCost != null && String(item.unitCost).trim() !== "") {
     formData.append(`${base}[unit_cost]`, String(item.unitCost));
   }

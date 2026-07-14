@@ -71,6 +71,18 @@ export function parseQuoteLineItemId(id: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
+export function buildTextOnlyLinePayload(
+  text: string,
+  quoteId: number,
+): FormData {
+  const formData = new FormData();
+  formData.append("name", text.trim());
+  formData.append("is_text", "1");
+  formData.append("module", MODULE.QUOTE);
+  formData.append("module_id", String(quoteId));
+  return formData;
+}
+
 function buildQuoteLineItemPayload(
   data: AddServiceProductSavePayload,
   quoteId: number,
