@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,25 +8,25 @@ import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useQuotes } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
+import { useSelector } from "react-redux";
+import { getEnumsData } from "@/app/store/enums.slice";
 import type { Quote } from "./types";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
 
-const STATUS_FILTER_OPTIONS = [
-  { value: "pending", label: "Pending" },
-  { value: "in_review", label: "In Review" },
-  { value: "approved", label: "Approved" },
-  { value: "draft", label: "Draft" },
-  { value: "rejected", label: "Rejected" },
-] as const;
-
-const statusVariantMap: Record<string, "warning" | "success" | "danger" | "info" | "default"> = {
-  pending: "warning",
-  in_review: "warning",
-  approved: "success",
-  draft: "default",
-  rejected: "danger",
+const statusVariantMap: Record<
+  string,
+  "warning" | "success" | "danger" | "info" | "default"
+> = {
+  1: "default",
+  2: "success",
+  3: "success",
+  4: "info",
+  5: "danger",
+  6: "warning",
+  7: "default",
+  8: "info",
 };
 
 function formatLocation(q: Quote): string {
@@ -48,6 +48,11 @@ export function QuotesPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { path } = useTenant();
+  const { enums } = useSelector(getEnumsData);
+
+  const STATUS_FILTER_OPTIONS = useMemo(() => {
+    return enums?.quote_status_enum;
+  }, [enums]);
 
   const filters = useMemo(() => {
     const rawSearch = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
@@ -60,7 +65,8 @@ export function QuotesPage() {
 
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
-  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } = useQuotes(filters);
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useQuotes(filters);
 
   const quotes = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
@@ -89,7 +95,10 @@ export function QuotesPage() {
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+      if (
+        statusDropdownRef.current &&
+        !statusDropdownRef.current.contains(e.target as Node)
+      ) {
         setStatusDropdownOpen(false);
       }
     }
@@ -107,7 +116,7 @@ export function QuotesPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`${path('/clienthub/quotes')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/quotes")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
@@ -117,7 +126,7 @@ export function QuotesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`${path('/clienthub/quotes')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/quotes")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
@@ -129,13 +138,13 @@ export function QuotesPage() {
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
             {t("quotes.title")}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("quotes.subtitle")}
-          </p>
+          <p className="mt-1 text-sm text-gray-500">{t("quotes.subtitle")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-            <Search size={16} strokeWidth={2} />
+            <span className="w-[15px] h-[15px]">
+              <Search size={15} strokeWidth={2} />
+            </span>
             <input
               placeholder={t("listPage.searchPlaceholder")}
               value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
@@ -155,10 +164,13 @@ export function QuotesPage() {
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
               {filters.status && (
-                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
+                <span
+                  className="rounded-full bg-[#4f46e5]"
+                  style={{ width: 6, height: 6 }}
+                />
               )}
             </button>
-            {statusDropdownOpen && (
+            {statusDropdownOpen && STATUS_FILTER_OPTIONS && (
               <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
                 {STATUS_FILTER_OPTIONS.map((opt) => {
                   const selected = filters.status === opt.value;
@@ -167,7 +179,9 @@ export function QuotesPage() {
                       key={opt.value}
                       onClick={() => handleStatusToggle(opt.value)}
                       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                        selected ? "font-semibold text-[#4f46e5] bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                        selected
+                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
                       }`}
                     >
                       {opt.label}
@@ -192,7 +206,7 @@ export function QuotesPage() {
                 refCode={q.code ?? `QT-${q.id.toUpperCase()}`}
                 status={{
                   label: q.statusLabel,
-                  variant: statusVariantMap[q.statusValue] ?? "default",
+                  variant: statusVariantMap[q.statusKey] ?? "default",
                 }}
                 title={q.title}
                 metaItems={[

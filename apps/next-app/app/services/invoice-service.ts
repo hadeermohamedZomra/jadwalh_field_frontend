@@ -30,7 +30,7 @@ async function fetchInvoicesPage(
   params?: GetInvoicesParams,
 ): Promise<{ data: Invoice[]; meta: InvoicesPageMeta }> {
   const tenant = getAuthTenant()
-  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/member/invoices`
+  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/client-hub/invoices`
 
   const queryParams = new URLSearchParams()
   queryParams.set('page', String(page))

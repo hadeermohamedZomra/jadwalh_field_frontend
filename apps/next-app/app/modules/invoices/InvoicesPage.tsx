@@ -117,7 +117,9 @@ export function InvoicesPage() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-            <Search size={16} strokeWidth={2} />
+          <span className="w-[15px] h-[15px]">  
+            <Search size={15} strokeWidth={2} />
+            </span>
             <input
               placeholder={t("listPage.searchPlaceholder")}
               value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}

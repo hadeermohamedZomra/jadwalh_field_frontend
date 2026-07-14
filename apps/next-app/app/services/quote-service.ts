@@ -30,7 +30,7 @@ async function fetchQuotesPage(
   params?: GetQuotesParams,
 ): Promise<{ data: Quote[]; meta: QuotesPageMeta }> {
   const tenant = getAuthTenant()
-  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/member/quotes`
+  const url = `${getAuthApiBase()}/${tenant ?? 'system'}/client-hub/quotes`
 
   const queryParams = new URLSearchParams()
   queryParams.set('page', String(page))

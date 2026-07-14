@@ -1,48 +1,55 @@
-'use client'
+"use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Calendar, MapPin, Search, ListFilter, ClipboardList } from "lucide-react"
-import { ListCard } from "@/app/components/ListCard"
-import { ListCardSkeleton } from "@/app/components/ListCardSkeleton"
-import { useInfiniteServiceRequests } from "@/app/services"
-import { useTranslation } from "react-i18next"
-import { useTenant } from "@/app/hooks/useTenant"
-import type { Request } from "./types"
-import { getEnumsData } from "@/app/store/enums.slice"
-import { useSelector } from "react-redux"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  Calendar,
+  MapPin,
+  Search,
+  ListFilter,
+  ClipboardList,
+} from "lucide-react";
+import { ListCard } from "@/app/components/ListCard";
+import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
+import { useInfiniteServiceRequests } from "@/app/services";
+import { useTranslation } from "react-i18next";
+import { useTenant } from "@/app/hooks/useTenant";
+import type { Request } from "./types";
+import { getEnumsData } from "@/app/store/enums.slice";
+import { useSelector } from "react-redux";
 
-const statusVariantMap: Record<number, "warning" | "success" | "danger" | "info" | "default"> = {
-  1: "default",    // Archived
-  2: "success",    // Assessment Complete
-  3: "success",    // Converted
-  4: "info",       // New
-  5: "danger",     // Overdue
-  6: "warning",    // Today
-  7: "default",    // Unscheduled
-  8: "info",       // Upcoming
-}
+const statusVariantMap: Record<
+  number,
+  "warning" | "success" | "danger" | "info" | "default"
+> = {
+  1: "default", // Archived
+  2: "success", // Assessment Complete
+  3: "success", // Converted
+  4: "info", // New
+  5: "danger", // Overdue
+  6: "warning", // Today
+  7: "default", // Unscheduled
+  8: "info", // Upcoming
+};
 
 function formatAddress(addr: Request["address"]): string {
-  return `${addr.street} ${addr.city} ${addr.province}`
+  return `${addr.street} ${addr.city} ${addr.province}`;
 }
 
-
 export function RequestsPage() {
-  const { t } = useTranslation()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { path } = useTenant()
-  const { enums } = useSelector(getEnumsData)
+  const { t } = useTranslation();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { path } = useTenant();
+  const { enums } = useSelector(getEnumsData);
 
+  const SEARCH_PARAM_SEARCH = "search";
+  const SEARCH_PARAM_DATE = "date";
+  const SEARCH_PARAM_STATUS = "status";
 
-const SEARCH_PARAM_SEARCH = "search"
-const SEARCH_PARAM_DATE = "date"
-const SEARCH_PARAM_STATUS = "status"
-
-const STATUS_FILTER_OPTIONS = useMemo(() => {
-  return enums?.service_request_status_enum;
-}, [enums]);
+  const STATUS_FILTER_OPTIONS = useMemo(() => {
+    return enums?.service_request_status_enum;
+  }, [enums]);
 
   const filters = useMemo(
     () => ({
@@ -51,9 +58,11 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
       status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
     }),
     [searchParams],
-  )
+  );
 
-  const hasActiveFilters = Boolean(filters.search || filters.status || filters.date)
+  const hasActiveFilters = Boolean(
+    filters.search || filters.status || filters.date,
+  );
 
   const apiParams = useMemo(
     () => ({
@@ -62,76 +71,74 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
       status: filters.status || undefined,
     }),
     [filters.search, filters.date, filters.status],
-  )
+  );
 
-  const {
-    data,
-    isPending,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteServiceRequests(apiParams, { enabled: !!apiParams })
+  const { data, isPending, fetchNextPage, hasNextPage, isFetchingNextPage } =
+    useInfiniteServiceRequests(apiParams, { enabled: !!apiParams });
 
   const requests = useMemo(
     () => data?.pages.flatMap((p) => p.data) ?? [],
     [data?.pages],
-  )
+  );
 
-  const loadMoreRef = useRef<HTMLDivElement | null>(null)
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const el = loadMoreRef.current
-    if (!el || !hasNextPage || isFetchingNextPage) return
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) void fetchNextPage()
+        if (entries[0]?.isIntersecting) void fetchNextPage();
       },
       { rootMargin: "100px", threshold: 0.1 },
-    )
+    );
 
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false)
-  const statusDropdownRef = useRef<HTMLDivElement>(null)
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
-        setStatusDropdownOpen(false)
+      if (
+        statusDropdownRef.current &&
+        !statusDropdownRef.current.contains(e.target as Node)
+      ) {
+        setStatusDropdownOpen(false);
       }
     }
     if (statusDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside)
+      document.addEventListener("mousedown", handleClickOutside);
     }
-    return () => document.removeEventListener("mousedown", handleClickOutside)
-  }, [statusDropdownOpen])
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [statusDropdownOpen]);
 
   const handleStatusToggle = useCallback(
     (value: string) => {
-      const p = new URLSearchParams(searchParams.toString())
+      const p = new URLSearchParams(searchParams.toString());
       if (p.get(SEARCH_PARAM_STATUS) === value) {
-        p.delete(SEARCH_PARAM_STATUS)
+        p.delete(SEARCH_PARAM_STATUS);
       } else {
-        p.set(SEARCH_PARAM_STATUS, value)
+        p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`${path('/clienthub/requests')}?${p.toString()}`)
-      setStatusDropdownOpen(false)
+      router.replace(`${path("/clienthub/requests")}?${p.toString()}`);
+      setStatusDropdownOpen(false);
     },
     [searchParams, router, path],
-  )
+  );
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const p = new URLSearchParams(searchParams.toString())
-      if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value)
-      else p.delete(SEARCH_PARAM_SEARCH)
-      router.replace(`${path('/clienthub/requests')}?${p.toString()}`)
+      const p = new URLSearchParams(searchParams.toString());
+      if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
+      else p.delete(SEARCH_PARAM_SEARCH);
+      router.replace(`${path("/clienthub/requests")}?${p.toString()}`);
     },
     [searchParams, router, path],
-  )
+  );
 
   return (
     <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
@@ -140,18 +147,18 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
             {t("requests.title")}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("requests.subtitle")}
-          </p>
+          <p className="mt-1 text-sm text-gray-500">{t("requests.subtitle")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-            <Search size={16} strokeWidth={2} />
+            <span className="w-[15px] h-[15px]">
+              <Search size={15} strokeWidth={2} />
+            </span>
             <input
               placeholder={t("listPage.searchPlaceholder")}
               value={filters.search}
               onChange={handleSearchChange}
-              className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
+              className="h-full border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
             />
           </div>
           <div ref={statusDropdownRef} className="relative">
@@ -166,24 +173,29 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
               {filters.status && (
-                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
+                <span
+                  className="rounded-full bg-[#4f46e5]"
+                  style={{ width: 6, height: 6 }}
+                />
               )}
             </button>
             {statusDropdownOpen && (
               <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
                 {STATUS_FILTER_OPTIONS.map((opt) => {
-                  const selected = filters.status === opt.value
+                  const selected = filters.status === opt.value;
                   return (
                     <button
                       key={opt.value}
                       onClick={() => handleStatusToggle(opt.value)}
                       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                        selected ? "font-semibold text-indigo-600 bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                        selected
+                          ? "font-semibold text-indigo-600 bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
                       }`}
                     >
                       {opt.label}
                     </button>
-                  )
+                  );
                 })}
               </div>
             )}
@@ -238,7 +250,10 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
       ) : hasActiveFilters ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
           <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">
-            <ClipboardList className="size-7 text-indigo-600" strokeWidth={1.5} />
+            <ClipboardList
+              className="size-7 text-indigo-600"
+              strokeWidth={1.5}
+            />
           </div>
           <h2 className="mt-4 text-lg font-semibold text-gray-900">
             {t("requests.noSearchResults")}
@@ -250,7 +265,10 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
       ) : (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
           <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">
-            <ClipboardList className="size-7 text-indigo-600" strokeWidth={1.5} />
+            <ClipboardList
+              className="size-7 text-indigo-600"
+              strokeWidth={1.5}
+            />
           </div>
           <h2 className="mt-4 text-lg font-semibold text-gray-900">
             {t("requests.emptyStateTitle")}
@@ -267,5 +285,5 @@ const STATUS_FILTER_OPTIONS = useMemo(() => {
         </div>
       )}
     </div>
-  )
+  );
 }
