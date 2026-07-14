@@ -1,9 +1,9 @@
 'use client'
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '@jadwalh-field/utils'
-import type { Request } from '../modules/requests/types'
+import type { Request, RequestDetail } from '../modules/requests/types'
 
 export interface GetServiceRequestsParams {
   page?: number
@@ -80,5 +80,30 @@ export function useInfiniteServiceRequests(
       if (current >= last) return undefined
       return current + 1
     },
+  })
+}
+
+interface ServiceRequestDetailResponse {
+  data: RequestDetail
+}
+
+async function fetchServiceRequestDetail(
+  uuid: string,
+): Promise<RequestDetail> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/service-requests/${uuid}`
+
+  const { data: body } = await instance.get<ServiceRequestDetailResponse>(url)
+
+  const detail = (body as ServiceRequestDetailResponse)?.data ?? (body as unknown as RequestDetail)
+ 
+  return detail
+}
+
+export function useServiceRequestDetail(uuid: string | undefined) {
+  return useQuery({
+    queryKey: ['service-requests', 'detail', uuid],
+    queryFn: () => fetchServiceRequestDetail(uuid!),
+    enabled: !!uuid,
   })
 }

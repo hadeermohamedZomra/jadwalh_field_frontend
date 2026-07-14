@@ -656,12 +656,32 @@ export function buildSendQuoteEmailTemplateVariables(
   const daysAgo = (() => {
     const rawDate = quote.sentDate ?? quote.createdDate;
     if (!rawDate) return "";
-    const iso = apiDateStringToIsoDate(rawDate);
+    let iso = apiDateStringToIsoDate(rawDate);
     if (!iso) return "";
-    const diffMs = Date.now() - new Date(iso).getTime();
-    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    if (days < 0) return "";
-    return String(days);
+
+    // The API sometimes returns YYYY-DD-MM instead of standard YYYY-MM-DD.
+    // If the middle segment > 12 it cannot be a month — swap it with the last
+    // segment. If it is ≤ 12 but the naive parse lands in the future, also swap
+    // (e.g. "2026-09-07" parsed as Sep 7 is future; swapped to "2026-07-09" = Jul 9).
+    const parts = iso.split("-");
+    if (parts.length === 3) {
+      const [y, mid, last] = parts;
+      const midNum = Number(mid);
+      const lastNum = Number(last);
+      const needsSwap =
+        midNum > 12 ||
+        (lastNum <= 12 && new Date(iso).getTime() > Date.now());
+      if (needsSwap) {
+        iso = `${y}-${last}-${mid}`;
+      }
+    }
+
+    // Compare at UTC-midnight granularity so timezone offset never causes a
+    // negative diff for quotes sent today.
+    const todayUtcMs = new Date(new Date().toISOString().slice(0, 10)).getTime();
+    const sentUtcMs = new Date(iso).getTime();
+    const days = Math.floor((todayUtcMs - sentUtcMs) / (1000 * 60 * 60 * 24));
+    return String(Math.max(0, days));
   })();
 
   const quoteLabel = quote.quoteTitle?.trim() || "";
@@ -677,8 +697,8 @@ export function buildSendQuoteEmailTemplateVariables(
     FIRST_NAME: clientFirstName,
     CLIENT_LAST_NAME: clientLastName,
     LAST_NAME: clientLastName,
-    CLIENT_TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : undefined,
-    TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : undefined,
+    CLIENT_TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : "",
+    TITLE: quote.clientTitleKey !== 0 ? language === "ar" ? quote.clientArabicTitle ?? "" : quote.clientEnglishTitle ?? "" : "",
     COMPANY_NAME: companyName,
     DEFAULT_EMAIL: defaultEmail,
     COMPANY_PHONE: businessPhone,

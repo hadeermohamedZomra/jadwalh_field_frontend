@@ -7,6 +7,7 @@ export interface RequestAttachment {
 }
 
 export interface RequestAddress {
+  title: string;
   street: string;
   city: string;
   province: string;

@@ -24,7 +24,7 @@ const statusVariantMap: Record<number, "warning" | "success" | "danger" | "info"
 }
 
 function formatAddress(addr: Request["address"]): string {
-  return [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
+  return `${addr.street} ${addr.city} ${addr.province}`
 }
 
 

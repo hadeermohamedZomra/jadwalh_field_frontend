@@ -10,6 +10,7 @@ import type {
   ClientHubClient,
   ClientHubProfileResponse,
   ClientHubSettings,
+  ClientHubBusiness,
 } from './types'
 
 export const CLIENT_HUB_PROFILE_QUERY_KEY = ['client-hub', 'profile'] as const
@@ -36,6 +37,12 @@ function mapSettings(raw: Record<string, unknown>): ClientHubSettings {
   }
 }
 
+function mapBusiness(raw: Record<string, unknown>): ClientHubBusiness {
+  return {
+    company_name: String(raw.company_name ?? ''),
+    logo_url: String(raw.logo_url ?? ''),
+  }
+}
 function mapClient(raw: Record<string, unknown>): ClientHubClient {
   const titleRaw = raw.title
   const title =
@@ -61,10 +68,11 @@ function mapProfileResponse(payload: unknown): ClientHubProfileResponse {
   const raw = (payload ?? {}) as Record<string, unknown>
   const clientRaw = (raw.client ?? {}) as Record<string, unknown>
   const settingsRaw = (raw.settings ?? {}) as Record<string, unknown>
-
+  const businessRaw = (raw.business ?? {}) as Record<string, unknown>
   return {
     client: mapClient(clientRaw),
     settings: mapSettings(settingsRaw),
+    business: mapBusiness(businessRaw),
   }
 }
 
@@ -94,6 +102,11 @@ export async function fetchClientProfile(): Promise<ClientHubClient> {
 export async function fetchClientHubSettings(): Promise<ClientHubSettings> {
   const profile = await fetchClientHubProfile()
   return profile.settings
+}
+
+export async function fetchClientHubBusiness(): Promise<ClientHubBusiness> {
+  const profile = await fetchClientHubProfile()
+  return profile.business
 }
 
 export function useClientHubProfile() {

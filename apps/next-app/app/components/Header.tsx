@@ -19,7 +19,10 @@ import { useLang } from "../contexts/LangContext";
 import { useTenant } from "../hooks/useTenant";
 import { useClientLogout } from "../hooks/useClientLogout";
 import { useSelector } from "react-redux";
-import { selectClientProfile } from "../store/profile.slice";
+import {
+  selectClientProfile,
+  selectCompanySettings,
+} from "../store/profile.slice";
 
 export interface HeaderProps {
   onMenuClick?: () => void;
@@ -36,6 +39,8 @@ export function Header({ onMenuClick }: HeaderProps) {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const client = useSelector(selectClientProfile);
+  const business = useSelector(selectCompanySettings);
+
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -65,11 +70,19 @@ export function Header({ onMenuClick }: HeaderProps) {
             href={path("/clienthub")}
             className="flex items-center gap-3 no-underline text-white flex-shrink-0"
           >
-            <div className="flex size-8 items-center justify-center rounded-full bg-[#E2BA63] text-black text-sm font-bold">
-              S
-            </div>
+            {business?.logo_url ? (
+              <img
+                src={business?.logo_url}
+                alt={business?.company_name}
+                className="w-8 h-8 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex size-8 items-center justify-center rounded-full bg-[#E2BA63] text-black text-sm font-bold">
+                {business?.company_name?.charAt(0).toLocaleUpperCase()}
+              </div>
+            )}
             <span className="hidden lg:inline text-sm font-semibold">
-              Saned Home Services
+              {business?.company_name}
             </span>
           </Link>
 
@@ -127,7 +140,8 @@ export function Header({ onMenuClick }: HeaderProps) {
                   title={`${client?.first_name} ${client?.last_name}`}
                   style={{ width: 32, height: 32, fontSize: 12.8 }}
                 >
-                  {client?.first_name?.charAt(0).toLocaleUpperCase()} {client?.last_name?.charAt(0).toLocaleUpperCase()}
+                  {client?.first_name?.charAt(0).toLocaleUpperCase()}{" "}
+                  {client?.last_name?.charAt(0).toLocaleUpperCase()}
                 </span>
               </button>
 
@@ -141,13 +155,16 @@ export function Header({ onMenuClick }: HeaderProps) {
                       className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 text-gray-700 text-sm font-semibold"
                       title={`${client?.first_name} ${client?.last_name}`}
                     >
-                      {client?.first_name?.charAt(0).toLocaleUpperCase()} {client?.last_name?.charAt(0).toLocaleUpperCase()}
+                      {client?.first_name?.charAt(0).toLocaleUpperCase()}{" "}
+                      {client?.last_name?.charAt(0).toLocaleUpperCase()}
                     </span>
                     <div>
                       <div className="text-sm font-semibold text-gray-900">
                         {client?.first_name} {client?.last_name}
                       </div>
-                      <div className="text-xs text-gray-500">{client?.email}</div>
+                      <div className="text-xs text-gray-500">
+                        {client?.email}
+                      </div>
                     </div>
                   </div>
 

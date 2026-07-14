@@ -22,7 +22,6 @@ export function AppointmentsPage() {
   const searchParams = useSearchParams();
   const { path } = useTenant();
   const { enums } = useSelector(getEnumsData);
-  console.log(enums, "enums");
 
   const STATUS_FILTER_OPTIONS = useMemo(() => {
     const statusEnum = enums?.visit_status_enum;
@@ -187,7 +186,7 @@ export function AppointmentsPage() {
                   label: a.statusLabel,
                   variant: mapStatusToVariant(a.statusLabel),
                 }}
-                refCode={a.dateTime}
+                date={a.dateTime}
                 metaItems={[
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
