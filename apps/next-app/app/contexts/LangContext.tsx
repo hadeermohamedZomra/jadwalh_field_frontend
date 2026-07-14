@@ -37,7 +37,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
   }, [lang, mounted])
 
   const setLang = (newLang: Lang) => {
-    setLangState(newLang)
+    localStorage.setItem('lang', newLang)
+    document.documentElement.lang = newLang
+    document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr'
+    window.location.reload()
   }
 
   return (

@@ -88,7 +88,7 @@ export function RequestDetailsPage() {
               </div>
             </div>
 
-            <Surface title="Overview">
+            <Surface title={t("requests.details.overview")}>
               <div className="mb-5">
                 <StatusPill
                   label={request.status_value}

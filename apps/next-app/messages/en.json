@@ -124,6 +124,7 @@
     "details": {
       "title": "Request",
       "notFound": "Request not found",
+      "overview": "Overview",
       "edit": "Edit",
       "archive": "Archive",
       "delete": "Delete",
