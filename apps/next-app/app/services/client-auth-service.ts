@@ -53,7 +53,7 @@ export const clientAuthService = {
       { email: payload.email, code: payload.code },
       { skipGlobalErrorToast: true }
     )
-    if (data.token) setAuthToken(data.token, null)
+    if (data.token) setAuthToken(data.token)
     setAuthTenant(tenant)
     return data
   },
