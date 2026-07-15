@@ -12,13 +12,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package.json package-lock.json ./
 COPY apps/next-app/package.json ./apps/next-app/
+COPY apps/react-app/package.json ./apps/react-app/
 COPY packages/api/package.json ./packages/api/
 COPY packages/hooks/package.json ./packages/hooks/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/utils/package.json ./packages/utils/
 
 # Install all deps including typescript / @types/* (do not set NODE_ENV=production here)
-RUN npm ci
+RUN npm ci --no-audit --no-fund || (echo '==== npm ci failed; last log ===='; ls -1t /root/.npm/_logs/*-debug-0.log 2>/dev/null | head -1 | xargs -r tail -n 80; exit 1)
 
 COPY apps/next-app ./apps/next-app
 COPY packages ./packages
