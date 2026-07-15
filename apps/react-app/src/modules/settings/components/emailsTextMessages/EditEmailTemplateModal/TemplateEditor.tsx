@@ -53,11 +53,14 @@ function insertTextAtSelection(
 
 function setCaretWithoutScroll(
   element: HTMLInputElement | HTMLTextAreaElement,
-  pos: number,
+  start: number,
+  end: number = start,
   scrollTop?: number,
 ) {
-  element.focus({ preventScroll: true });
-  element.setSelectionRange(pos, pos);
+  if (document.activeElement !== element) {
+    element.focus({ preventScroll: true });
+  }
+  element.setSelectionRange(start, end);
   if (scrollTop !== undefined) {
     element.scrollTop = scrollTop;
   }
@@ -169,11 +172,16 @@ export const TemplateEditor = forwardRef<
   });
   const pendingCaretRef = useRef<{
     field: FocusedField;
-    pos: number;
+    start: number;
+    end: number;
+    /** Only restore scrollTop after insert/undo — not on every keystroke. */
+    scrollTop?: number;
   } | null>(null);
   /** Ignore DOM selection updates while a controlled-value re-render may jump the caret. */
   const ignoreSelectionCaptureRef = useRef(false);
   const bodyScrollTopRef = useRef(0);
+  /** Snapshot of the modal body scroll before focus, to undo Safari's jump. */
+  const modalScrollLockRef = useRef<number | null>(null);
 
   const subjectHistory = useFieldUndoRedo(
     subject,
@@ -191,6 +199,48 @@ export const TemplateEditor = forwardRef<
     () => bodyTextareaRef.current,
     [],
   );
+
+  const getModalScrollBody = useCallback((): HTMLElement | null => {
+    const root =
+      bodyTextareaRef.current ?? subjectContainerRef.current ?? null;
+    return root?.closest(".modal-scroll-body") ?? null;
+  }, []);
+
+  const lockModalScroll = useCallback(() => {
+    const scrollBody = getModalScrollBody();
+    if (scrollBody) {
+      modalScrollLockRef.current = scrollBody.scrollTop;
+    }
+  }, [getModalScrollBody]);
+
+  const restoreModalScroll = useCallback(() => {
+    const saved = modalScrollLockRef.current;
+    if (saved == null) return;
+    const scrollBody = getModalScrollBody();
+    if (scrollBody && Math.abs(scrollBody.scrollTop - saved) > 1) {
+      scrollBody.scrollTop = saved;
+    }
+  }, [getModalScrollBody]);
+
+  /** Undo Safari/iOS focus scroll-into-view without blocking caret placement. */
+  const holdModalScrollOnFocus = useCallback(() => {
+    // Prefer the scrollTop captured on pointerdown (before Safari jumps).
+    // Only snapshot now if focus arrived without a prior pointerdown (e.g. Tab).
+    if (modalScrollLockRef.current == null) {
+      lockModalScroll();
+    }
+    restoreModalScroll();
+    requestAnimationFrame(() => {
+      restoreModalScroll();
+      requestAnimationFrame(restoreModalScroll);
+    });
+    window.setTimeout(restoreModalScroll, 50);
+    window.setTimeout(restoreModalScroll, 120);
+    window.setTimeout(() => {
+      restoreModalScroll();
+      modalScrollLockRef.current = null;
+    }, 280);
+  }, [lockModalScroll, restoreModalScroll]);
 
   const captureSubjectSelection = useCallback(() => {
     if (ignoreSelectionCaptureRef.current) return;
@@ -246,16 +296,21 @@ export const TemplateEditor = forwardRef<
       // Lock selection captures until we restore the caret after React commits
       // the new controlled value (which otherwise jumps selection to the end).
       ignoreSelectionCaptureRef.current = true;
-      pendingCaretRef.current = { field, pos: newCaret };
+      const textarea = field === "body" ? getBodyTextarea() : null;
+      if (textarea) {
+        bodyScrollTopRef.current = textarea.scrollTop;
+      }
+      pendingCaretRef.current = {
+        field,
+        start: newCaret,
+        end: newCaret,
+        scrollTop: field === "body" ? bodyScrollTopRef.current : undefined,
+      };
 
       if (field === "subject") {
         subjectSelectionRef.current = { start: newCaret, end: newCaret };
         subjectHistory.commit(newValue);
       } else {
-        const textarea = getBodyTextarea();
-        if (textarea) {
-          bodyScrollTopRef.current = textarea.scrollTop;
-        }
         bodySelectionRef.current = { start: newCaret, end: newCaret };
         bodyHistory.commit(newValue);
       }
@@ -280,9 +335,17 @@ export const TemplateEditor = forwardRef<
       const textarea = getBodyTextarea();
       if (field === "body" && textarea) {
         bodyScrollTopRef.current = textarea.scrollTop;
+        pendingCaretRef.current = {
+          field: "body",
+          start: textarea.selectionStart ?? 0,
+          end: textarea.selectionEnd ?? 0,
+          scrollTop: bodyScrollTopRef.current,
+        };
       }
       const applied = isUndo ? history.undo() : history.redo();
-      if (!applied) return;
+      if (!applied) {
+        pendingCaretRef.current = null;
+      }
     },
     [bodyHistory, getBodyTextarea, subjectHistory],
   );
@@ -299,37 +362,36 @@ export const TemplateEditor = forwardRef<
     const pending = pendingCaretRef.current;
     pendingCaretRef.current = null;
 
-    if (pending) {
-      const element =
-        pending.field === "subject" ? getSubjectInput() : getBodyTextarea();
-      if (element) {
-        const scrollTop =
-          pending.field === "body" ? bodyScrollTopRef.current : undefined;
-        setCaretWithoutScroll(element, pending.pos, scrollTop);
-        if (pending.field === "subject") {
-          subjectSelectionRef.current = {
-            start: pending.pos,
-            end: pending.pos,
-          };
-        } else {
-          bodySelectionRef.current = {
-            start: pending.pos,
-            end: pending.pos,
-          };
-        }
-      }
-      // Allow selection capture again on the next tick, after any synthetic
-      // select/focus events from setSelectionRange have settled.
+    if (!pending) return;
+
+    const element =
+      pending.field === "subject" ? getSubjectInput() : getBodyTextarea();
+    if (!element) {
       queueMicrotask(() => {
         ignoreSelectionCaptureRef.current = false;
       });
       return;
     }
 
-    const textarea = getBodyTextarea();
-    if (textarea && document.activeElement === textarea) {
-      textarea.scrollTop = bodyScrollTopRef.current;
+    const max = element.value.length;
+    const start = Math.min(pending.start, max);
+    const end = Math.min(pending.end, max);
+    setCaretWithoutScroll(element, start, end, pending.scrollTop);
+
+    if (pending.field === "subject") {
+      subjectSelectionRef.current = { start, end };
+    } else {
+      bodySelectionRef.current = { start, end };
+      if (pending.scrollTop !== undefined) {
+        bodyScrollTopRef.current = pending.scrollTop;
+      }
     }
+
+    // Allow selection capture again on the next tick, after any synthetic
+    // select/focus events from setSelectionRange have settled.
+    queueMicrotask(() => {
+      ignoreSelectionCaptureRef.current = false;
+    });
   }, [subject, body, getSubjectInput, getBodyTextarea]);
 
   const subjectError =
@@ -361,6 +423,7 @@ export const TemplateEditor = forwardRef<
     >
       <div
         ref={subjectContainerRef}
+        onPointerDown={lockModalScroll}
         onMouseUp={captureSubjectSelection}
         onKeyUp={captureSubjectSelection}
         onBlur={persistSubjectSelection}
@@ -387,7 +450,10 @@ export const TemplateEditor = forwardRef<
           input={(args: { value?: string }) =>
             subjectHistory.commit(String(args.value ?? ""))
           }
-          focus={captureSubjectSelection}
+          focus={() => {
+            holdModalScrollOnFocus();
+            captureSubjectSelection();
+          }}
           keydown={(args: { event?: KeyboardEvent }) => {
             if (args.event) handleUndoRedo(args.event);
           }}
@@ -413,11 +479,25 @@ export const TemplateEditor = forwardRef<
           disabled={disabled}
           rows={10}
           dir={textDir}
+          onPointerDown={lockModalScroll}
           onChange={(event) => {
-            bodyScrollTopRef.current = event.target.scrollTop;
-            bodyHistory.commit(event.target.value);
+            const el = event.target;
+            bodyScrollTopRef.current = el.scrollTop;
+            bodySelectionRef.current = {
+              start: el.selectionStart ?? el.value.length,
+              end: el.selectionEnd ?? el.value.length,
+            };
+            lastFocusedFieldRef.current = "body";
+            bodyHistory.commit(el.value);
           }}
-          onFocus={captureBodySelection}
+          onFocus={(event) => {
+            // Don't capture selection on focus alone — iOS often reports the
+            // previous caret before the tap position is applied. Let click/
+            // select/keyup record the real position instead.
+            lastFocusedFieldRef.current = "body";
+            bodyScrollTopRef.current = event.currentTarget.scrollTop;
+            holdModalScrollOnFocus();
+          }}
           onClick={captureBodySelection}
           onKeyUp={captureBodySelection}
           onSelect={captureBodySelection}
@@ -428,8 +508,16 @@ export const TemplateEditor = forwardRef<
           onKeyDown={handleUndoRedo}
           style={
             isArabic
-              ? { direction: "rtl", textAlign: "right" }
-              : { direction: "ltr", textAlign: "left" }
+              ? {
+                  direction: "rtl",
+                  textAlign: "right",
+                  unicodeBidi: "plaintext",
+                }
+              : {
+                  direction: "ltr",
+                  textAlign: "left",
+                  unicodeBidi: "plaintext",
+                }
           }
           className={`email-template-message-textarea min-h-[220px] w-full flex-1 resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm leading-relaxed text-[#111827] outline-none focus:border-[#060606] focus:ring-0 ${textAlignClass} ${
             bodyError ? "border-red-500" : "border-[#D1D5DB]"

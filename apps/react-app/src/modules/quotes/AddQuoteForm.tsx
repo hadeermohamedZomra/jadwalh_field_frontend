@@ -533,7 +533,10 @@ export function AddQuoteForm() {
   );
 
   const scrollRootRef = useBoundedScrollRootRef(true);
-  useMobileKeyboardFocusGuard(scrollRootRef);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: scrollRootRef,
+  });
   const { setHideSidebar } = useLayout();
   useLayoutEffect(() => {
     setHideSidebar(true);
@@ -1495,18 +1498,13 @@ export function AddQuoteForm() {
 
   return (
     <div
-      className="flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] pb-8"
+      className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div
         ref={scrollRootRef}
         tabIndex={-1}
         className={boundedScrollRootClassName}
       >
-        <div className="flex w-full flex-col items-center">
-          <form
-            className="flex w-full max-w-full flex-col items-center"
-            onSubmit={handleSubmit(() => onSubmit("save"))}
-          >
         <QuoteFormHeader
           isRTL={isRTL}
           containerWidth={containerWidth}
@@ -1516,17 +1514,20 @@ export function AddQuoteForm() {
           onSave={(action) => void handleSubmit(() => onSubmit(action))()}
           isSaving={isSaving}
         />
-
-        <div className={`flex flex-col gap-4 ${containerWidth}`}>
+        <div className="flex w-full flex-col items-center">
+          <form
+            className="flex w-full max-w-full flex-col items-center gap-5 pb-8"
+            onSubmit={handleSubmit(() => onSubmit("save"))}
+          >
           <QuoteDetailsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             errors={errors}
             salespersonOptions={salespersonOptions}
           />
 
           <IntroductionSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             isExpanded={showIntroduction}
             onExpand={() => setShowIntroduction(true)}
@@ -1547,7 +1548,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteClientDetailsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             errors={errors}
             clientId={clientId}
@@ -1574,7 +1575,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteAttachmentsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             attachmentFiles={attachmentFiles}
             imageFiles={imageFiles}
             onAttachmentFilesChange={handleAttachmentFilesChange}
@@ -1612,7 +1613,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteProductServiceSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             serviceItems={serviceItems}
             setServiceItems={setServiceItems}
             editingServiceItem={editingServiceItem}
@@ -1640,13 +1641,13 @@ export function AddQuoteForm() {
           />
 
           <QuoteExtraFieldsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             fields={quoteCustomFieldDefinitions}
           />
 
           <NotesSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             notes={notes}
             onAddNote={() => {
               setEditNote(null);
@@ -1660,10 +1661,9 @@ export function AddQuoteForm() {
               setNotes((prev) => prev.filter((n) => n.id !== noteId))
             }
           />
+          </form>
         </div>
-            </form>
-          </div>
-        </div>
+      </div>
 
       <AddClientModal
         isOpen={isAddClientModalOpen}

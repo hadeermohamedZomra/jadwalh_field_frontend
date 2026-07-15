@@ -42,6 +42,11 @@ export interface ModalProps {
 const FOCUS_TOP_MARGIN_PX = 24;
 const FOCUS_BOTTOM_MARGIN_PX = 24;
 /**
+ * Tall textareas should not be scrolled fully into view — only keep the top
+ * portion visible so focusing a message field doesn't jump the modal wildly.
+ */
+const TEXTAREA_FOCUS_VISIBLE_PX = 140;
+/**
  * iOS Safari may report the final `visualViewport.height` a beat after
  * `focusin` fires, so we retry the scroll a couple of times.
  */
@@ -79,6 +84,20 @@ function isEditableElement(element: Element | null) {
   return false;
 }
 
+function getScrollFocusRect(
+  scrollTarget: HTMLElement,
+  focusedElement: HTMLElement,
+): DOMRect {
+  const rect = scrollTarget.getBoundingClientRect();
+  const focusingTextarea =
+    focusedElement.tagName === "TEXTAREA" &&
+    (scrollTarget === focusedElement || scrollTarget.contains(focusedElement));
+  if (focusingTextarea && rect.height > TEXTAREA_FOCUS_VISIBLE_PX) {
+    return new DOMRect(rect.x, rect.y, rect.width, TEXTAREA_FOCUS_VISIBLE_PX);
+  }
+  return rect;
+}
+
 /**
  * Scroll the focused element into the *visible* viewport (the area not
  * covered by the keyboard). We scroll the nearest scrollable ancestor inside
@@ -94,7 +113,7 @@ function scrollFocusedElementIntoVisibleViewport(
   const scrollTarget =
     focusedElement.closest<HTMLElement>("[data-keyboard-scroll-target]") ??
     focusedElement;
-  const focusedRect = scrollTarget.getBoundingClientRect();
+  const focusedRect = getScrollFocusRect(scrollTarget, focusedElement);
 
   // Bound the visible region by both the scroll container and the visual
   // viewport (i.e. the part of the page actually shown above the keyboard).
