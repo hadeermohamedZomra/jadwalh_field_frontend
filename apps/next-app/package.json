@@ -6,6 +6,7 @@
     "start": "next start --port 3001"
   },
   "dependencies": {
+    "@hookform/error-message": "^2.0.1",
     "@jadwalh-field/api": "*",
     "@jadwalh-field/hooks": "*",
     "@jadwalh-field/ui": "*",
