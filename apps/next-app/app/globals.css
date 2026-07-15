@@ -93,6 +93,13 @@ body {
 }
 
 /* Primary buttons: black (Syncfusion e-primary) */
+.syncfusion-btn-wrapper .e-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
 .syncfusion-btn-wrapper .e-btn.e-primary {
   background-color: var(--color-primary) !important;
   border-color: var(--color-primary) !important;

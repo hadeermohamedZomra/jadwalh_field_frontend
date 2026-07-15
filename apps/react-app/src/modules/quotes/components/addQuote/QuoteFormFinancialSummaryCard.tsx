@@ -39,6 +39,7 @@ import {
   isPaymentScheduleMode,
 } from "@/modules/quotes/deposit-payment-schedule/deposit-payment-schedule-enums";
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import type { DepositValidationResult } from "@/modules/quotes/deposit-payment-schedule/validation";
 import { DepositPaymentScheduleModal } from "./DepositPaymentScheduleModal";
 import { PaymentScheduleSummaryCard } from "./PaymentScheduleSummaryCard";
 import type { AddQuoteFormData } from "./constants";
@@ -55,6 +56,7 @@ export interface QuoteFormFinancialSummaryCardProps {
   onCloseTaxSection: () => void;
   depositPaymentConfig: DepositPaymentConfig | null;
   onDepositPaymentConfigChange: (config: DepositPaymentConfig | null) => void;
+  depositScheduleErrorResult?: DepositValidationResult | null;
 }
 
 function round2(n: number): number {
@@ -96,6 +98,7 @@ export function QuoteFormFinancialSummaryCard({
   onCloseTaxSection,
   depositPaymentConfig,
   onDepositPaymentConfigChange,
+  depositScheduleErrorResult,
 }: QuoteFormFinancialSummaryCardProps) {
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const { formatMessage, formatNumber, locale } = useIntl();
@@ -514,6 +517,20 @@ export function QuoteFormFinancialSummaryCard({
         labelClassName="text-base font-semibold text-[#111827]"
         amountClassName="text-base font-bold text-[#111827]"
       />
+
+      {depositScheduleErrorResult != null ? (
+        <FieldErrorMessage
+          message={
+            depositScheduleErrorResult.messageValues?.total === "__TOTAL__"
+              ? formatMessage(
+                  { id: depositScheduleErrorResult.messageId },
+                  { total: formatMoney(financials.total) },
+                )
+              : formatMessage({ id: depositScheduleErrorResult.messageId })
+          }
+          className="mt-0"
+        />
+      ) : null}
 
       {!depositPaymentConfig ? (
         <button

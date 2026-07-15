@@ -350,6 +350,12 @@ textarea:focus,
   font-weight: 600 !important;
 }
 
+/* Header bar separator — Syncfusion Material sets border-bottom: none */
+.e-dialog.custom-modal-dialog .e-dlg-header-content {
+  border-bottom: 1px solid #e5e7eb !important;
+  background-color: #ffffff !important;
+}
+
 .e-ddl.e-input-group.e-control-wrapper .e-ddl-icon::before {
   content: "\e729";
   font-family: "e-icons";
@@ -1649,6 +1655,10 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 
   .syncfusion-btn-wrapper .e-btn {
     @apply min-h-[38px] h-[38px] px-[14px] py-[5px] text-sm shadow-sm;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
     font-family: var(--font-inter) !important;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -1753,6 +1763,10 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   }
 
   .e-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
     font-family: inherit !important;
   }
 

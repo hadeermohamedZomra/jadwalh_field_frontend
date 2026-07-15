@@ -324,14 +324,14 @@ export function EditEmailTemplateModal({
         .email-template-message-textarea:focus {
           unicode-bidi: plaintext;
           /*
-           * Global `textarea:focus { scroll-margin: 30vh }` is more specific
+           * Global textarea:focus { scroll-margin: 30vh } is more specific
            * than a class alone and makes iOS jump when focusing the message
            * field — keep margins tight for this editor.
            */
           scroll-margin-top: 12px !important;
           scroll-margin-bottom: 12px !important;
         }
-        /* This modal scrolls `.modal-scroll-body`, not `.e-dlg-content`. */
+        /* This modal scrolls .modal-scroll-body, not .e-dlg-content. */
         .email-template-modal.modal-scroll-layout .modal-scroll-body {
           scroll-padding-top: 12px;
           scroll-padding-bottom: 12px;

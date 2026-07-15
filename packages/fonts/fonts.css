@@ -5,4 +5,13 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
+  /*
+   * Native metrics (typo ascent 2100 / descent 1100 on 2048 UPM) leave more
+   * empty space below the baseline than above Latin caps, so UI text in
+   * buttons/inputs looks top-heavy. Rebalance the line box around Latin
+   * capital height while keeping enough descent for Arabic glyphs.
+   */
+  ascent-override: 114%;
+  descent-override: 43%;
+  line-gap-override: 0%;
 }

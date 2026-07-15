@@ -93,7 +93,7 @@ export const QuoteFormHeader = forwardRef<HTMLDivElement, QuoteFormHeaderProps>(
                 type="button"
                 disabled={isSaving}
                 onClick={() => onSave("save")}
-                className="flex min-h-[38px] min-w-[132px] items-center justify-center border border-black bg-black px-3 text-sm capitalize text-white shadow-sm transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-[38px] min-w-[132px] items-center justify-center border border-[#060606] bg-[#060606] px-3 text-sm capitalize text-white shadow-sm transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSaving
                   ? formatMessage({ id: "addRequest.saving" })
@@ -109,7 +109,7 @@ export const QuoteFormHeader = forwardRef<HTMLDivElement, QuoteFormHeaderProps>(
                     type="button"
                     disabled={isSaving}
                     aria-label={formatMessage({ id: "quotes.form.saveAndMenu" })}
-                    className="flex min-h-[38px] min-w-[38px] items-center justify-center border border-l border-l-white/25 border-black bg-black px-2.5 text-white shadow-sm transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-[38px] min-w-[38px] items-center justify-center border border-l border-l-white/25 border-[#060606] bg-[#060606] px-2.5 text-white shadow-sm transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <HiChevronDown className="h-4 w-4" aria-hidden />
                   </button>
@@ -143,7 +143,7 @@ export const QuoteFormHeader = forwardRef<HTMLDivElement, QuoteFormHeaderProps>(
               variant="outline"
               onClick={onBack}
               disabled={isSaving}
-              className="min-w-[88px]"
+              className="w-[75px]"
             >
               {formatMessage({ id: "settings.cancel" })}
             </SyncfusionButton>

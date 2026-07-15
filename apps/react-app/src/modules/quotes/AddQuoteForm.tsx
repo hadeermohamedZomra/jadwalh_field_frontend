@@ -8,8 +8,9 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineEye } from "react-icons/hi2";
-import { useForm, type Path } from "react-hook-form";
+import { useForm, useWatch, type Path } from "react-hook-form";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { useMediaQuery } from "usehooks-ts";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
@@ -121,12 +122,15 @@ import type {
 } from "@/modules/quotes/components/addQuote/types";
 import { AddTextOnlyLineModal } from "@/modules/quotes/components/addQuote/AddTextOnlyLineModal";
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import { getEnumsData } from "@/store/enums.slice";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
+  computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
+import { validateDepositConfig } from "@/modules/quotes/deposit-payment-schedule/validation";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -1169,6 +1173,16 @@ export function AddQuoteForm() {
     }
     setProductSectionError(null);
 
+    const depositErr = validateDepositConfig(
+      depositPaymentConfig,
+      currentTotal,
+      enumsData?.enums,
+    );
+    if (depositErr) {
+      scheduleScrollToFormError({ scrollContainer: scrollRootRef.current });
+      return;
+    }
+
     try {
       const selectedTaxId =
         isTaxSectionOpen && Number(formData.tax_amount) > 0
@@ -1337,6 +1351,54 @@ export function AddQuoteForm() {
     () => computeQuoteProductsSubtotal(serviceItems),
     [serviceItems],
   );
+
+  const enumsData = useSelector(getEnumsData);
+  const watchedShowDiscount = useWatch({ control, name: "show_discount" });
+  const watchedDiscountType = useWatch({ control, name: "discount_type" });
+  const watchedDiscountAmount = useWatch({ control, name: "discount_amount" });
+  const watchedTaxAmount = useWatch({ control, name: "tax_amount" });
+  const effectiveTaxId =
+    isTaxSectionOpen && Number(watchedTaxAmount ?? 0) > 0
+      ? Number(watchedTaxAmount)
+      : 0;
+  const currentTaxRatePercent = useMemo(
+    () =>
+      getTaxRatePercentForInvoiceCatalog(
+        taxCatalog,
+        effectiveTaxId,
+        staleTaxSnapshot,
+      ),
+    [taxCatalog, effectiveTaxId, staleTaxSnapshot],
+  );
+  const currentTotal = useMemo(
+    () =>
+      computeInvoiceFinancialSummary({
+        subtotal: serviceSubtotal,
+        showDiscount: watchedShowDiscount,
+        discountType: watchedDiscountType ?? "0",
+        discountAmount: watchedDiscountAmount ?? 0,
+        showTax: isTaxSectionOpen && effectiveTaxId > 0,
+        taxRatePercent: currentTaxRatePercent,
+      }).total,
+    [
+      serviceSubtotal,
+      watchedShowDiscount,
+      watchedDiscountType,
+      watchedDiscountAmount,
+      isTaxSectionOpen,
+      effectiveTaxId,
+      currentTaxRatePercent,
+    ],
+  );
+  const depositValidationError = useMemo(() => {
+    if (!depositPaymentConfig) return null;
+    return validateDepositConfig(
+      depositPaymentConfig,
+      currentTotal,
+      enumsData?.enums,
+    );
+  }, [depositPaymentConfig, currentTotal, enumsData]);
+
   const financialFooter = (
     <QuoteFormFinancialSummaryCard
       control={control}
@@ -1366,6 +1428,7 @@ export function AddQuoteForm() {
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
       depositPaymentConfig={depositPaymentConfig}
       onDepositPaymentConfigChange={handleDepositPaymentConfigChange}
+      depositScheduleErrorResult={depositValidationError}
     />
   );
 

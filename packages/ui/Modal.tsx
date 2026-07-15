@@ -564,6 +564,8 @@ export function Modal({
           line-height: var(--line-height-modal-title, 28px) !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
+          border-bottom: 1px solid #E5E7EB !important;
+          background-color: #ffffff !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
@@ -595,13 +597,19 @@ export function Modal({
           width: 0 !important;
           height: 0 !important;
         }
-        /* Add Service/Product: solid white shell (Syncfusion default can read as gray/transparent) */
+        /* Add Service/Product + text-only: solid white shell (Syncfusion default can read as gray/transparent) */
         .e-dialog.custom-modal-dialog.add-service-product-modal,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header-content,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer,
-        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content {
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-header-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-footer,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-footer-content {
           background-color: #ffffff !important;
         }
         /* Body z-index 20 so in-dialog popups paint above the bar; footer is raised separately so Save/Cancel stay clickable. */
