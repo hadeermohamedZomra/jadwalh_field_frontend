@@ -8,6 +8,7 @@ ARG NEXT_PUBLIC_BASE_URL
 
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL
+ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY package.json package-lock.json ./
 COPY apps/next-app/package.json ./apps/next-app/
@@ -16,12 +17,13 @@ COPY packages/hooks/package.json ./packages/hooks/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/utils/package.json ./packages/utils/
 
+# Install all deps including typescript / @types/* (do not set NODE_ENV=production here)
 RUN npm ci
 
 COPY apps/next-app ./apps/next-app
 COPY packages ./packages
 
-RUN npm run build --workspace=apps/next-app
+RUN NODE_ENV=production npm run build --workspace=apps/next-app
 
 # Stage 2: Run Next.js standalone server
 FROM node:22-alpine AS runner
