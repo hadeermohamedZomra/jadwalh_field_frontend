@@ -17,14 +17,26 @@ env:
   APP_PORT_STG: "8001"
   APP_PORT_DEMO: "8000"
   APP_PORT_PROD: "8000"
+  CLIENT_HUB_PORT_DEV: "8003"
+  CLIENT_HUB_PORT_STG: "8004"
+  CLIENT_HUB_PORT_DEMO: "8005"
+  CLIENT_HUB_PORT_PROD: "8006"
   DOCKER_IMAGE_DEV: "jadwalh-field-fe-dev"
   DOCKER_IMAGE_STG: "jadwalh-field-fe-stg"
   DOCKER_IMAGE_DEMO: "jadwalh-field-fe-demo"
   DOCKER_IMAGE_PROD: "jadwalh-field-fe-prod"
+  CLIENT_HUB_IMAGE_DEV: "jadwalh-field-client-hub-dev"
+  CLIENT_HUB_IMAGE_STG: "jadwalh-field-client-hub-stg"
+  CLIENT_HUB_IMAGE_DEMO: "jadwalh-field-client-hub-demo"
+  CLIENT_HUB_IMAGE_PROD: "jadwalh-field-client-hub-prod"
   APP_NAME_DEV: "jadwalh-field-fe-dev"
   APP_NAME_STG: "jadwalh-field-fe-stg"
   APP_NAME_DEMO: "jadwalh-field-fe-demo"
   APP_NAME_PROD: "jadwalh-field-fe-prod"
+  CLIENT_HUB_NAME_DEV: "jadwalh-field-client-hub-dev"
+  CLIENT_HUB_NAME_STG: "jadwalh-field-client-hub-stg"
+  CLIENT_HUB_NAME_DEMO: "jadwalh-field-client-hub-demo"
+  CLIENT_HUB_NAME_PROD: "jadwalh-field-client-hub-prod"
   APP_NETWORK_DEV: "field-network-dev"
   APP_NETWORK_STG: "field-network-staging"
   APP_NETWORK_DEMO: "field-network-demo"
@@ -44,6 +56,13 @@ jobs:
       CACHE_DIR: ${{ steps.setvars.outputs.CACHE_DIR }}
       APP_NETWORK: ${{ steps.setvars.outputs.APP_NETWORK }}
       BUILDER_NAME: ${{ steps.setvars.outputs.BUILDER_NAME }}
+      CLIENT_HUB_DOCKER_IMAGE: ${{ steps.setvars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+      CLIENT_HUB_APP_NAME: ${{ steps.setvars.outputs.CLIENT_HUB_APP_NAME }}
+      CLIENT_HUB_APP_PORT: ${{ steps.setvars.outputs.CLIENT_HUB_APP_PORT }}
+      CLIENT_HUB_ENV_FILE: ${{ steps.setvars.outputs.CLIENT_HUB_ENV_FILE }}
+      CLIENT_HUB_CACHE_TAG: ${{ steps.setvars.outputs.CLIENT_HUB_CACHE_TAG }}
+      CLIENT_HUB_CACHE_DIR: ${{ steps.setvars.outputs.CLIENT_HUB_CACHE_DIR }}
+      CLIENT_HUB_BUILDER_NAME: ${{ steps.setvars.outputs.CLIENT_HUB_BUILDER_NAME }}
 
     runs-on: ubuntu-latest
     name: Setting variables for frontend-field actions
@@ -61,6 +80,13 @@ jobs:
             echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-dev" >> "$GITHUB_OUTPUT"
             echo "APP_NETWORK=$APP_NETWORK_DEV" >> "$GITHUB_OUTPUT"
             echo "BUILDER_NAME=builder-frontend-field-dev" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_PORT=$CLIENT_HUB_PORT_DEV" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_DOCKER_IMAGE=$CLIENT_HUB_IMAGE_DEV:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_NAME=$CLIENT_HUB_NAME_DEV" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_ENV_FILE=.env-field-client-hub-dev" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_TAG=$CLIENT_HUB_IMAGE_DEV:latest" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_DIR=/home/runner/.buildx-cache/client-hub-field-dev" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_BUILDER_NAME=builder-client-hub-field-dev" >> "$GITHUB_OUTPUT"
 
           elif [ "${{ github.ref }}" = "refs/heads/staging" ]; then
             echo "RUNS_ON=runners-grp-field-dev" >> "$GITHUB_OUTPUT"
@@ -72,6 +98,13 @@ jobs:
             echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-staging" >> "$GITHUB_OUTPUT"
             echo "APP_NETWORK=$APP_NETWORK_STG" >> "$GITHUB_OUTPUT"
             echo "BUILDER_NAME=builder-frontend-field-staging" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_PORT=$CLIENT_HUB_PORT_STG" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_DOCKER_IMAGE=$CLIENT_HUB_IMAGE_STG:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_NAME=$CLIENT_HUB_NAME_STG" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_ENV_FILE=.env-field-client-hub-stg" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_TAG=$CLIENT_HUB_IMAGE_STG:latest" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_DIR=/home/runner/.buildx-cache/client-hub-field-staging" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_BUILDER_NAME=builder-client-hub-field-staging" >> "$GITHUB_OUTPUT"
 
           elif [ "${{ github.ref }}" = "refs/heads/demo" ]; then
             echo "RUNS_ON=runners-grp-field-dev" >> "$GITHUB_OUTPUT"
@@ -83,6 +116,13 @@ jobs:
             echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-demo" >> "$GITHUB_OUTPUT"
             echo "APP_NETWORK=$APP_NETWORK_DEMO" >> "$GITHUB_OUTPUT"
             echo "BUILDER_NAME=builder-frontend-field-demo" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_PORT=$CLIENT_HUB_PORT_DEMO" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_DOCKER_IMAGE=$CLIENT_HUB_IMAGE_DEMO:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_NAME=$CLIENT_HUB_NAME_DEMO" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_ENV_FILE=.env-field-client-hub-demo" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_TAG=$CLIENT_HUB_IMAGE_DEMO:latest" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_DIR=/home/runner/.buildx-cache/client-hub-field-demo" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_BUILDER_NAME=builder-client-hub-field-demo" >> "$GITHUB_OUTPUT"
 
           elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
             echo "RUNS_ON=runners-grp-field-prod" >> "$GITHUB_OUTPUT"
@@ -94,6 +134,13 @@ jobs:
             echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-main" >> "$GITHUB_OUTPUT"
             echo "APP_NETWORK=$APP_NETWORK_PROD" >> "$GITHUB_OUTPUT"
             echo "BUILDER_NAME=builder-frontend-field-main" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_PORT=$CLIENT_HUB_PORT_PROD" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_DOCKER_IMAGE=$CLIENT_HUB_IMAGE_PROD:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_APP_NAME=$CLIENT_HUB_NAME_PROD" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_ENV_FILE=.env-field-client-hub-main" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_TAG=$CLIENT_HUB_IMAGE_PROD:latest" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_CACHE_DIR=/home/runner/.buildx-cache/client-hub-field-main" >> "$GITHUB_OUTPUT"
+            echo "CLIENT_HUB_BUILDER_NAME=builder-client-hub-field-main" >> "$GITHUB_OUTPUT"
           fi
 
   Build-and-deploy:
@@ -346,8 +393,219 @@ jobs:
           fi
           echo "✅ Container $APP_NAME is running successfully"
 
+  Build-and-deploy-client-hub:
+    needs: [setting-vars]
+    name: Build and deploy client-hub (next-app)
+    runs-on:
+      group: ${{ needs.setting-vars.outputs.RUNS_ON }}
+    env:
+      CLIENT_HUB_DOCKER_IMAGE: ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+      CLIENT_HUB_CACHE_TAG: ${{ needs.setting-vars.outputs.CLIENT_HUB_CACHE_TAG }}
+      CLIENT_HUB_CACHE_DIR: ${{ needs.setting-vars.outputs.CLIENT_HUB_CACHE_DIR }}
+      APP_NETWORK: ${{ needs.setting-vars.outputs.APP_NETWORK }}
+      CLIENT_HUB_APP_NAME: ${{ needs.setting-vars.outputs.CLIENT_HUB_APP_NAME }}
+      CLIENT_HUB_APP_PORT: ${{ needs.setting-vars.outputs.CLIENT_HUB_APP_PORT }}
+      CLIENT_HUB_ENV_FILE: ${{ needs.setting-vars.outputs.CLIENT_HUB_ENV_FILE }}
+      CLIENT_HUB_BUILDER_NAME: ${{ needs.setting-vars.outputs.CLIENT_HUB_BUILDER_NAME }}
+      DOCKER_BUILDKIT: 1
+      BUILDKIT_STEP_LOG_MAX_SIZE: 50000000
+      BUILDKIT_STEP_LOG_MAX_SPEED: 100000000
+      BUILDKIT_CONNECT_RETRY_MAX: 10
+      BUILDKIT_CONNECT_RETRY_DELAY: 5s
+
+    steps:
+      - name: Checkout Frontend - ${{ github.ref_name }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Docker Buildx
+        run: |
+          echo "Setting up Buildx builder: $CLIENT_HUB_BUILDER_NAME"
+
+          if docker buildx inspect "$CLIENT_HUB_BUILDER_NAME" >/dev/null 2>&1; then
+            echo "Builder $CLIENT_HUB_BUILDER_NAME exists."
+          else
+            echo "Builder $CLIENT_HUB_BUILDER_NAME does not exist. Creating..."
+            docker buildx create --name "$CLIENT_HUB_BUILDER_NAME" --use --driver docker-container \
+              --driver-opt network=host \
+              --driver-opt env.BUILDKIT_STEP_LOG_MAX_SIZE=50000000 \
+              --driver-opt env.BUILDKIT_STEP_LOG_MAX_SPEED=100000000 \
+              --driver-opt env.BUILDKIT_CONNECT_RETRY_MAX=10 \
+              --driver-opt env.BUILDKIT_CONNECT_RETRY_DELAY=5s
+          fi
+
+          docker buildx use "$CLIENT_HUB_BUILDER_NAME"
+          docker buildx inspect --bootstrap
+          docker buildx ls
+
+      - name: Ensure cache directory exists
+        run: |
+          mkdir -p "$CLIENT_HUB_CACHE_DIR"
+          chmod -R 755 "$(dirname "$CLIENT_HUB_CACHE_DIR")" 2>/dev/null || true
+          chmod -R 777 "$CLIENT_HUB_CACHE_DIR"
+          if [ -f "$CLIENT_HUB_CACHE_DIR/index.json" ]; then
+            FILE_SIZE=$(stat -c%s "$CLIENT_HUB_CACHE_DIR/index.json" 2>/dev/null || echo "0")
+            if [ ! -s "$CLIENT_HUB_CACHE_DIR/index.json" ] || [ "${FILE_SIZE:-0}" -lt 10 ]; then
+              echo "Cache index.json missing or empty (${FILE_SIZE:-0} bytes), removing..."
+              rm -f "$CLIENT_HUB_CACHE_DIR/index.json"
+            fi
+          fi
+
+      - name: Copy environment file
+        run: |
+          if [ -f "$CLIENT_HUB_ENV_FILE" ]; then
+            cp "$CLIENT_HUB_ENV_FILE" .env
+          else
+            echo "No env file found ($CLIENT_HUB_ENV_FILE), creating empty .env"
+            touch .env
+          fi
+
+      - name: Load Next.js public build args
+        run: |
+          NEXT_PUBLIC_API_URL=$(grep -E '^NEXT_PUBLIC_API_URL=' .env | cut -d '=' -f2- | tr -d '"' | tr -d "'" || true)
+          NEXT_PUBLIC_BASE_URL=$(grep -E '^NEXT_PUBLIC_BASE_URL=' .env | cut -d '=' -f2- | tr -d '"' | tr -d "'" || true)
+          echo "NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL" >> "$GITHUB_ENV"
+
+      - name: Build client-hub docker image with cache (attempt 1)
+        id: build_attempt_1
+        continue-on-error: true
+        timeout-minutes: 60
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/next-app/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+          builder: ${{ env.CLIENT_HUB_BUILDER_NAME }}
+          cache-from: type=local,src=${{ env.CLIENT_HUB_CACHE_DIR }}
+          cache-to: type=local,dest=${{ env.CLIENT_HUB_CACHE_DIR }},mode=max
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+            NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+          platforms: linux/amd64
+          no-cache: false
+
+      - name: Clear builder and local cache after failure (retry without cache)
+        if: steps.build_attempt_1.outcome == 'failure'
+        run: |
+          docker buildx stop "$CLIENT_HUB_BUILDER_NAME" 2>/dev/null || true
+          BUILDER_CONTAINER=$(docker ps -a --filter "name=buildx_buildkit_$CLIENT_HUB_BUILDER_NAME" --format "{{.Names}}" | head -n1 || echo "")
+          if [ -n "$BUILDER_CONTAINER" ]; then
+            docker rm -f "$BUILDER_CONTAINER" 2>/dev/null || true
+          fi
+          if [ -d "$CLIENT_HUB_CACHE_DIR" ]; then
+            rm -rf "${CLIENT_HUB_CACHE_DIR:?}"/* 2>/dev/null || true
+            rm -f "${CLIENT_HUB_CACHE_DIR:?}"/.* 2>/dev/null || true
+            mkdir -p "$CLIENT_HUB_CACHE_DIR"
+            chmod -R 777 "$CLIENT_HUB_CACHE_DIR"
+          fi
+          docker buildx inspect "$CLIENT_HUB_BUILDER_NAME" --bootstrap 2>/dev/null || true
+
+      - name: Build client-hub docker image with cache (attempt 2)
+        id: build_attempt_2
+        if: steps.build_attempt_1.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 60
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/next-app/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+          builder: ${{ env.CLIENT_HUB_BUILDER_NAME }}
+          cache-to: type=local,dest=${{ env.CLIENT_HUB_CACHE_DIR }},mode=max
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+            NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+          platforms: linux/amd64
+          no-cache: true
+
+      - name: Build client-hub docker image without cache (fallback)
+        id: build
+        if: steps.build_attempt_1.outcome == 'failure' && steps.build_attempt_2.outcome == 'failure'
+        timeout-minutes: 90
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/next-app/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+          builder: ${{ env.CLIENT_HUB_BUILDER_NAME }}
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+            NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
+            NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+          platforms: linux/amd64
+          no-cache: true
+        continue-on-error: false
+
+      - name: Verify build succeeded
+        id: verify_build
+        if: always()
+        run: |
+          ATTEMPT1="${{ steps.build_attempt_1.outcome }}"
+          ATTEMPT2="${{ steps.build_attempt_2.outcome }}"
+          FALLBACK="${{ steps.build.outcome }}"
+
+          if [ "$ATTEMPT1" = "success" ] || [ "$ATTEMPT2" = "success" ] || [ "$FALLBACK" = "success" ]; then
+            echo "build_succeeded=true" >> $GITHUB_OUTPUT
+            exit 0
+          else
+            echo "build_succeeded=false" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+
+      - name: Tag image as latest for cache
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          docker tag ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }} ${{ needs.setting-vars.outputs.CLIENT_HUB_CACHE_TAG }}
+
+      - name: Stop and remove old container
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          docker rm -f $(docker ps -aq --filter name=$CLIENT_HUB_APP_NAME) || true
+
+      - name: Ensure Docker network exists
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          if ! docker network inspect "$APP_NETWORK" >/dev/null 2>&1; then
+            docker network create "$APP_NETWORK"
+          fi
+
+      - name: Deploy client-hub docker image
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          if [ ! -f .env ]; then
+            touch .env
+          fi
+          docker run -d \
+            -p $CLIENT_HUB_APP_PORT:3001 \
+            --restart on-failure \
+            --name $CLIENT_HUB_APP_NAME \
+            --network $APP_NETWORK \
+            --env-file .env \
+            $CLIENT_HUB_DOCKER_IMAGE
+
+      - name: Health check
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          sleep 5
+          if ! docker ps | grep -q $CLIENT_HUB_APP_NAME; then
+            echo "Container failed to start!"
+            docker logs $CLIENT_HUB_APP_NAME || true
+            exit 1
+          fi
+          echo "✅ Container $CLIENT_HUB_APP_NAME is running successfully"
+
   notify-slack:
-    needs: [setting-vars, Build-and-deploy]
+    needs: [setting-vars, Build-and-deploy, Build-and-deploy-client-hub]
     runs-on:
       group: ${{ needs.setting-vars.outputs.RUNS_ON }}
     if: always()
@@ -358,22 +616,26 @@ jobs:
           APP_NAME: ${{ needs.setting-vars.outputs.APP_NAME }}
           DOCKER_IMAGE: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
           APP_PORT: ${{ needs.setting-vars.outputs.APP_PORT }}
+          CLIENT_HUB_APP_NAME: ${{ needs.setting-vars.outputs.CLIENT_HUB_APP_NAME }}
+          CLIENT_HUB_DOCKER_IMAGE: ${{ needs.setting-vars.outputs.CLIENT_HUB_DOCKER_IMAGE }}
+          CLIENT_HUB_APP_PORT: ${{ needs.setting-vars.outputs.CLIENT_HUB_APP_PORT }}
           APP_NETWORK: ${{ needs.setting-vars.outputs.APP_NETWORK }}
-          STATUS: ${{ job.status }}
+          REACT_STATUS: ${{ needs.Build-and-deploy.result }}
+          CLIENT_HUB_STATUS: ${{ needs.Build-and-deploy-client-hub.result }}
         run: |
-          if [ "$STATUS" = "success" ]; then
+          if [ "$REACT_STATUS" = "success" ] && [ "$CLIENT_HUB_STATUS" = "success" ]; then
             EMOJI="✅"
-            TEXT="Frontend Successfully deployed!"
+            TEXT="Frontend (react-app + client-hub) successfully deployed!"
           else
             EMOJI="❌"
-            TEXT="Frontend Deployment failed!"
+            TEXT="Frontend deployment failed!"
           fi
 
           curl -X POST -H 'Content-type: application/json' "$SLACK_WEBHOOK" --data @- <<EOF
           {
             "channel": "#jadwalh_runners",
             "username": "Deployment Bot",
-            "text": "${EMOJI} ${TEXT}\n\n*Application*: \`$APP_NAME\`\n*Branch*: \`$BRANCH\`\n*Image*: \`$DOCKER_IMAGE\`\n*Port*: \`$APP_PORT\`\n*Network*: \`$APP_NETWORK\`\n*Commit*: \`${{ github.sha }}\`\n*Status*: \`$STATUS\`",
+            "text": "${EMOJI} ${TEXT}\n\n*react-app*: \`$APP_NAME\` → port \`$APP_PORT\` (\`$REACT_STATUS\`)\n*client-hub*: \`$CLIENT_HUB_APP_NAME\` → port \`$CLIENT_HUB_APP_PORT\` (\`$CLIENT_HUB_STATUS\`)\n*Branch*: \`$BRANCH\`\n*Images*: \`$DOCKER_IMAGE\` / \`$CLIENT_HUB_DOCKER_IMAGE\`\n*Network*: \`$APP_NETWORK\`\n*Commit*: \`${{ github.sha }}\`",
             "icon_emoji": ":rocket:"
           }
           EOF
