@@ -1,5 +1,20 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
+export interface QuoteApiRow {
+  uuid: string;
+  quote_number: number;
+  status_key: number;
+  status_value: string;
+  title: string;
+  creation_date: string;
+  address: {
+    street: string;
+    city: string;
+    province: string;
+  };
+  total_amount: string;
+}
+
 export interface Quote {
   id: string;
   title: string;

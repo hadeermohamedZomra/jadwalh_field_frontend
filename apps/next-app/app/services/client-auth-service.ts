@@ -4,7 +4,7 @@ import {
   setAuthTenant,
   removeAuthToken,
   removeAuthTenant,
-} from '@jadwalh-field/utils'
+} from '../utils/cookie-helper'
 
 export interface ClientAuthUser {
   email?: string

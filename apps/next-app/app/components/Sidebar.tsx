@@ -21,6 +21,8 @@ import { useLang } from "../contexts/LangContext";
 import { useTenant } from "../hooks/useTenant";
 import { useClientLogout } from "../hooks/useClientLogout";
 import { ReferAFriendModal } from "./ReferAFriendModal";
+import { selectClientHubSettings } from "../store/profile.slice";
+import { useSelector } from "react-redux";
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -33,6 +35,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const { t } = useTranslation();
   const { tenant, path } = useTenant();
   const logout = useClientLogout(tenant);
+  const clientHubSettings = useSelector(selectClientHubSettings);
 
   const navItems = [
     {
@@ -41,24 +44,28 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       icon: <Inbox className="w-[18px] h-[18px] stroke-[1.5]" />,
       path: path("/clienthub/requests"),
     },
-    {
-      id: "quotes",
-      label: t("sidebar.quotes"),
-      icon: <FileText className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: path("/clienthub/quotes"),
-    },
+    clientHubSettings?.show_quotes_invoices_menu
+      ? {
+          id: "quotes",
+          label: t("sidebar.quotes"),
+          icon: <FileText className="w-[18px] h-[18px] stroke-[1.5]" />,
+          path: path("/clienthub/quotes"),
+        }
+      : null,
     {
       id: "appointments",
       label: t("sidebar.appointments"),
       icon: <CalendarCheck className="w-[18px] h-[18px] stroke-[1.5]" />,
       path: path("/clienthub/appointments"),
     },
-    {
-      id: "invoices",
-      label: t("sidebar.invoices"),
-      icon: <Receipt className="w-[18px] h-[18px] stroke-[1.5]" />,
-      path: path("/clienthub/invoices"),
-    },
+    clientHubSettings?.show_quotes_invoices_menu
+      ? {
+          id: "invoices",
+          label: t("sidebar.invoices"),
+          icon: <Receipt className="w-[18px] h-[18px] stroke-[1.5]" />,
+          path: path("/clienthub/invoices"),
+        }
+      : null,
   ];
   const [contactOpen, setContactOpen] = useState(false);
   const [referModalOpen, setReferModalOpen] = useState(false);
@@ -106,29 +113,31 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
       <nav className="flex flex-col flex-1 gap-0.5 overflow-y-auto">
         {navItems.map((item) => {
-          const href = item.path;
+          const href = item?.path ?? "";
           const active = isActive(href);
           return (
-            <Link
-              key={item.id}
-              href={href}
-              onClick={handleLinkClick}
-              aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 h-10 px-3 rounded-md text-sm font-medium no-underline transition-colors ${
-                active
-                  ? "bg-[#FAFAFA] text-[#4F46E5]"
-                  : "text-[#374151] hover:bg-[#F3F4F6]"
-              }`}
-            >
-              <span
-                className={`flex items-center justify-center w-[18px] h-[18px] shrink-0 ${
-                  active ? "text-[#4F46E5]" : "text-[#6B7280]"
+            item && (
+              <Link
+                key={item?.id ?? ""}
+                href={href}
+                onClick={handleLinkClick}
+                aria-current={active ? "page" : undefined}
+                className={`flex items-center gap-3 h-10 px-3 rounded-md text-sm font-medium no-underline transition-colors ${
+                  active
+                    ? "bg-[#FAFAFA] text-[#4F46E5]"
+                    : "text-[#374151] hover:bg-[#F3F4F6]"
                 }`}
               >
-                {item.icon}
-              </span>
-              <span>{item.label}</span>
-            </Link>
+                <span
+                  className={`flex items-center justify-center w-[18px] h-[18px] shrink-0 ${
+                    active ? "text-[#4F46E5]" : "text-[#6B7280]"
+                  }`}
+                >
+                  {item?.icon}
+                </span>
+                <span>{item?.label ?? ""}</span>
+              </Link>
+            )
           );
         })}
         <div className="bg-[#D1D5DB] h-px my-3 mx-2" />

@@ -6,11 +6,13 @@ import { useTranslation } from "react-i18next";
 import { Calendar, MapPin, Search, ListFilter } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
-import { useQuotes } from "@/app/services";
+import { useQuotes, type QuotesPageMeta } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useSelector } from "react-redux";
 import { getEnumsData } from "@/app/store/enums.slice";
 import type { Quote } from "./types";
+import { selectClientHubSettings } from "@/app/store/profile.slice";
+import type { InfiniteData } from "@tanstack/react-query";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
@@ -49,6 +51,7 @@ export function QuotesPage() {
   const searchParams = useSearchParams();
   const { path } = useTenant();
   const { enums } = useSelector(getEnumsData);
+  const clientHubSettings = useSelector(selectClientHubSettings);
 
   const STATUS_FILTER_OPTIONS = useMemo(() => {
     return enums?.quote_status_enum;
@@ -66,12 +69,22 @@ export function QuotesPage() {
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useQuotes(filters);
+    clientHubSettings?.show_quotes_invoices_menu
+      ? useQuotes(filters)
+      : {
+          data: [],
+          isLoading: false,
+          isFetchingNextPage: false,
+          hasNextPage: false,
+          fetchNextPage: () => {},
+        };
 
-  const quotes = useMemo(
-    () => data?.pages.flatMap((page) => page.data) ?? [],
-    [data],
-  );
+  const quotes = useMemo(() => {
+    const d = data as InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }> | undefined
+    return d?.pages?.flatMap((page) => page.data) ?? []
+  }, [data])
+
+  console.log(quotes, data, "quotes");
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -130,6 +143,16 @@ export function QuotesPage() {
     },
     [searchParams, router, path],
   );
+
+  useEffect(() => {
+    if (!clientHubSettings?.show_quotes_invoices_menu) {
+      router.replace("/unauthorized");
+    }
+  }, [clientHubSettings?.show_quotes_invoices_menu, router]);
+
+  if (!clientHubSettings?.show_quotes_invoices_menu) {
+    return null;
+  }
 
   return (
     <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
@@ -203,7 +226,7 @@ export function QuotesPage() {
               <ListCard
                 key={q.id}
                 href={path(`/clienthub/quotes/${q.id}`)}
-                refCode={q.code ?? `QT-${q.id.toUpperCase()}`}
+                refCode={q.code}
                 status={{
                   label: q.statusLabel,
                   variant: statusVariantMap[q.statusKey] ?? "default",
@@ -212,7 +235,7 @@ export function QuotesPage() {
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: formatDate(q.createdAt),
+                    text: q.createdAt
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,

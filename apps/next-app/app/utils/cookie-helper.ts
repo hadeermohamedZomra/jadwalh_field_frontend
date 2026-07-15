@@ -4,6 +4,11 @@
 
 import { CLIENT_HUB_EMAIL_KEY } from "./tenant-routes"
 
+export function getAuthTokenFromStorage(): string | null {
+  if (typeof document === 'undefined') return null
+  return localStorage.getItem('clienthubAuthToken')
+}
+
 /**
  * Get authentication token from cookies
  */
@@ -20,7 +25,7 @@ export function getAuthToken(): string | null {
   }
   
   // Fallback to localStorage if cookie not found
-  return localStorage.getItem('authToken')
+  return localStorage.getItem('clienthubAuthToken')
 }
 
 /**
@@ -35,7 +40,7 @@ export function setAuthToken(token: string, days: number = 7): void {
   document.cookie = `authToken=${token}; expires=${expires.toUTCString()}; path=/; SameSite=Lax`
   
   // Also store in localStorage as fallback
-  localStorage.setItem('authToken', token)
+  localStorage.setItem('clienthubAuthToken', token)
 }
 
 /**
@@ -45,6 +50,23 @@ export function removeAuthToken(): void {
   if (typeof document === 'undefined') return
   
   document.cookie = 'authToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
-  localStorage.removeItem('authToken')
+  localStorage.removeItem('clienthubAuthToken')
   localStorage.removeItem(CLIENT_HUB_EMAIL_KEY)
+}
+
+const AUTH_TENANT_KEY = 'clienthubAuthTenant'
+
+export function getAuthTenant(): string | null {
+  if (typeof document === 'undefined') return null
+  return localStorage.getItem(AUTH_TENANT_KEY)
+}
+
+export function setAuthTenant(tenant: string): void {
+  if (typeof document === 'undefined') return
+  localStorage.setItem(AUTH_TENANT_KEY, tenant)
+}
+
+export function removeAuthTenant(): void {
+  if (typeof document === 'undefined') return
+  localStorage.removeItem(AUTH_TENANT_KEY)
 }

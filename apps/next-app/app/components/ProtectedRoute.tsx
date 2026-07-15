@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSelector } from 'react-redux'
 import { selectAuthTenant, selectIsAuthenticated } from '../store/auth.slice'
@@ -15,14 +15,19 @@ export function ProtectedRoute({ tenant, children }: ProtectedRouteProps) {
   const router = useRouter()
   const isAuthenticated = useSelector(selectIsAuthenticated)
   const authTenant = useSelector(selectAuthTenant)
+  const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
-    if (!isAuthenticated || authTenant !== tenant) {
+    setHydrated(true)
+  }, [])
+
+  useEffect(() => {
+    if (hydrated && (!isAuthenticated || authTenant !== tenant)) {
       router.replace(tenantPath(tenant, '/clienthub/login'))
     }
-  }, [isAuthenticated, authTenant, tenant, router])
+  }, [hydrated, isAuthenticated, authTenant, tenant, router])
 
-  if (!isAuthenticated || authTenant !== tenant) {
+  if (!hydrated || !isAuthenticated || authTenant !== tenant) {
     return null
   }
 

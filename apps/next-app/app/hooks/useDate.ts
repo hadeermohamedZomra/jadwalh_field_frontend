@@ -5,7 +5,7 @@ import { useDate as useDateBase } from '@jadwalh-field/hooks'
 
 function getLang(): 'en' | 'ar' {
   if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('lang')
+    const stored = localStorage.getItem('clienthubLang')
     if (stored === 'en' || stored === 'ar') return stored
   }
   return 'en'

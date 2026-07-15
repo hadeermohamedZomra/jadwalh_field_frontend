@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
-import { getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTenant } from '../utils/cookie-helper'
 import { useAppDispatch } from '@/app/store/hooks'
 import { setProfile } from '@/app/store/profile.slice'
 import type {

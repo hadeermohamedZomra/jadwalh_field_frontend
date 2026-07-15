@@ -184,7 +184,7 @@ export function AppointmentsPage() {
                 href={path(`/clienthub/appointments/${a.id}`)}
                 status={{
                   label: a.statusLabel,
-                  variant: mapStatusToVariant(a.statusLabel),
+                  variant: mapStatusToVariant(a.statusKey),
                 }}
                 date={a.dateTime}
                 metaItems={[

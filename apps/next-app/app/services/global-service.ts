@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTenant } from '../utils/cookie-helper'
 import instance from '@/app/lib/axios-instance'
 import { useAppDispatch } from '../store/hooks'
 import { setEnums } from '../store/enums.slice'

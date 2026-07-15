@@ -1,4 +1,4 @@
-import { getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTenant } from './utils/cookie-helper'
 import { tenantPath } from './utils/tenant-routes'
 
 export function tenantRoutes(tenant: string) {

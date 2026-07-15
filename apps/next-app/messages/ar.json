@@ -158,7 +158,23 @@
     "emptyStateHint": "ستظهر زيارات الخدمة المجدولة هنا.",
     "noSearchResults": "لا توجد مواعيد تطابق بحثك.",
     "noSearchResultsHint": "جرّب مصطلح بحث مختلف أو امسح عوامل التصفية.",
-    "loadMore": "تحميل المزيد"
+    "loadMore": "تحميل المزيد",
+    "confirmed": "مؤكد",
+    "details": {
+      "title": "الموعد",
+      "heading": "زيارة بتاريخ",
+      "overview": "نظرة عامة",
+      "date": "التاريخ",
+      "time": "الوقت",
+      "status": "الحالة",
+      "confirmed": "مؤكد",
+      "whosComing": "سيقوم بزيارتك؟",
+      "noTeamAssigned": "لم يتم تعيين أي عضو في الفريق",
+      "confirmButton": "تأكيد الزيارة",
+      "confirmSuccess": "تم تأكيد الزيارة",
+      "confirmError": "فشل تأكيد الزيارة",
+      "confirming": "جاري التأكيد…"
+    }
   },
   "invoices": {
     "title": "الفواتير",

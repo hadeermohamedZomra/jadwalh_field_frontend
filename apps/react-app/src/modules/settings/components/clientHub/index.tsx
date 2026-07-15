@@ -81,13 +81,17 @@ function SettingRow({
         <ToggleSwitch checked={checked} onChange={onChange} label={title} />
         <div className="flex flex-col" style={{ gap: "2px" }}>
           <span className="text-[14px] font-bold text-[#111827]">{title}</span>
-          <span className="text-[13px] leading-[1.5] text-[#6B7280]">{description}</span>
+          <span className="text-[13px] leading-[1.5] text-[#6B7280]">
+            {description}
+          </span>
         </div>
       </div>
       {/* Preview column */}
       {preview != null && (
         <div className="flex flex-col gap-2">
-          <span className="text-[13px] font-semibold text-[#374151]">{intl.formatMessage({ id: "settings.clientHub.preview" })}</span>
+          <span className="text-[13px] font-semibold text-[#374151]">
+            {intl.formatMessage({ id: "settings.clientHub.preview" })}
+          </span>
           {preview}
         </div>
       )}
@@ -102,7 +106,10 @@ function SettingRow({
 function MenuPreview({ showQuotesInvoices }: { showQuotesInvoices: boolean }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-col rounded-[8px] border border-[#E5E7EB] bg-white p-3" style={{ gap: "2px" }}>
+    <div
+      className="flex flex-col rounded-[8px] border border-[#E5E7EB] bg-white p-3"
+      style={{ gap: "2px" }}
+    >
       {/* "+ New Request" button */}
       <div className="mb-2 flex h-10 items-center justify-center gap-2 rounded-[8px] border border-[#D1D5DB] text-[14px] font-semibold text-[#111827]">
         <HiMiniPlus className="h-4 w-4 text-[#4F46E5]" />
@@ -113,12 +120,6 @@ function MenuPreview({ showQuotesInvoices }: { showQuotesInvoices: boolean }) {
         <HiOutlineInbox className="h-[17px] w-[17px] flex-shrink-0 text-[#374151]" />
         {intl.formatMessage({ id: "settings.clientHub.requests" })}
       </div>
-      {/* Appointments */}
-      <div className="flex h-9 items-center gap-[10px] rounded-[8px] px-[10px] text-[14px] font-medium text-[#374151]">
-        <HiOutlineCalendarDays className="h-[17px] w-[17px] flex-shrink-0 text-[#9CA3AF]" />
-        {intl.formatMessage({ id: "settings.clientHub.appointments" })}
-      </div>
-      {/* Quotes & Invoices (visible when toggle is ON) */}
       {showQuotesInvoices && (
         <div className="flex h-9 items-center gap-[10px] rounded-[8px] px-[10px] text-[14px] font-medium text-[#374151]">
           <svg
@@ -135,7 +136,35 @@ function MenuPreview({ showQuotesInvoices }: { showQuotesInvoices: boolean }) {
               d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
             />
           </svg>
-          {intl.formatMessage({ id: "settings.clientHub.quotesInvoices" })}
+          {intl.formatMessage({ id: "settings.clientHub.quotes" })}
+        </div>
+      )}
+      {/* Appointments */}
+      <div className="flex h-9 items-center gap-[10px] rounded-[8px] px-[10px] text-[14px] font-medium text-[#374151]">
+        <HiOutlineCalendarDays className="h-[17px] w-[17px] flex-shrink-0 text-[#9CA3AF]" />
+        {intl.formatMessage({ id: "settings.clientHub.appointments" })}
+      </div>
+      {/* Quotes & Invoices (visible when toggle is ON) */}
+      {showQuotesInvoices && (
+        <div className="flex h-9 items-center gap-[10px] rounded-[8px] px-[10px] text-[14px] font-medium text-[#374151]">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            className="h-[17px] w-[17px] flex-shrink-0 text-[#9CA3AF]"
+            aria-hidden="true"
+          >
+            <path d="M12 17V7"></path>
+            <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"></path>
+            <path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"></path>
+          </svg>
+          {intl.formatMessage({ id: "settings.clientHub.invoices" })}
         </div>
       )}
       {/* Divider */}
@@ -165,7 +194,9 @@ function SignaturePreview({ requireSignature }: { requireSignature: boolean }) {
     <div className="overflow-hidden rounded-[8px] border border-[#E5E7EB] bg-white shadow-[0_1px_2px_#1018280d]">
       {/* Modal header */}
       <div className="flex items-center justify-between border-b border-[#E5E7EB] bg-[#F9FAFB] px-3 py-[10px]">
-        <span className="text-[14px] font-bold text-[#111827]">{intl.formatMessage({ id: "settings.clientHub.approveQuote" })}</span>
+        <span className="text-[14px] font-bold text-[#111827]">
+          {intl.formatMessage({ id: "settings.clientHub.approveQuote" })}
+        </span>
         <HiMiniXMark className="h-4 w-4 text-[#9CA3AF]" />
       </div>
       {/* Modal body */}
@@ -190,19 +221,27 @@ function SignaturePreview({ requireSignature }: { requireSignature: boolean }) {
               <div className="absolute inset-x-3 bottom-[22px] border-t border-dashed border-[#D1D5DB]" />
               {/* Hint text: 6 px from bottom */}
               <span className="absolute inset-x-0 bottom-[6px] text-center text-[11px] text-[#9CA3AF]">
-                {intl.formatMessage({ id: "settings.clientHub.writeSignature" })}
+                {intl.formatMessage({
+                  id: "settings.clientHub.writeSignature",
+                })}
               </span>
             </div>
             {/* Disclaimer – italic */}
             <p className="text-[11px] italic leading-[1.5] text-[#6B7280]">
-              {intl.formatMessage({ id: "settings.clientHub.writeSignatureDescription" })}
+              {intl.formatMessage({
+                id: "settings.clientHub.writeSignatureDescription",
+              })}
             </p>
           </>
         ) : (
           <div className="flex flex-col items-center gap-2 px-2 pb-2 pt-3 text-center">
-            <p className="text-[14px] font-bold text-[#374151]">{intl.formatMessage({ id: "settings.clientHub.thankYou" })}</p>
+            <p className="text-[14px] font-bold text-[#374151]">
+              {intl.formatMessage({ id: "settings.clientHub.thankYou" })}
+            </p>
             <p className="text-[11px] italic leading-[1.5] text-[#6B7280]">
-              {intl.formatMessage({ id: "settings.clientHub.approveClickDesc" })}
+              {intl.formatMessage({
+                id: "settings.clientHub.approveClickDesc",
+              })}
             </p>
           </div>
         )}
@@ -222,7 +261,11 @@ function SignaturePreview({ requireSignature }: { requireSignature: boolean }) {
 
 // ─── Totals / request-changes preview ────────────────────────────────────────
 // Fill button: bg:accent-indigo
-function TotalsPreview({ showRequestChanges }: { showRequestChanges: boolean }) {
+function TotalsPreview({
+  showRequestChanges,
+}: {
+  showRequestChanges: boolean;
+}) {
   const intl = useIntl();
   return (
     <div className="flex flex-col gap-2 rounded-[8px] border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_#1018280d]">
@@ -231,7 +274,9 @@ function TotalsPreview({ showRequestChanges }: { showRequestChanges: boolean }) 
         <span>30.00 SAR</span>
       </div>
       <div className="flex items-center justify-between text-[13px] text-[#374151]">
-        <span>{intl.formatMessage({ id: "settings.clientHub.tax" })} (4.0%)</span>
+        <span>
+          {intl.formatMessage({ id: "settings.clientHub.tax" })} (4.0%)
+        </span>
         <span>1.20 SAR</span>
       </div>
       {/* Total row: bold + top border */}
@@ -261,7 +306,9 @@ function TotalsPreview({ showRequestChanges }: { showRequestChanges: boolean }) 
 function AppointmentPreview({ showTime }: { showTime: boolean }) {
   return (
     <div className="flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_#1018280d]">
-      <div className="text-[15px] font-bold text-[#111827]">Tuesday, Jun 18, 2025</div>
+      <div className="text-[15px] font-bold text-[#111827]">
+        Tuesday, Jun 18, 2025
+      </div>
       {showTime && (
         <div className="flex items-start gap-2 text-[13px] text-[#374151]">
           <HiOutlineClock className="mt-[1px] h-4 w-4 flex-shrink-0 text-[#9CA3AF]" />
@@ -313,7 +360,9 @@ function GroupSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`flex flex-col gap-4${divided ? " border-t border-[#E5E7EB] pt-5" : ""}`}>
+    <div
+      className={`flex flex-col gap-4${divided ? " border-t border-[#E5E7EB] pt-5" : ""}`}
+    >
       <span className="text-[13px] font-bold text-[#111827]">{heading}</span>
       {children}
     </div>
@@ -347,7 +396,9 @@ export default function ClientHubTab() {
 
   const hasUnsavedChanges = useCallback(() => {
     if (originalSettingsRef.current == null || settings == null) return false;
-    return JSON.stringify(originalSettingsRef.current) !== JSON.stringify(settings);
+    return (
+      JSON.stringify(originalSettingsRef.current) !== JSON.stringify(settings)
+    );
   }, [settings]);
 
   const blocker = useBlocker(hasUnsavedChanges);
@@ -395,7 +446,11 @@ export default function ClientHubTab() {
   if (!settings) return null;
 
   return (
-    <form id="client-hub-form" onSubmit={handleFormSubmit} className="flex flex-col gap-6 pb-8">
+    <form
+      id="client-hub-form"
+      onSubmit={handleFormSubmit}
+      className="flex flex-col gap-6 pb-8"
+    >
       {/* ── Page header ── */}
       {/* CSS: _pageHead: p-5 bg-gray-50 border hairline border-radius:12px flex-col gap-2 */}
       <header className="flex flex-col gap-2 rounded-[12px] border border-[#E5E7EB] bg-[#F9FAFB] p-5">
@@ -419,40 +474,68 @@ export default function ClientHubTab() {
       </header>
 
       {/* ── Settings card (toggles) ── */}
-      <Card title={intl.formatMessage({ id: "settings.clientHub.settingsLabel" })}>
+      <Card
+        title={intl.formatMessage({ id: "settings.clientHub.settingsLabel" })}
+      >
         {/* Group 1: Menu visibility */}
-        <GroupSection heading={intl.formatMessage({ id: "settings.clientHub.menuVisibility" })}>
+        <GroupSection
+          heading={intl.formatMessage({
+            id: "settings.clientHub.menuVisibility",
+          })}
+        >
           <SettingRow
-            title={intl.formatMessage({ id: "settings.clientHub.quotesAndInvoices" })}
-            description={intl.formatMessage({ id: "settings.clientHub.quotesAndInvoicesDesc" })}
+            title={intl.formatMessage({
+              id: "settings.clientHub.quotesAndInvoices",
+            })}
+            description={intl.formatMessage({
+              id: "settings.clientHub.quotesAndInvoicesDesc",
+            })}
             checked={settings.show_quotes_invoices_menu}
             onChange={(v) => patch({ show_quotes_invoices_menu: v })}
-            preview={<MenuPreview showQuotesInvoices={settings.show_quotes_invoices_menu} />}
+            preview={
+              <MenuPreview
+                showQuotesInvoices={settings.show_quotes_invoices_menu}
+              />
+            }
           />
         </GroupSection>
 
         {/* Group 2: Quote approval */}
         <GroupSection
-          heading={intl.formatMessage({ id: "settings.clientHub.quoteApproval" })}
+          heading={intl.formatMessage({
+            id: "settings.clientHub.quoteApproval",
+          })}
           divided
         >
           <SettingRow
-            title={intl.formatMessage({ id: "settings.clientHub.requireSignature" })}
-            description={intl.formatMessage({ id: "settings.clientHub.requireSignatureDesc" })}
+            title={intl.formatMessage({
+              id: "settings.clientHub.requireSignature",
+            })}
+            description={intl.formatMessage({
+              id: "settings.clientHub.requireSignatureDesc",
+            })}
             checked={settings.require_signature_on_approval}
             onChange={(v) => patch({ require_signature_on_approval: v })}
-            preview={<SignaturePreview requireSignature={settings.require_signature_on_approval} />}
+            preview={
+              <SignaturePreview
+                requireSignature={settings.require_signature_on_approval}
+              />
+            }
           />
           {/* CSS: ._settingRow + ._settingRow → mt-2 pt-5 border-top */}
           <SettingRow
-            title={intl.formatMessage({ id: "settings.clientHub.clientsRequestChanges" })}
+            title={intl.formatMessage({
+              id: "settings.clientHub.clientsRequestChanges",
+            })}
             description={intl.formatMessage({
               id: "settings.clientHub.clientsRequestChangesDesc",
             })}
             checked={settings.allow_request_changes_on_quote}
             onChange={(v) => patch({ allow_request_changes_on_quote: v })}
             preview={
-              <TotalsPreview showRequestChanges={settings.allow_request_changes_on_quote} />
+              <TotalsPreview
+                showRequestChanges={settings.allow_request_changes_on_quote}
+              />
             }
             borderTop
           />
@@ -460,15 +543,25 @@ export default function ClientHubTab() {
 
         {/* Group 3: Appointments */}
         <GroupSection
-          heading={intl.formatMessage({ id: "settings.clientHub.appointments" })}
+          heading={intl.formatMessage({
+            id: "settings.clientHub.appointments",
+          })}
           divided
         >
           <SettingRow
-            title={intl.formatMessage({ id: "settings.clientHub.showScheduledTime" })}
-            description={intl.formatMessage({ id: "settings.clientHub.showScheduledTimeDesc" })}
+            title={intl.formatMessage({
+              id: "settings.clientHub.showScheduledTime",
+            })}
+            description={intl.formatMessage({
+              id: "settings.clientHub.showScheduledTimeDesc",
+            })}
             checked={settings.show_scheduled_appointment}
             onChange={(v) => patch({ show_scheduled_appointment: v })}
-            preview={<AppointmentPreview showTime={settings.show_scheduled_appointment} />}
+            preview={
+              <AppointmentPreview
+                showTime={settings.show_scheduled_appointment}
+              />
+            }
           />
         </GroupSection>
       </Card>
@@ -607,7 +700,9 @@ export default function ClientHubTab() {
       </Card> */}
 
       {/* ── Share login page ── */}
-       <Card title={intl.formatMessage({ id: "settings.clientHub.shareLoginPage" })}>
+      <Card
+        title={intl.formatMessage({ id: "settings.clientHub.shareLoginPage" })}
+      >
         <p className="text-[13px] leading-[1.5] text-[#6B7280]">
           {intl.formatMessage({ id: "settings.clientHub.shareLoginPageDesc" })}
         </p>
@@ -618,7 +713,9 @@ export default function ClientHubTab() {
             onClick={() => {
               if (!settings.client_hub_login_url) return;
               void navigator.clipboard.writeText(settings.client_hub_login_url);
-              toast.success(intl.formatMessage({ id: "settings.clientHub.urlCopied" }));
+              toast.success(
+                intl.formatMessage({ id: "settings.clientHub.urlCopied" }),
+              );
             }}
           >
             <div className="flex items-center gap-2">
@@ -634,7 +731,7 @@ export default function ClientHubTab() {
             style={{ height: "38px" }}
           />
         </div>
-      </Card> 
+      </Card>
 
       {/* ── Unsaved-changes blocker ── */}
       <Modal
@@ -649,7 +746,9 @@ export default function ClientHubTab() {
             click: () => {
               if (blocker.state === "blocked") blocker.reset();
             },
-            buttonModel: { content: intl.formatMessage({ id: "settings.stay" }) },
+            buttonModel: {
+              content: intl.formatMessage({ id: "settings.stay" }),
+            },
           },
           {
             click: () => {
@@ -657,7 +756,8 @@ export default function ClientHubTab() {
             },
             buttonModel: {
               isPrimary: true,
-              cssClass: "bg-black! text-white! hover:bg-black! hover:text-white!",
+              cssClass:
+                "bg-black! text-white! hover:bg-black! hover:text-white!",
               content: intl.formatMessage({ id: "settings.discardChanges" }),
             },
           },

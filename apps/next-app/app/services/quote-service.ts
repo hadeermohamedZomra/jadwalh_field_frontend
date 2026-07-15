@@ -2,8 +2,8 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
-import { getAuthTenant } from '@jadwalh-field/utils'
-import type { Quote } from '../modules/quotes/types'
+import { getAuthTenant } from '../utils/cookie-helper'
+import type { Quote, QuoteApiRow } from '../modules/quotes/types'
 
 export interface GetQuotesParams {
   search?: string
@@ -23,6 +23,30 @@ function getAuthApiBase(): string {
     (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_URL) ||
     ''
   return base.replace(/\/$/, '')
+}
+
+function mapQuoteApiRow(row: QuoteApiRow): Quote {
+  const street = row.address?.street ?? ''
+  const city = row.address?.city ?? ''
+  const province = row.address?.province ?? ''
+  const location = [street, city, province].filter(Boolean).join(', ')
+
+  return {
+    id: row.uuid,
+    title: row.title,
+    clientName: '',
+    location,
+    street,
+    city,
+    province,
+    statusKey: row.status_key,
+    statusLabel: row.status_value,
+    statusValue: row.status_value,
+    status: undefined as any,
+    createdAt: row.creation_date,
+    code: `${row.quote_number}`,
+    amount: row.total_amount,
+  }
 }
 
 async function fetchQuotesPage(
@@ -45,9 +69,9 @@ async function fetchQuotesPage(
 
   let rows: Quote[]
   if (Array.isArray(raw)) {
-    rows = raw as Quote[]
+    rows = (raw as QuoteApiRow[]).map(mapQuoteApiRow)
   } else if (Array.isArray(raw.data)) {
-    rows = raw.data as Quote[]
+    rows = (raw.data as QuoteApiRow[]).map(mapQuoteApiRow)
   } else {
     rows = []
   }

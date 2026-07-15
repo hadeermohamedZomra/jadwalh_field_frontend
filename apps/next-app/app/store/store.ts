@@ -2,7 +2,7 @@ import { configureStore, createSlice } from '@reduxjs/toolkit'
 import authReducer from './auth.slice'
 import enumsReducer from './enums.slice'
 import profileReducer from './profile.slice'
-import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTokenFromStorage, getAuthTenant } from '../utils/cookie-helper'
 
 const appSlice = createSlice({
   name: 'app',

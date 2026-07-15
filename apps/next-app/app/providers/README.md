@@ -73,7 +73,7 @@ export default function MyComponent() {
 ## Internationalization Setup
 
 - **Messages**: Stored in `messages/*.json`
-- **Language source**: `localStorage.getItem('lang')` — default `'en'`
+- **Language source**: `localStorage.getItem('clienthubLang')` — default `'ar'`
 - **RTL/LTR**: Handled by `LangContext` via `document.documentElement.dir`
 - **No URL prefix**: Routes use fixed paths (`/clienthub/...`, `/login`)
 

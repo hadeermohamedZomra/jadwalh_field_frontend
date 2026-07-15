@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTokenFromStorage, getAuthTenant } from './utils/cookie-helper'
 import { tenantPath } from './utils/tenant-routes'
 
 export default function HomePage() {

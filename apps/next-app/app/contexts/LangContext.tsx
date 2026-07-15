@@ -14,7 +14,7 @@ const LangContext = createContext<LangContextValue | null>(null)
 
 function getInitialLang(): Lang {
   if (typeof window !== 'undefined') {
-    const stored = localStorage.getItem('lang') as Lang | null
+    const stored = localStorage.getItem('clienthubLang') as Lang | null
     if (stored === 'en' || stored === 'ar') return stored
   }
   return 'ar'
@@ -31,13 +31,13 @@ export function LangProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!mounted) return
-    localStorage.setItem('lang', lang)
+    localStorage.setItem('clienthubLang', lang)
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
   }, [lang, mounted])
 
   const setLang = (newLang: Lang) => {
-    localStorage.setItem('lang', newLang)
+    localStorage.setItem('clienthubLang', newLang)
     document.documentElement.lang = newLang
     document.documentElement.dir = newLang === 'ar' ? 'rtl' : 'ltr'
     window.location.reload()

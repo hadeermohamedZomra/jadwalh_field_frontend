@@ -1,11 +1,11 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useMemo } from 'react'
 import { Provider, useStore } from 'react-redux'
 import { getStore, AppStore } from '../store/store'
 import { setAuth } from '../store/auth.slice'
-import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTokenFromStorage, getAuthTenant } from '../utils/cookie-helper'
 
 interface ReduxProviderProps {
   children: ReactNode

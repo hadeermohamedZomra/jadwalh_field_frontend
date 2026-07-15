@@ -1,9 +1,9 @@
 'use client'
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
-import { getAuthTenant } from '@jadwalh-field/utils'
-import type { Appointment, VisitApiRow } from '../modules/appointments/types'
+import { getAuthTenant } from '../utils/cookie-helper'
+import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
 
 export interface GetAppointmentsParams {
   search?: string
@@ -38,20 +38,46 @@ function mapVisitToAppointment(row: VisitApiRow): Appointment {
   return {
     id: row.uuid,
     refCode: `APT-${row.uuid.slice(0, 8).toUpperCase()}`,
-    statusLabel: row.status,
+    statusLabel: row.status.value,
+    statusKey: row.status.key,
     dateTime: dateParts.join(' · ') || ' ',
     location: parts.join(', ') || ' ',
     isConfirmed: row.is_confirmed,
   }
 }
 
+function mapVisitDetailToAppointmentDetail(row: VisitDetailApiRow): AppointmentDetail {
+  const parts: string[] = []
+  if (row.address?.street) parts.push(row.address.street)
+  if (row.address?.city) parts.push(row.address.city)
+  if (row.address?.province) parts.push(row.address.province)
+
+  const dateParts: string[] = []
+  if (row.start_date) dateParts.push(row.start_date)
+  if (row.start_time) dateParts.push(row.start_time)
+debugger;
+  return {
+    id: row.uuid,
+    refCode: `APT-${row.uuid.slice(0, 8).toUpperCase()}`,
+    statusLabel: row.status.value,
+    statusKey: Number(row.status.key),
+    dateTime: dateParts.join(' · ') || ' ',
+    startTime: row.start_time ?? null,
+    startDate: row.start_date ?? null,
+    location: parts.join(', ') || ' ',
+    isConfirmed: row.is_confirmed,
+    address: row.address,
+    teamMembers: row.users ?? [],
+  }
+}
+
 function mapStatusToVariant(
-  status: string,
+  statusKey: number,
 ): 'warning' | 'success' | 'danger' | 'info' | 'neutral' {
-  if (status === 'متأخر') return 'danger'
-  if (status === 'اليوم') return 'warning'
-  if (status === 'قريباً') return 'neutral'
-  if (status === 'مكتمل') return 'success'
+  if (statusKey === 1) return 'danger'
+  if (statusKey === 2) return 'warning'
+  if (statusKey === 3) return 'neutral'
+  if (statusKey === 4) return 'success'
   return 'neutral'
 }
 
@@ -107,6 +133,50 @@ export function useAppointments(
       const m = lastPage.meta
       if (m.current_page >= m.last_page) return undefined
       return m.current_page + 1
+    },
+  })
+}
+
+async function fetchAppointmentDetail(
+  uuid: string,
+): Promise<AppointmentDetail> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/visits/${uuid}`
+
+  const { data: body } = await instance.get<unknown>(url)
+
+  const raw = (body as Record<string, unknown>) ?? {}
+  const row = (raw.data ?? raw) as VisitDetailApiRow
+
+  return mapVisitDetailToAppointmentDetail(row)
+}
+
+export function useAppointmentDetail(uuid: string | undefined) {
+  return useQuery({
+    queryKey: ['appointments', 'detail', uuid],
+    queryFn: () => fetchAppointmentDetail(uuid!),
+    enabled: !!uuid,
+  })
+}
+
+async function confirmAppointmentApi(uuid: string): Promise<void> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/visits/${uuid}/confirm`
+  await instance.put(url)
+}
+
+export function useConfirmAppointment() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (uuid: string) => confirmAppointmentApi(uuid),
+    onSuccess: (_data, uuid) => {
+      queryClient.invalidateQueries({
+        queryKey: ['appointments', 'detail', uuid],
+      })
+      queryClient.invalidateQueries({
+        queryKey: ['appointments', 'infinite'],
+      })
     },
   })
 }

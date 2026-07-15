@@ -158,7 +158,23 @@
     "emptyStateHint": "Scheduled service visits will appear here.",
     "noSearchResults": "No appointments match your search.",
     "noSearchResultsHint": "Try a different search term or clear your filters.",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "confirmed": "Confirmed",
+    "details": {
+      "title": "Appointment",
+      "heading": "Appointment on",
+      "overview": "Overview",
+      "date": "Date",
+      "time": "Time",
+      "status": "Status",
+      "confirmed": "Confirmed",
+      "whosComing": "Who's coming?",
+      "noTeamAssigned": "No team member assigned",
+      "confirmButton": "Confirm Appointment",
+      "confirmSuccess": "Appointment confirmed",
+      "confirmError": "Failed to confirm appointment",
+      "confirming": "Confirming…"
+    }
   },
   "invoices": {
     "title": "Invoices",

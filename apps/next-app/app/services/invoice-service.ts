@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
-import { getAuthTenant } from '@jadwalh-field/utils'
+import { getAuthTenant } from '../utils/cookie-helper'
 import type { Invoice } from '../modules/invoices/types'
 
 export interface GetInvoicesParams {

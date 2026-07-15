@@ -1,2 +1,3 @@
 export { AppointmentsPage } from "./AppointmentsPage";
-export type { Appointment, AppointmentsFilters } from "./types";
+export { AppointmentDetailsPage } from "./AppointmentDetailsPage";
+export type { Appointment, AppointmentDetail, AppointmentsFilters } from "./types";
