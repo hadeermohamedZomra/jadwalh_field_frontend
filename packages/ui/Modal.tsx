@@ -42,6 +42,11 @@ export interface ModalProps {
 const FOCUS_TOP_MARGIN_PX = 24;
 const FOCUS_BOTTOM_MARGIN_PX = 24;
 /**
+ * Tall textareas should not be scrolled fully into view — only keep the top
+ * portion visible so focusing a message field doesn't jump the modal wildly.
+ */
+const TEXTAREA_FOCUS_VISIBLE_PX = 140;
+/**
  * iOS Safari may report the final `visualViewport.height` a beat after
  * `focusin` fires, so we retry the scroll a couple of times.
  */
@@ -79,6 +84,20 @@ function isEditableElement(element: Element | null) {
   return false;
 }
 
+function getScrollFocusRect(
+  scrollTarget: HTMLElement,
+  focusedElement: HTMLElement,
+): DOMRect {
+  const rect = scrollTarget.getBoundingClientRect();
+  const focusingTextarea =
+    focusedElement.tagName === "TEXTAREA" &&
+    (scrollTarget === focusedElement || scrollTarget.contains(focusedElement));
+  if (focusingTextarea && rect.height > TEXTAREA_FOCUS_VISIBLE_PX) {
+    return new DOMRect(rect.x, rect.y, rect.width, TEXTAREA_FOCUS_VISIBLE_PX);
+  }
+  return rect;
+}
+
 /**
  * Scroll the focused element into the *visible* viewport (the area not
  * covered by the keyboard). We scroll the nearest scrollable ancestor inside
@@ -94,7 +113,7 @@ function scrollFocusedElementIntoVisibleViewport(
   const scrollTarget =
     focusedElement.closest<HTMLElement>("[data-keyboard-scroll-target]") ??
     focusedElement;
-  const focusedRect = scrollTarget.getBoundingClientRect();
+  const focusedRect = getScrollFocusRect(scrollTarget, focusedElement);
 
   // Bound the visible region by both the scroll container and the visual
   // viewport (i.e. the part of the page actually shown above the keyboard).
@@ -545,6 +564,8 @@ export function Modal({
           line-height: var(--line-height-modal-title, 28px) !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
+          border-bottom: 1px solid #E5E7EB !important;
+          background-color: #ffffff !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
@@ -576,13 +597,19 @@ export function Modal({
           width: 0 !important;
           height: 0 !important;
         }
-        /* Add Service/Product: solid white shell (Syncfusion default can read as gray/transparent) */
+        /* Add Service/Product + text-only: solid white shell (Syncfusion default can read as gray/transparent) */
         .e-dialog.custom-modal-dialog.add-service-product-modal,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header-content,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content,
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer,
-        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content {
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-header-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-content,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-footer,
+        .e-dialog.custom-modal-dialog.add-text-only-line-modal .e-dlg-footer-content {
           background-color: #ffffff !important;
         }
         /* Body z-index 20 so in-dialog popups paint above the bar; footer is raised separately so Save/Cancel stay clickable. */

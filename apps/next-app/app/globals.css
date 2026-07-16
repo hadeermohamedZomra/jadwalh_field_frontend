@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "../../../packages/fonts/fonts.css";
+@import "@jadwalh-field/fonts/fonts.css";
 @source "../../../packages/ui";
 
 :root {
@@ -93,6 +93,13 @@ body {
 }
 
 /* Primary buttons: black (Syncfusion e-primary) */
+.syncfusion-btn-wrapper .e-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+}
+
 .syncfusion-btn-wrapper .e-btn.e-primary {
   background-color: var(--color-primary) !important;
   border-color: var(--color-primary) !important;
@@ -123,6 +130,42 @@ body {
 [data-auth-form] .syncfusion-btn-wrapper .e-btn.e-primary:hover {
   background-color: #163728;
   border-color: #163728;
+}
+
+/* OTP input */
+.syncfusion-otp-wrapper {
+  direction: ltr;
+}
+
+.syncfusion-otp-wrapper .e-otpinput {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 8px;
+  width: 100% !important;
+  direction: ltr !important;
+}
+
+.syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
+  flex: 1 !important;
+  min-width: 0 !important;
+    min-height: 36px !important;
+    height: 36px !important;
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--color-border) !important;
+  background: var(--color-input) !important;
+  font-size: 14px !important;
+  text-align: center;
+}
+
+.syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field.e-otp-input-focus,
+.syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field:focus {
+  border-color: var(--color-border-focus) !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
+  border-color: #f87171 !important;
 }
 
 /* Sidebar shell layout */

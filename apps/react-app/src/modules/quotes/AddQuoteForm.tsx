@@ -8,8 +8,9 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineEye } from "react-icons/hi2";
-import { useForm, type Path } from "react-hook-form";
+import { useForm, useWatch, type Path } from "react-hook-form";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useSelector } from "react-redux";
 import { useMediaQuery } from "usehooks-ts";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
@@ -121,12 +122,15 @@ import type {
 } from "@/modules/quotes/components/addQuote/types";
 import { AddTextOnlyLineModal } from "@/modules/quotes/components/addQuote/AddTextOnlyLineModal";
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
+import { getEnumsData } from "@/store/enums.slice";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
+  computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
+import { validateDepositConfig } from "@/modules/quotes/deposit-payment-schedule/validation";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -533,7 +537,10 @@ export function AddQuoteForm() {
   );
 
   const scrollRootRef = useBoundedScrollRootRef(true);
-  useMobileKeyboardFocusGuard(scrollRootRef);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: scrollRootRef,
+  });
   const { setHideSidebar } = useLayout();
   useLayoutEffect(() => {
     setHideSidebar(true);
@@ -1166,6 +1173,16 @@ export function AddQuoteForm() {
     }
     setProductSectionError(null);
 
+    const depositErr = validateDepositConfig(
+      depositPaymentConfig,
+      currentTotal,
+      enumsData?.enums,
+    );
+    if (depositErr) {
+      scheduleScrollToFormError({ scrollContainer: scrollRootRef.current });
+      return;
+    }
+
     try {
       const selectedTaxId =
         isTaxSectionOpen && Number(formData.tax_amount) > 0
@@ -1334,6 +1351,54 @@ export function AddQuoteForm() {
     () => computeQuoteProductsSubtotal(serviceItems),
     [serviceItems],
   );
+
+  const enumsData = useSelector(getEnumsData);
+  const watchedShowDiscount = useWatch({ control, name: "show_discount" });
+  const watchedDiscountType = useWatch({ control, name: "discount_type" });
+  const watchedDiscountAmount = useWatch({ control, name: "discount_amount" });
+  const watchedTaxAmount = useWatch({ control, name: "tax_amount" });
+  const effectiveTaxId =
+    isTaxSectionOpen && Number(watchedTaxAmount ?? 0) > 0
+      ? Number(watchedTaxAmount)
+      : 0;
+  const currentTaxRatePercent = useMemo(
+    () =>
+      getTaxRatePercentForInvoiceCatalog(
+        taxCatalog,
+        effectiveTaxId,
+        staleTaxSnapshot,
+      ),
+    [taxCatalog, effectiveTaxId, staleTaxSnapshot],
+  );
+  const currentTotal = useMemo(
+    () =>
+      computeInvoiceFinancialSummary({
+        subtotal: serviceSubtotal,
+        showDiscount: watchedShowDiscount,
+        discountType: watchedDiscountType ?? "0",
+        discountAmount: watchedDiscountAmount ?? 0,
+        showTax: isTaxSectionOpen && effectiveTaxId > 0,
+        taxRatePercent: currentTaxRatePercent,
+      }).total,
+    [
+      serviceSubtotal,
+      watchedShowDiscount,
+      watchedDiscountType,
+      watchedDiscountAmount,
+      isTaxSectionOpen,
+      effectiveTaxId,
+      currentTaxRatePercent,
+    ],
+  );
+  const depositValidationError = useMemo(() => {
+    if (!depositPaymentConfig) return null;
+    return validateDepositConfig(
+      depositPaymentConfig,
+      currentTotal,
+      enumsData?.enums,
+    );
+  }, [depositPaymentConfig, currentTotal, enumsData]);
+
   const financialFooter = (
     <QuoteFormFinancialSummaryCard
       control={control}
@@ -1363,6 +1428,7 @@ export function AddQuoteForm() {
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
       depositPaymentConfig={depositPaymentConfig}
       onDepositPaymentConfigChange={handleDepositPaymentConfigChange}
+      depositScheduleErrorResult={depositValidationError}
     />
   );
 
@@ -1495,18 +1561,13 @@ export function AddQuoteForm() {
 
   return (
     <div
-      className="flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] pb-8"
+      className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div
         ref={scrollRootRef}
         tabIndex={-1}
         className={boundedScrollRootClassName}
       >
-        <div className="flex w-full flex-col items-center">
-          <form
-            className="flex w-full max-w-full flex-col items-center"
-            onSubmit={handleSubmit(() => onSubmit("save"))}
-          >
         <QuoteFormHeader
           isRTL={isRTL}
           containerWidth={containerWidth}
@@ -1516,17 +1577,20 @@ export function AddQuoteForm() {
           onSave={(action) => void handleSubmit(() => onSubmit(action))()}
           isSaving={isSaving}
         />
-
-        <div className={`flex flex-col gap-4 ${containerWidth}`}>
+        <div className="flex w-full flex-col items-center">
+          <form
+            className="flex w-full max-w-full flex-col items-center gap-5 pb-8"
+            onSubmit={handleSubmit(() => onSubmit("save"))}
+          >
           <QuoteDetailsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             errors={errors}
             salespersonOptions={salespersonOptions}
           />
 
           <IntroductionSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             isExpanded={showIntroduction}
             onExpand={() => setShowIntroduction(true)}
@@ -1547,7 +1611,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteClientDetailsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             errors={errors}
             clientId={clientId}
@@ -1574,7 +1638,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteAttachmentsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             attachmentFiles={attachmentFiles}
             imageFiles={imageFiles}
             onAttachmentFilesChange={handleAttachmentFilesChange}
@@ -1612,7 +1676,7 @@ export function AddQuoteForm() {
           />
 
           <QuoteProductServiceSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             serviceItems={serviceItems}
             setServiceItems={setServiceItems}
             editingServiceItem={editingServiceItem}
@@ -1640,13 +1704,13 @@ export function AddQuoteForm() {
           />
 
           <QuoteExtraFieldsSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             control={control}
             fields={quoteCustomFieldDefinitions}
           />
 
           <NotesSection
-            containerWidth="w-full"
+            containerWidth={containerWidth}
             notes={notes}
             onAddNote={() => {
               setEditNote(null);
@@ -1660,10 +1724,9 @@ export function AddQuoteForm() {
               setNotes((prev) => prev.filter((n) => n.id !== noteId))
             }
           />
+          </form>
         </div>
-            </form>
-          </div>
-        </div>
+      </div>
 
       <AddClientModal
         isOpen={isAddClientModalOpen}

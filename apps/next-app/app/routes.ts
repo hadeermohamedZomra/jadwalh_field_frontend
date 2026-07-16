@@ -13,6 +13,10 @@ export function tenantRoutes(tenant: string) {
   } as const
 }
 
+export function tenantQuoteDetailRoute(tenant: string, quoteId: string) {
+  return tenantPath(tenant, `/clienthub/quotes/${quoteId}`)
+}
+
 export const routes = {
   home: '/',
   unauthorized: '/unauthorized',

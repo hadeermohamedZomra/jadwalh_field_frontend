@@ -101,6 +101,16 @@ function validatePaymentSchedule(
   return null;
 }
 
+export function validateDepositConfig(
+  config: DepositPaymentConfig | null,
+  jobTotal: number,
+  enums: Record<string, unknown> | undefined | null,
+): DepositValidationResult | null {
+  if (!config) return null;
+  const draft = configToDraft(config, enums);
+  return validateDepositDraft(draft, jobTotal, enums);
+}
+
 export function draftToConfig(
   draft: DepositPaymentDraftState,
 ): DepositPaymentConfig | null {

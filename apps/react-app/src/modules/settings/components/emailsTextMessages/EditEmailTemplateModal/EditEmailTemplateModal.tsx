@@ -201,7 +201,7 @@ export function EditEmailTemplateModal({
         onClose={onClose}
         title={modalTitle}
         maxWidth={isMobile ? "calc(100vw - 24px)" : "920px"}
-        className="email-template-modal modal-scroll-layout"
+        className="email-template-modal modal-scroll-layout modal-no-focus-scroll"
         closeButtonLabel={intl.formatMessage({
           id: "settings.emailsTextMessages.modalClose",
         })}
@@ -305,6 +305,8 @@ export function EditEmailTemplateModal({
         /*
          * Global [dir="ltr"] * { text-align: left } beats nested dir="rtl" on
          * descendants — force RTL for Arabic template fields and preview.
+         * unicode-bidi: plaintext keeps the caret next to Latin runs (e.g. ggg,
+         * {{VARS}}) inside RTL paragraphs on WebKit/iOS.
          */
         .email-template-lang-ar .email-template-message-textarea,
         .email-template-lang-ar .email-template-preview,
@@ -313,6 +315,30 @@ export function EditEmailTemplateModal({
         .email-template-lang-ar .email-template-field-label {
           direction: rtl !important;
           text-align: right !important;
+        }
+        .email-template-lang-en .email-template-message-textarea {
+          direction: ltr !important;
+          text-align: left !important;
+        }
+        .email-template-message-textarea,
+        .email-template-message-textarea:focus {
+          unicode-bidi: plaintext;
+          /*
+           * Global textarea:focus { scroll-margin: 30vh } is more specific
+           * than a class alone and makes iOS jump when focusing the message
+           * field — keep margins tight for this editor.
+           */
+          scroll-margin-top: 12px !important;
+          scroll-margin-bottom: 12px !important;
+        }
+        /* This modal scrolls .modal-scroll-body, not .e-dlg-content. */
+        .email-template-modal.modal-scroll-layout .modal-scroll-body {
+          scroll-padding-top: 12px;
+          scroll-padding-bottom: 12px;
+        }
+        html[data-keyboard-open] .email-template-modal.modal-scroll-layout .modal-scroll-body {
+          scroll-padding-top: 12px;
+          scroll-padding-bottom: 12px;
         }
       `}</style>
     </>

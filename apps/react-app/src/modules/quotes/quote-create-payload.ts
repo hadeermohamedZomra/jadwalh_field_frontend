@@ -160,10 +160,7 @@ export function mapQuoteServiceItemToPayload(
   if (typeof item.productId === "number" && item.productId > 0) {
     payload.product_id = item.productId;
   }
-  const unitCost = Number(item.unitCost);
-  if (Number.isFinite(unitCost) && unitCost > 0) {
-    payload.unit_cost = unitCost;
-  }
+  payload.unit_cost = Number(item.unitCost) || 0;
   if (item.is_optional) {
     payload.is_optional = true;
   }

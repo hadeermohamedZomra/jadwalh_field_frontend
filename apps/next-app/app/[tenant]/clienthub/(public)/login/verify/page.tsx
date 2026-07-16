@@ -8,7 +8,7 @@ import { useDispatch } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'react-toastify'
-import { SyncfusionButton, SyncfusionInput, FieldErrorMessage } from '@jadwalh-field/ui'
+import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import { clientAuthService } from '@/app/services/client-auth-service'
 import { setAuth } from '@/app/store/auth.slice'
 import { useTenant } from '@/app/hooks/useTenant'
@@ -128,17 +128,18 @@ export default function VerifyLoginPage() {
                 },
               }}
               render={({ field }) => (
-                <SyncfusionInput
-                  id="client-login-code"
-                  label={t('auth.codePlaceholder')}
-                  placeholder={t('auth.codePlaceholder')}
-                  type="text"
+                <SyncfusionOtpInput
+                  length={3}
                   value={field.value}
-                  change={(e: { value?: string }) =>
-                    field.onChange((e as { value?: string })?.value ?? '')
-                  }
-                  focus={() => clearErrors('code')}
+                  onChange={(v) => {
+                    field.onChange(v)
+                    clearErrors('code')
+                  }}
+                  onFocus={() => clearErrors('code')}
+                  placeholder="_"
                   error={!!errors.code}
+                  aria-label={t('auth.enterOTPText', { email: '' })}
+                  className="w-full"
                 />
               )}
             />

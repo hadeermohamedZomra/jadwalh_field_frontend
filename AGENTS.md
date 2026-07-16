@@ -38,17 +38,19 @@
 
 - GitHub Actions on push to `dev` / `staging` / `demo` / `main`.
 - Builds Docker image via `.docker/frontend/Dockerfile` (builds **only react-app**).
+- Builds client-hub Docker image via `.docker/next-app/Dockerfile` (next-app).
 - Deploys to self-hosted runners (`runners-grp-field-dev` / `runners-grp-field-prod`), Docker containers behind nginx.
 - Retry strategy: attempt 1 (cached), attempt 2 (no-cache), fallback (no-cache, longer timeout).
-- **next-app is NOT deployed via this CI pipeline** — only react-app is Docker-built and deployed.
+- **react-app** job `Build-and-deploy` → host ports 8002/8001/8000.
+- **client-hub** job `Build-and-deploy-client-hub` → host ports 8003/8004/8005/8006 (container port 3001).
 
 ## next-app (Next.js 16)
 
 - **Different i18n library**: next-app uses `i18next` + `react-i18next` (not `react-intl` like react-app). Use `useTranslation()` / `t('key')` from `react-i18next`. Messages live in `messages/{en,ar}.json`.
 - **Different TanStack Query defaults**: `staleTime: 5 * 60 * 1000` (5 min) in `QueryProvider.tsx`. Not the aggressive `staleTime: 0` / `gcTime: 0` / `refetchOnMount: 'always'` used in react-app.
 - **Has its own `lib/axios-instance.ts`** that uses `createAxiosInstance` from `@jadwalh-field/api`. Not the shared `src/lib/axios-instance` from react-app.
-- **Build**: `next build --webpack` (explicitly uses webpack, not turbopack).
-- **Known bug in `next.config.mjs`**: `transpilePackages` references `@monorepo/*` but the actual package names are `@jadwalh-field/*`. This breaks workspace package transpilation in production builds. Fix: change to `['@jadwalh-field/api', '@jadwalh-field/hooks', '@jadwalh-field/utils']`.
+- **Build**: `next build --webpack` (explicitly uses webpack, not turbopack). Docker uses `output: 'standalone'` in `next.config.mjs`.
+- **transpilePackages**: `@jadwalh-field/api`, `@jadwalh-field/hooks`, `@jadwalh-field/utils`, `@jadwalh-field/ui`.
 - **Route structure**: App Router (`app/clienthub/*` for feature pages) with a parallel route config in `app/routes/config.tsx`.
 - **Server components supported**: `user-service.server.ts` uses `'use server'` actions with cookie-based auth via `next/headers`.
 - **Syncfusion**: License registered in `SyncfusionProvider.tsx` (different license key from react-app). CSS imports from `@syncfusion/ej2-*/styles/material.css`.

@@ -10,7 +10,11 @@ import { useQuotes, type QuotesPageMeta } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useSelector } from "react-redux";
 import { getEnumsData } from "@/app/store/enums.slice";
-import type { Quote } from "./types";
+import {
+  quoteStatusI18nKey,
+  resolveQuoteStatusKey,
+  type Quote,
+} from "./types";
 import { selectClientHubSettings } from "@/app/store/profile.slice";
 import type { InfiniteData } from "@tanstack/react-query";
 
@@ -71,7 +75,9 @@ export function QuotesPage() {
   const quotesEnabled = clientHubSettings?.show_quotes_invoices_menu === true;
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useQuotes(filters, { enabled: quotesEnabled });
+    useQuotes(filters, {
+      enabled: !!clientHubSettings?.show_quotes_invoices_menu,
+    });
 
   const quotes = useMemo(() => {
     const d = data as
@@ -79,8 +85,6 @@ export function QuotesPage() {
       | undefined;
     return d?.pages?.flatMap((page) => page.data) ?? [];
   }, [data]);
-
-  console.log(quotes, data, "quotes");
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -142,11 +146,10 @@ export function QuotesPage() {
   );
 
   useEffect(() => {
-    debugger;
     if (clientHubSettings && clientHubSettings?.show_quotes_invoices_menu === false) {
       router.replace("/unauthorized");
     }
-  }, [clientHubSettings?.show_quotes_invoices_menu, router]);
+  }, [clientHubSettings, router]);
 
   // if (clientHubSettings && clientHubSettings?.show_quotes_invoices_menu === false) {
   //   return null;
@@ -231,7 +234,7 @@ export function QuotesPage() {
                 refCode={q.code}
                 status={{
                   label: q.statusLabel,
-                  variant: statusVariantMap[q.statusKey] ?? "default",
+                  variant: statusVariantMap[q.statusKey],
                 }}
                 title={q.title}
                 metaItems={[

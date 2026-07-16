@@ -67,6 +67,7 @@ import { RequestClientCard } from "@/modules/requests/components/details/Request
 import type { QuoteListItem } from "./types";
 import { QuoteDetailsSkeleton } from "./components/QuoteDetailsSkeleton";
 import { QuoteOverviewCard } from "./components/QuoteOverviewCard";
+import { QuoteRequestedChangeCard } from "./components/QuoteRequestedChangeCard";
 import { QuoteInfoCard } from "./components/QuoteInfoCard";
 import { QuoteProductServiceDisplayCard } from "./components/QuoteProductServiceDisplayCard";
 import { QuoteCustomFieldsCard } from "./components/QuoteCustomFieldsCard";
@@ -780,6 +781,7 @@ export function QuoteDetailsPage() {
               className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
             >
               <QuoteOverviewCard quote={quote} />
+              <QuoteRequestedChangeCard quote={quote} />
               <QuoteCustomFieldsCard quote={quote} />
               <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}

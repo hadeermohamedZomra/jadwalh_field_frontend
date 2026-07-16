@@ -12,6 +12,13 @@ import {
   removeAuthTenant,
 } from '../utils/cookie-helper'
 
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    /** When true, the global response error interceptor will not show a toast. */
+    skipGlobalErrorToast?: boolean
+  }
+}
+
 function isCanceledRequest(error: unknown): boolean {
   if (axios.isCancel(error)) return true
   if (axios.isAxiosError(error) && error.code === 'ERR_CANCELED') return true
@@ -68,10 +75,7 @@ instance.interceptors.request.use(
 instance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (
-      axios.isAxiosError(error) &&
-      (error.config as { skipGlobalErrorToast?: boolean })?.skipGlobalErrorToast === true
-    ) {
+    if (axios.isAxiosError(error) && error.config?.skipGlobalErrorToast === true) {
       return Promise.reject(error)
     }
 

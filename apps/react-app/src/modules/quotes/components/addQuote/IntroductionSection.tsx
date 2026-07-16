@@ -46,7 +46,7 @@ export function IntroductionSection({
           type="button"
           variant="outline"
           onClick={onExpand}
-          className="!min-h-8"
+          className="!min-h-8 w-[80px]"
         >
           <span className="flex items-center gap-1.5">
             <FiPlus size={16} />
