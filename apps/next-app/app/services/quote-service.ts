@@ -179,6 +179,26 @@ export function useApproveQuote() {
   })
 }
 
+async function requestQuoteChangesApi(uuid: string, formData: FormData): Promise<void> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${encodeURIComponent(
+    uuid,
+  )}/request-changes`
+  await instance.post(url, formData)
+}
+
+export function useRequestQuoteChanges() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ uuid, formData }: { uuid: string; formData: FormData }) =>
+      requestQuoteChangesApi(uuid, formData),
+    onSuccess: (_data, { uuid }) => {
+      void queryClient.invalidateQueries({ queryKey: ['quotes', 'detail', uuid] })
+      void queryClient.invalidateQueries({ queryKey: ['quotes', 'infinite'] })
+    },
+  })
+}
+
 export function useQuotes(
   params: GetQuotesParams | undefined,
   options?: { enabled?: boolean },

@@ -61,6 +61,9 @@ export interface QuoteListItem {
   payment_schedule?: PaymentSchedule | null;
   /** From show/view API `client_view`. */
   clientView?: QuoteClientViewVisibility | null;
+  /** From show/view API when status is Changes Requested. */
+  requestChangeAt?: string | null;
+  requestDetails?: string | null;
 }
 
 export interface QuotesFilters {

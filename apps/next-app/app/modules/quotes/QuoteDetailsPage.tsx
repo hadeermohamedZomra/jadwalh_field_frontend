@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Download, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'react-toastify'
 import { StatusPill } from '@/app/components/StatusPill'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
 import { DetailsSurface } from '@/app/components/DetailsSurface'
@@ -21,6 +22,7 @@ import { selectClientHubSettings } from '@/app/store/profile.slice'
 import { QuoteDetailSkeleton } from './QuoteDetailSkeleton'
 import { QuotesAccessDeniedPage } from './QuotesAccessDeniedPage'
 import { ApproveQuoteModal } from './ApproveQuoteModal'
+import { RequestChangesModal } from './RequestChangesModal'
 import {
   QUOTE_STATUS_KEY,
   computeQuoteFinancials,
@@ -70,6 +72,7 @@ export function QuoteDetailsPage() {
 
   const [selectedLineIds, setSelectedLineIds] = useState<Set<string>>(new Set())
   const [approveModalOpen, setApproveModalOpen] = useState(false)
+  const [requestChangesModalOpen, setRequestChangesModalOpen] = useState(false)
 
   useEffect(() => {
     if (quote) {
@@ -106,6 +109,19 @@ export function QuoteDetailsPage() {
   const handleCloseApprove = useCallback(() => {
     setApproveModalOpen(false)
   }, [])
+
+  const handleOpenRequestChanges = useCallback(() => {
+    setRequestChangesModalOpen(true)
+  }, [])
+
+  const handleCloseRequestChanges = useCallback(() => {
+    setRequestChangesModalOpen(false)
+  }, [])
+
+  const handleRequestChangesSuccess = useCallback(() => {
+    toast.success(t('quotes.requestChanges.success'))
+    router.push(path('/clienthub/quotes'))
+  }, [router, path, t])
 
   const toggleLine = useCallback((lineId: string) => {
     setSelectedLineIds((prev) => {
@@ -173,6 +189,7 @@ export function QuoteDetailsPage() {
             {showRequestChanges && (
               <button
                 type="button"
+                onClick={handleOpenRequestChanges}
                 className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700"
               >
                 <FileText size={16} strokeWidth={1.8} className="shrink-0" />
@@ -493,6 +510,15 @@ export function QuoteDetailsPage() {
                 requireSignature={
                   !!clientHubSettings?.require_signature_on_approval
                 }
+              />
+            ) : null}
+
+            {requestChangesModalOpen ? (
+              <RequestChangesModal
+                isOpen={requestChangesModalOpen}
+                onClose={handleCloseRequestChanges}
+                quoteUuid={quoteId}
+                onSuccess={handleRequestChangesSuccess}
               />
             ) : null}
           </>

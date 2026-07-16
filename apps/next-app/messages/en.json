@@ -189,6 +189,20 @@
       "requestChanges": "Request Changes",
       "downloadPdf": "Download PDF"
     },
+    "requestChanges": {
+      "modalTitle": "Request changes",
+      "placeholder": "Please provide as much detail as you can about your changes.",
+      "cancel": "Cancel",
+      "sendRequest": "Send Request",
+      "sending": "Sending…",
+      "required": "This field is required",
+      "maxLength": "Maximum 1000 characters",
+      "error": "Failed to send request. Please try again.",
+      "success": "Your changes have been requested",
+      "bannerTitle": "Your changes have been requested",
+      "bannerMessage": "We'll be in touch soon. If you have any immediate questions regarding this quote, please contact us.",
+      "viewAllQuotes": "View All Quotes"
+    },
     "approve": {
       "modalTitle": "Approve Quote",
       "draw": "Draw",

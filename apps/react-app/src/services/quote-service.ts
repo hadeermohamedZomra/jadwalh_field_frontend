@@ -360,6 +360,15 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 
   const clientView = parseQuoteClientViewVisibilityFromRaw(flat.client_view);
 
+  const requestChangeAt = pickString(flat, [
+    "request_change_at",
+    "requestChangeAt",
+  ]);
+  const requestDetails = pickString(flat, [
+    "request_details",
+    "requestDetails",
+  ]);
+
   const isDepositRequired =
     flat.is_deposit_required === true ||
     flat.is_deposit_required === "true" ||
@@ -428,6 +437,8 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(customFields.length ? { customFields } : {}),
     ...(paymentSchedule ? { payment_schedule: paymentSchedule } : {}),
     ...(clientView ? { clientView } : {}),
+    ...(requestChangeAt ? { requestChangeAt } : {}),
+    ...(requestDetails ? { requestDetails } : {}),
   };
 }
 
