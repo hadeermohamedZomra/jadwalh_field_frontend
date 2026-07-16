@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, ArrowRight, FileText } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Download, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { StatusPill } from '@/app/components/StatusPill'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
@@ -20,6 +20,7 @@ import { useSelector } from 'react-redux'
 import { selectClientHubSettings } from '@/app/store/profile.slice'
 import { QuoteDetailSkeleton } from './QuoteDetailSkeleton'
 import { QuotesAccessDeniedPage } from './QuotesAccessDeniedPage'
+import { ApproveQuoteModal } from './ApproveQuoteModal'
 import {
   QUOTE_STATUS_KEY,
   computeQuoteFinancials,
@@ -58,7 +59,7 @@ export function QuoteDetailsPage() {
   const quoteId = params?.quoteId as string
   const { t } = useTranslation()
   const { path } = useTenant()
-  const { isRTL } = useLang()
+  const { lang, isRTL } = useLang()
   const clientHubSettings = useSelector(selectClientHubSettings)
   const settingsReady = clientHubSettings != null
 
@@ -68,6 +69,7 @@ export function QuoteDetailsPage() {
   })
 
   const [selectedLineIds, setSelectedLineIds] = useState<Set<string>>(new Set())
+  const [approveModalOpen, setApproveModalOpen] = useState(false)
 
   useEffect(() => {
     if (quote) {
@@ -88,6 +90,22 @@ export function QuoteDetailsPage() {
   const handleBack = useCallback(() => {
     router.push(path('/clienthub/quotes'))
   }, [router, path])
+
+  const handleOpenPdf = useCallback(() => {
+    if (!quoteId) return
+    const url = path(
+      `/clienthub/quotes/${quoteId}/pdf${lang ? `?lang=${lang}` : ''}`,
+    )
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }, [path, quoteId, lang])
+
+  const handleOpenApprove = useCallback(() => {
+    setApproveModalOpen(true)
+  }, [])
+
+  const handleCloseApprove = useCallback(() => {
+    setApproveModalOpen(false)
+  }, [])
 
   const toggleLine = useCallback((lineId: string) => {
     setSelectedLineIds((prev) => {
@@ -133,6 +151,42 @@ export function QuoteDetailsPage() {
     return <QuotesAccessDeniedPage />
   }
 
+  const renderActionsPanel = () => {
+    if (!showActions || !computedFinancials) return null
+    return (
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm sm:px-4">
+        <div className="flex flex-col gap-4">
+          <div className="min-w-0">
+            <span className="text-xs text-gray-500">{t('quotes.details.total')}</span>
+            <div className="text-base font-bold tabular-nums text-gray-900 sm:text-lg">
+              {formatMoney(computedFinancials.total)}
+            </div>
+          </div>
+          <div className="flex w-full flex-col gap-2">
+            <button
+              type="button"
+              onClick={handleOpenApprove}
+              className="w-full cursor-pointer rounded-lg border-none bg-black px-4 py-2.5 text-sm font-semibold text-white"
+            >
+              {t('quotes.details.approve')}
+            </button>
+            {showRequestChanges && (
+              <button
+                type="button"
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700"
+              >
+                <FileText size={16} strokeWidth={1.8} className="shrink-0" />
+                <span className="truncate">{t('quotes.details.requestChanges')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const showActionsPanel = showActions && !!computedFinancials
+
   return (
     <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
       <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-[#EEEEEE] px-4 py-3 md:mx-0 md:px-0">
@@ -155,22 +209,19 @@ export function QuoteDetailsPage() {
           )}
         </h1>
 
-        {showActions && (
-          <div className="flex w-full items-stretch gap-2 sm:ms-auto sm:w-auto sm:items-center">
-            <button className="min-w-0 flex-1 cursor-pointer rounded-lg border-none bg-black px-3 py-2 text-xs font-semibold text-white sm:flex-none sm:px-4 sm:text-sm">
-              {t('quotes.details.approve')}
-            </button>
-            {showRequestChanges && (
-              <button className="flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 sm:flex-none sm:px-4 sm:text-sm">
-                <FileText size={14} strokeWidth={1.8} className="shrink-0 sm:size-4" />
-                <span className="truncate">{t('quotes.details.requestChanges')}</span>
-              </button>
-            )}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleOpenPdf}
+          disabled={isPending || isError}
+          className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4 sm:text-sm"
+        >
+          <Download size={14} strokeWidth={1.8} className="shrink-0 sm:size-4" />
+          <span className="truncate">{t('quotes.details.downloadPdf')}</span>
+        </button>
       </div>
 
-      <div className="flex flex-col gap-6">
+      <div className="relative">
+        <div className="flex flex-col gap-6">
         {isPending ? (
           <QuoteDetailSkeleton />
         ) : isError ? (
@@ -187,6 +238,10 @@ export function QuoteDetailsPage() {
           </div>
         ) : (
           <>
+            {showActionsPanel ? (
+              <div className="lg:hidden">{renderActionsPanel()}</div>
+            ) : null}
+
             <SummaryCard
               title={
                 [quote.client.title?.value, quote.client.full_name]
@@ -214,6 +269,14 @@ export function QuoteDetailsPage() {
                       />
                     </div>
                   </div>
+                  <div className="min-w-0">
+                    <div className={SECTION_LABEL_CLASS}>
+                      {t('quotes.details.approvedOn')}
+                    </div>
+                    <div className="mt-1.5 break-words text-sm font-semibold text-gray-900">
+                      {quote.approved_at ?? t('quotes.details.notApprovedYet')}
+                    </div>
+                  </div>
                   {quote.sent_at ? (
                     <div className="min-w-0">
                       <div className={SECTION_LABEL_CLASS}>
@@ -224,15 +287,6 @@ export function QuoteDetailsPage() {
                       </div>
                     </div>
                   ) : null}
-                </div>
-
-                <div>
-                  <div className={SECTION_LABEL_CLASS}>
-                    {t('quotes.details.approvedOn')}
-                  </div>
-                  <div className="mt-1.5 text-sm font-semibold text-gray-900">
-                    {quote.approved_at ?? t('quotes.details.notApprovedYet')}
-                  </div>
                 </div>
 
                 {quote.intro &&
@@ -427,33 +481,34 @@ export function QuoteDetailsPage() {
                   </div>
                 ) : null}
             </DetailsSurface>
+
+            {approveModalOpen && computedFinancials ? (
+              <ApproveQuoteModal
+                isOpen={approveModalOpen}
+                onClose={handleCloseApprove}
+                quote={quote}
+                quoteUuid={quoteId}
+                selectedLineIds={selectedLineIds}
+                computedFinancials={computedFinancials}
+                requireSignature={
+                  !!clientHubSettings?.require_signature_on_approval
+                }
+              />
+            ) : null}
           </>
         )}
-      </div>
-
-      {showActions && computedFinancials && (
-        <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm sm:px-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <div className="min-w-0">
-              <span className="text-xs text-gray-500">{t('quotes.details.total')}</span>
-              <div className="text-base font-bold tabular-nums text-gray-900 sm:text-lg">
-                {formatMoney(computedFinancials.total)}
-              </div>
-            </div>
-            <div className="flex w-full flex-col gap-2 min-[400px]:flex-row sm:w-auto">
-              <button className="w-full cursor-pointer rounded-lg border-none bg-black px-4 py-2.5 text-sm font-semibold text-white min-[400px]:flex-1 sm:w-auto sm:flex-none sm:px-6">
-                {t('quotes.details.approve')}
-              </button>
-              {showRequestChanges && (
-                <button className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 min-[400px]:flex-1 sm:w-auto sm:flex-none">
-                  <FileText size={16} strokeWidth={1.8} className="shrink-0" />
-                  <span className="truncate">{t('quotes.details.requestChanges')}</span>
-                </button>
-              )}
-            </div>
-          </div>
         </div>
-      )}
+
+        {showActionsPanel ? (
+          <aside
+            className={`absolute top-0 hidden w-[240px] lg:block ${
+              isRTL ? 'right-full me-6' : 'left-full ms-6'
+            }`}
+          >
+            <div className="sticky top-20">{renderActionsPanel()}</div>
+          </aside>
+        ) : null}
+      </div>
     </div>
   )
 }

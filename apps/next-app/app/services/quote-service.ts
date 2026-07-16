@@ -1,10 +1,20 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
 import { mapQuoteDetail } from '../modules/quotes/types'
+
+export class QuotePdfError extends Error {
+  status: number
+
+  constructor(status: number, message?: string) {
+    super(message ?? `PDF fetch failed (${status})`)
+    this.name = 'QuotePdfError'
+    this.status = status
+  }
+}
 
 export interface GetQuotesParams {
   search?: string
@@ -62,6 +72,44 @@ async function fetchQuoteDetail(uuid: string): Promise<QuoteDetail> {
   return mapQuoteDetail(nested)
 }
 
+export async function fetchQuotePdfAsBlob(
+  quoteUuid: string,
+  language?: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const tenant = getAuthTenant()
+  const params = new URLSearchParams()
+  if (language) params.set('lang', language)
+  params.set('_', String(Date.now()))
+
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${encodeURIComponent(
+    quoteUuid,
+  )}/pdf?${params.toString()}`
+
+  try {
+    const res = await instance.get(url, {
+      signal,
+      responseType: 'blob',
+      skipGlobalErrorToast: true,
+      headers: {
+        Accept: 'application/pdf',
+        'Accept-Language': language ?? '',
+        'Cache-Control': 'no-cache',
+        Pragma: 'no-cache',
+      },
+    })
+    return res.data as Blob
+  } catch (err: unknown) {
+    const anyErr = err as any
+    const status = Number(anyErr?.response?.status ?? 0)
+    const message =
+      typeof anyErr?.response?.data?.message === 'string'
+        ? anyErr.response.data.message
+        : undefined
+    throw new QuotePdfError(status || 0, message)
+  }
+}
+
 export function useQuoteDetail(
   uuid: string | undefined,
   options?: { enabled?: boolean },
@@ -109,6 +157,26 @@ async function fetchQuotesPage(
   }
 
   return { data: rows, meta }
+}
+
+async function approveQuoteApi(uuid: string, formData: FormData): Promise<void> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${encodeURIComponent(
+    uuid,
+  )}/approve`
+  await instance.post(url, formData)
+}
+
+export function useApproveQuote() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ uuid, formData }: { uuid: string; formData: FormData }) =>
+      approveQuoteApi(uuid, formData),
+    onSuccess: (_data, { uuid }) => {
+      void queryClient.invalidateQueries({ queryKey: ['quotes', 'detail', uuid] })
+      void queryClient.invalidateQueries({ queryKey: ['quotes', 'infinite'] })
+    },
+  })
 }
 
 export function useQuotes(
