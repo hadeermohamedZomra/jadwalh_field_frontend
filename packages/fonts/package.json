@@ -1,0 +1,10 @@
+{
+  "name": "@jadwalh-field/fonts",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./fonts.css",
+  "exports": {
+    ".": "./fonts.css",
+    "./fonts.css": "./fonts.css"
+  }
+}

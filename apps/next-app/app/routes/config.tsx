@@ -49,6 +49,18 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (t) => t('nav.quotes'),
     sideBarActiveState: 'quotes',
   },
+  quoteDetails: {
+    path: '/clienthub/quotes/:quoteId',
+    privileges: true,
+    to: (props) => {
+      const { quoteId } = props || {}
+      return `/clienthub/quotes/${quoteId}`
+    },
+    fullTitle: (t) => [{ name: t('quotes.details.title') }],
+    title: (t) => t('quotes.details.title'),
+    sidebarTitle: (t) => t('nav.quotes'),
+    sideBarActiveState: 'quotes',
+  },
   appointmentDetails: {
     path: '/clienthub/appointments/:appointmentId',
     privileges: true,

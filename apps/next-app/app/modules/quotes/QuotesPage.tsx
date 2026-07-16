@@ -10,7 +10,11 @@ import { useQuotes, type QuotesPageMeta } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useSelector } from "react-redux";
 import { getEnumsData } from "@/app/store/enums.slice";
-import type { Quote } from "./types";
+import {
+  quoteStatusI18nKey,
+  resolveQuoteStatusKey,
+  type Quote,
+} from "./types";
 import { selectClientHubSettings } from "@/app/store/profile.slice";
 import type { InfiniteData } from "@tanstack/react-query";
 
@@ -69,22 +73,14 @@ export function QuotesPage() {
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    clientHubSettings?.show_quotes_invoices_menu
-      ? useQuotes(filters)
-      : {
-          data: [],
-          isLoading: false,
-          isFetchingNextPage: false,
-          hasNextPage: false,
-          fetchNextPage: () => {},
-        };
+    useQuotes(filters, {
+      enabled: !!clientHubSettings?.show_quotes_invoices_menu,
+    });
 
   const quotes = useMemo(() => {
     const d = data as InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }> | undefined
     return d?.pages?.flatMap((page) => page.data) ?? []
   }, [data])
-
-  console.log(quotes, data, "quotes");
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -145,12 +141,21 @@ export function QuotesPage() {
   );
 
   useEffect(() => {
-    if (!clientHubSettings?.show_quotes_invoices_menu) {
+    if (clientHubSettings == null) return
+    if (!clientHubSettings.show_quotes_invoices_menu) {
       router.replace("/unauthorized");
     }
-  }, [clientHubSettings?.show_quotes_invoices_menu, router]);
+  }, [clientHubSettings, router]);
 
-  if (!clientHubSettings?.show_quotes_invoices_menu) {
+  if (clientHubSettings == null) {
+    return (
+      <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
+        <ListCardSkeleton />
+      </div>
+    );
+  }
+
+  if (!clientHubSettings.show_quotes_invoices_menu) {
     return null;
   }
 
@@ -222,29 +227,39 @@ export function QuotesPage() {
           <ListCardSkeleton />
         ) : quotes.length > 0 ? (
           <>
-            {quotes.map((q: Quote) => (
-              <ListCard
-                key={q.id}
-                href={path(`/clienthub/quotes/${q.id}`)}
-                refCode={q.code}
-                status={{
-                  label: q.statusLabel,
-                  variant: statusVariantMap[q.statusKey] ?? "default",
-                }}
-                title={q.title}
-                metaItems={[
-                  {
-                    icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: q.createdAt
-                  },
-                  {
-                    icon: <MapPin size={12.5} strokeWidth={2} />,
-                    text: formatLocation(q),
-                  },
-                ]}
-                amount={q.amount}
-              />
-            ))}
+            {quotes.map((q: Quote) => {
+              const statusKey = resolveQuoteStatusKey({
+                status_key: q.statusKey,
+                status: q.statusValue,
+                status_value: q.statusLabel,
+              });
+              return (
+                <ListCard
+                  key={q.id}
+                  href={path(`/clienthub/quotes/${q.id}`)}
+                  refCode={q.code}
+                  status={{
+                    label: t(quoteStatusI18nKey(statusKey)),
+                    variant:
+                      statusVariantMap[String(statusKey)] ??
+                      statusVariantMap[String(q.statusKey)] ??
+                      "default",
+                  }}
+                  title={q.title}
+                  metaItems={[
+                    {
+                      icon: <Calendar size={12.5} strokeWidth={2} />,
+                      text: q.createdAt,
+                    },
+                    {
+                      icon: <MapPin size={12.5} strokeWidth={2} />,
+                      text: formatLocation(q),
+                    },
+                  ]}
+                  amount={q.amount}
+                />
+              );
+            })}
 
             <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
 

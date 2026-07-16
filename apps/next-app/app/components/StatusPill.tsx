@@ -20,15 +20,21 @@ export function StatusPill({ label, variant }: StatusPillProps) {
   const s = variantStyles[variant];
   return (
     <span
-      className="inline-flex items-center gap-2 rounded-full pl-[8px] pr-[10px] py-0.5 text-xs leading-normal"
-      style={{ color: "#374151", backgroundColor: s.bg }}
+      className="inline-flex max-w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] font-medium leading-tight sm:text-xs sm:leading-none"
+      style={{
+        color: s.dot,
+        backgroundColor: s.bg,
+        minHeight: 24,
+      }}
+      role="status"
+      title={label}
     >
       <span
-        className="size-2 shrink-0 rounded-full"
+        className="size-1.5 shrink-0 rounded-full sm:size-2"
         style={{ backgroundColor: s.dot }}
         aria-hidden
       />
-      {label}
+      <span className="min-w-0 truncate sm:relative sm:top-px">{label}</span>
     </span>
   );
 }

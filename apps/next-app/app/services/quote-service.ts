@@ -1,9 +1,10 @@
 'use client'
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
-import type { Quote, QuoteApiRow } from '../modules/quotes/types'
+import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
+import { mapQuoteDetail } from '../modules/quotes/types'
 
 export interface GetQuotesParams {
   search?: string
@@ -47,6 +48,29 @@ function mapQuoteApiRow(row: QuoteApiRow): Quote {
     code: `${row.quote_number}`,
     amount: row.total_amount,
   }
+}
+
+async function fetchQuoteDetail(uuid: string): Promise<QuoteDetail> {
+  const tenant = getAuthTenant()
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${uuid}`
+  const { data: body } = await instance.get(url)
+  const payload = (body ?? {}) as Record<string, unknown>
+  const nested =
+    payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+      ? (payload.data as Record<string, unknown>)
+      : payload
+  return mapQuoteDetail(nested)
+}
+
+export function useQuoteDetail(
+  uuid: string | undefined,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: ['quotes', 'detail', uuid],
+    queryFn: () => fetchQuoteDetail(uuid!),
+    enabled: !!uuid && options?.enabled !== false,
+  })
 }
 
 async function fetchQuotesPage(
