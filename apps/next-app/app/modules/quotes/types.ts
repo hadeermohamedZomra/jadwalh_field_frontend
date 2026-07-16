@@ -62,6 +62,23 @@ export interface QuoteDetailTax {
   amount: number
 }
 
+export interface QuoteTaxDetailsItem {
+  id: number
+  name: string
+  rate: number
+  value: number
+}
+
+/** Snapshot of quote tax / tax group from show API (`tax_details` / `tax_json`). */
+export interface QuoteTaxDetails {
+  is_group: boolean
+  id: number
+  name: string
+  rate: number
+  value: number
+  items: QuoteTaxDetailsItem[]
+}
+
 export interface QuoteDetailFinancial {
   subtotal: number
   discount?: QuoteDetailDiscount
@@ -112,6 +129,7 @@ export interface QuoteDetail {
   attachments?: { url: string; name: string; size?: string }[]
   line_items: QuoteDetailLineItem[]
   financial: QuoteDetailFinancial
+  tax_details?: QuoteTaxDetails
   client_view: QuoteClientView
   deposit?: {
     required: boolean
@@ -273,11 +291,179 @@ function coerceStr(v: unknown): string | undefined {
   return undefined
 }
 
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === 'object' && !Array.isArray(v)
+    ? (v as Record<string, unknown>)
+    : null
+}
+
+function positiveInt(v: unknown): number | null {
+  const n = coerceNum(v)
+  if (!Number.isFinite(n) || n <= 0) return null
+  const truncated = Math.trunc(n)
+  return truncated > 0 ? truncated : null
+}
+
+function mapQuoteTaxDetails(raw: Record<string, unknown>): QuoteTaxDetails | undefined {
+  const nested =
+    asRecord(raw.tax_details) ??
+    asRecord(raw.tax_json) ??
+    asRecord(raw.taxJson) ??
+    asRecord(raw.tax)
+  if (!nested) return undefined
+
+  const id = positiveInt(nested.id)
+  if (id == null) return undefined
+
+  const items: QuoteTaxDetailsItem[] = []
+  if (Array.isArray(nested.items)) {
+    for (const item of nested.items) {
+      const row = asRecord(item)
+      const itemId = row ? positiveInt(row.id) : null
+      if (row == null || itemId == null) continue
+      items.push({
+        id: itemId,
+        name: coerceStr(row.name) ?? '',
+        rate: coerceNum(row.rate),
+        value: coerceNum(row.value),
+      })
+    }
+  }
+
+  const isGroup = coerceBool(nested.is_group)
+  return {
+    is_group: isGroup,
+    id,
+    name: coerceStr(nested.name) ?? '',
+    rate: coerceNum(nested.rate),
+    value: coerceNum(nested.value),
+    items: isGroup ? items : [],
+  }
+}
+
+/**
+ * Rebuilds `tax_details` so `value` / item values match the recomputed `totalTax`.
+ * Group members are scaled by their share of the original group value (or by rate).
+ */
+export function scaleQuoteTaxDetails(
+  taxDetails: QuoteTaxDetails,
+  totalTax: number,
+): QuoteTaxDetails {
+  const normalizedTax = Math.max(0, roundMoney2(totalTax))
+  const effectiveRate = taxDetails.rate > 0 ? taxDetails.rate : 0
+
+  if (taxDetails.is_group && taxDetails.items.length > 0) {
+    const baseTotal =
+      taxDetails.value > 0
+        ? taxDetails.value
+        : taxDetails.items.reduce((sum, item) => sum + item.value, 0)
+    const rateSum = taxDetails.items.reduce((sum, item) => sum + item.rate, 0)
+
+    const items: QuoteTaxDetailsItem[] = []
+    let allocated = 0
+    for (let i = 0; i < taxDetails.items.length; i++) {
+      const item = taxDetails.items[i]!
+      const isLast = i === taxDetails.items.length - 1
+      let value: number
+      if (isLast) {
+        value = roundMoney2(normalizedTax - allocated)
+      } else if (baseTotal > 0) {
+        value = roundMoney2(normalizedTax * (item.value / baseTotal))
+      } else if (rateSum > 0) {
+        value = roundMoney2(normalizedTax * (item.rate / rateSum))
+      } else {
+        value = 0
+      }
+      allocated = roundMoney2(allocated + value)
+      items.push({ ...item, value })
+    }
+
+    return {
+      ...taxDetails,
+      rate: effectiveRate || taxDetails.rate,
+      value: normalizedTax,
+      items,
+    }
+  }
+
+  return {
+    ...taxDetails,
+    rate: effectiveRate || taxDetails.rate,
+    value: normalizedTax,
+    items: [],
+  }
+}
+
 function formatAddress(raw: unknown): string {
   if (typeof raw === 'string') return raw.trim()
   if (!raw || typeof raw !== 'object') return ''
   const a = raw as Record<string, unknown>
   return [a.street, a.city, a.province].map(coerceStr).filter(Boolean).join(', ')
+}
+
+const DEFAULT_QUOTE_CLIENT_VIEW: QuoteClientView = {
+  quantities: true,
+  unit_prices: true,
+  line_item_totals: true,
+  quote_total: true,
+}
+
+function pickClientViewBool(v: unknown, fallback: boolean): boolean {
+  if (typeof v === 'boolean') return v
+  if (v === 1 || v === '1' || v === true || v === 'true') return true
+  if (v === 0 || v === '0' || v === false || v === 'false') return false
+  return fallback
+}
+
+function mapQuoteClientView(raw: unknown): QuoteClientView {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ...DEFAULT_QUOTE_CLIENT_VIEW }
+  }
+  const o = raw as Record<string, unknown>
+  const d = DEFAULT_QUOTE_CLIENT_VIEW
+  return {
+    quantities: pickClientViewBool(o.quantities, d.quantities),
+    unit_prices: pickClientViewBool(o.unit_prices ?? o.unitPrices, d.unit_prices),
+    line_item_totals: pickClientViewBool(
+      o.line_item_totals ?? o.lineTotals,
+      d.line_item_totals,
+    ),
+    quote_total: pickClientViewBool(o.quote_total ?? o.quoteTotals, d.quote_total),
+  }
+}
+
+function readMediaUrl(raw: unknown): string | undefined {
+  if (typeof raw === 'string' && raw.trim()) return raw.trim()
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const o = raw as Record<string, unknown>
+  return coerceStr(
+    o.url ?? o.src ?? o.file_url ?? o.path ?? o.image_url ?? o.full_url,
+  )
+}
+
+function mapQuoteIntroduction(
+  raw: Record<string, unknown>,
+): QuoteDetail['intro'] {
+  const introRaw = raw.introduction ?? raw.intro
+  if (introRaw == null) return undefined
+
+  if (typeof introRaw === 'string') {
+    const description = introRaw.trim()
+    return description ? { description } : undefined
+  }
+
+  if (typeof introRaw !== 'object' || Array.isArray(introRaw)) return undefined
+
+  const intro = introRaw as Record<string, unknown>
+  const title = coerceStr(intro.title)
+  const description = coerceStr(intro.description)
+  const image =
+    readMediaUrl(intro.image) ??
+    coerceStr(intro.image_url) ??
+    readMediaUrl(intro.introduction_image)
+
+  if (!title && !description && !image) return undefined
+  return { title, description, image }
 }
 
 export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
@@ -294,8 +480,21 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
       : {}
   const rawLineItems = (raw.line_items ?? raw.items ?? raw.products ?? raw.services ?? []) as Record<string, unknown>[]
 
-  const rawDiscount = 'discount' in raw && raw.discount != null ? coerceNum(raw.discount) : undefined
-  const rawTax = 'tax' in raw && raw.tax != null ? coerceNum(raw.tax) : undefined
+  const rawDiscount =
+    'discount' in raw && raw.discount != null
+      ? coerceNum(raw.discount)
+      : 'total_discount' in raw && raw.total_discount != null
+        ? coerceNum(raw.total_discount)
+        : undefined
+  const taxDetails = mapQuoteTaxDetails(raw)
+  const rawTaxAmount =
+    taxDetails != null && taxDetails.value > 0
+      ? taxDetails.value
+      : 'total_tax' in raw && raw.total_tax != null
+        ? coerceNum(raw.total_tax)
+        : 'tax' in raw && raw.tax != null
+          ? coerceNum(raw.tax)
+          : undefined
   const statusKey = resolveQuoteStatusKey({
     status_key: raw.status_key,
     status: raw.status,
@@ -326,13 +525,7 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
     },
     sent_at: coerceStr(raw.sent_at ?? raw.send_at ?? raw.sent_on ?? raw.sent_date),
     approved_at: coerceStr(raw.approved_at ?? raw.approved_on ?? raw.signature_date),
-    intro: raw.intro
-      ? {
-          image: coerceStr((raw.intro as Record<string, unknown>).image),
-          title: coerceStr((raw.intro as Record<string, unknown>).title),
-          description: coerceStr((raw.intro as Record<string, unknown>).description),
-        }
-      : undefined,
+    intro: mapQuoteIntroduction(raw),
     client_message: coerceStr(raw.client_message ?? raw.clientMessage ?? raw.message),
     contract_disclaimer: coerceStr(raw.contract_disclaimer ?? raw.disclaimer ?? raw.terms),
     images: ((raw.images ?? []) as Record<string, unknown>[]).map((img) => ({
@@ -364,23 +557,24 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
         .filter((i) => i.url),
     })),
     financial: {
-      subtotal: coerceNum(raw.subtotal),
+      subtotal: coerceNum(raw.subtotal ?? raw.sub_total),
       discount:
         rawDiscount != null && rawDiscount > 0
           ? { type: '2' as const, amount: rawDiscount }
           : undefined,
       tax:
-        rawTax != null && rawTax > 0
-          ? { rate: 0, amount: rawTax }
-          : undefined,
+        taxDetails != null && (taxDetails.rate > 0 || (rawTaxAmount ?? 0) > 0)
+          ? {
+              rate: taxDetails.rate,
+              amount: rawTaxAmount ?? taxDetails.value,
+            }
+          : rawTaxAmount != null && rawTaxAmount > 0
+            ? { rate: 0, amount: rawTaxAmount }
+            : undefined,
       total: coerceNum(raw.total ?? raw.total_amount),
     },
-    client_view: {
-      quantities: true,
-      unit_prices: true,
-      line_item_totals: true,
-      quote_total: true,
-    },
+    tax_details: taxDetails,
+    client_view: mapQuoteClientView(raw.client_view ?? raw.clientView),
     deposit:
       depositRaw.payment_schedule_mode || depositRaw.is_deposit_required
         ? {

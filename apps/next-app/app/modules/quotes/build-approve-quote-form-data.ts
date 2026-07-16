@@ -1,22 +1,33 @@
-import type { ComputedFinancials, QuoteDetail } from './types'
-import { roundMoney2 } from './types'
+import type { ComputedFinancials, QuoteDetail, QuoteTaxDetails } from './types'
+import { roundMoney2, scaleQuoteTaxDetails } from './types'
 
-function appendIfPresent(
-  formData: FormData,
-  key: string,
-  value: string | number | boolean | undefined | null,
-): void {
-  if (value == null || value === '') return
-  formData.append(
-    key,
-    typeof value === 'boolean' ? (value ? '1' : '0') : String(value),
-  )
+function formatMoney2(n: number): string {
+  return roundMoney2(n).toFixed(2)
 }
 
 function parseLineItemId(id: string): number | undefined {
   if (!/^\d+$/.test(id)) return undefined
   const n = Number(id)
   return Number.isFinite(n) && n > 0 ? n : undefined
+}
+
+function appendTaxDetailsToFormData(
+  formData: FormData,
+  tax: QuoteTaxDetails,
+): void {
+  formData.append('tax_details[is_group]', tax.is_group ? '1' : '0')
+  formData.append('tax_details[id]', String(tax.id))
+  formData.append('tax_details[name]', tax.name)
+  formData.append('tax_details[rate]', String(tax.rate))
+  formData.append('tax_details[value]', formatMoney2(tax.value))
+
+  tax.items.forEach((item, index) => {
+    const base = `tax_details[items][${index}]`
+    formData.append(`${base}[id]`, String(item.id))
+    formData.append(`${base}[name]`, item.name)
+    formData.append(`${base}[rate]`, String(item.rate))
+    formData.append(`${base}[value]`, formatMoney2(item.value))
+  })
 }
 
 export interface BuildApproveQuoteFormDataInput {
@@ -26,6 +37,11 @@ export interface BuildApproveQuoteFormDataInput {
   signatureFile?: File | null
 }
 
+/**
+ * Approve payload (FormData) matches:
+ * line_items[{id, is_selected}], subtotal, total_discount, total_tax,
+ * total, balance, tax_details{...}, signature
+ */
 export function buildApproveQuoteFormData({
   quote,
   selectedLineIds,
@@ -34,75 +50,31 @@ export function buildApproveQuoteFormData({
 }: BuildApproveQuoteFormDataInput): FormData {
   const formData = new FormData()
 
-  let productIndex = 0
-  quote.line_items.forEach((item, sortOrder) => {
-    const base = `products[${productIndex}]`
+  let lineIndex = 0
+  quote.line_items.forEach((item) => {
+    if (item.is_text) return
+
     const lineId = parseLineItemId(item.id)
-    if (lineId != null) {
-      formData.append(`${base}[id]`, String(lineId))
-    }
-
-    if (item.is_text) {
-      formData.append(`${base}[name]`, item.name)
-      formData.append(`${base}[is_text]`, '1')
-      formData.append(`${base}[sort_order]`, String(sortOrder))
-      productIndex += 1
-      return
-    }
-
-    appendIfPresent(formData, `${base}[name]`, item.name)
-    appendIfPresent(formData, `${base}[description]`, item.description ?? '')
-    formData.append(`${base}[quantity]`, String(item.qty))
-    formData.append(`${base}[unit_price]`, String(item.unit_price))
-    formData.append(
-      `${base}[total]`,
-      String(roundMoney2(item.qty * item.unit_price)),
-    )
-    formData.append(`${base}[sort_order]`, String(sortOrder))
-
-    if (item.is_optional) {
-      formData.append(`${base}[is_optional]`, '1')
-    }
+    if (lineId == null) return
 
     const isSelected = item.is_optional ? selectedLineIds.has(item.id) : true
+    const base = `line_items[${lineIndex}]`
+    formData.append(`${base}[id]`, String(lineId))
     formData.append(`${base}[is_selected]`, isSelected ? '1' : '0')
-    productIndex += 1
+    lineIndex += 1
   })
 
-  formData.append('sub_total', String(computedFinancials.subtotal))
-  formData.append('total', String(computedFinancials.total))
-  formData.append('balance', String(computedFinancials.total))
-  formData.append('total_tax', String(computedFinancials.taxAmount))
-  formData.append('total_discount', String(computedFinancials.discountValue))
+  formData.append('subtotal', formatMoney2(computedFinancials.subtotal))
+  formData.append('total_discount', formatMoney2(computedFinancials.discountValue))
+  formData.append('total_tax', formatMoney2(computedFinancials.taxAmount))
+  formData.append('total', formatMoney2(computedFinancials.total))
+  formData.append('balance', formatMoney2(computedFinancials.total))
 
-  if (quote.financial.discount) {
-    formData.append('discount_type', quote.financial.discount.type)
-    if (quote.financial.discount.type === '1' && quote.financial.discount.rate != null) {
-      formData.append('discount_value', String(quote.financial.discount.rate))
-    } else {
-      formData.append('discount_value', String(computedFinancials.discountValue))
-    }
-  }
-
-  if (quote.deposit) {
-    const deposit = quote.deposit
-    appendIfPresent(formData, 'payment_schedule_mode', deposit.mode)
-    appendIfPresent(formData, 'payment_schedule_value_type', '1')
-    if (deposit.value != null) {
-      appendIfPresent(formData, 'payment_schedule_value', deposit.value)
-    }
-    appendIfPresent(
+  if (quote.tax_details) {
+    appendTaxDetailsToFormData(
       formData,
-      'is_deposit_required',
-      deposit.required,
+      scaleQuoteTaxDetails(quote.tax_details, computedFinancials.taxAmount),
     )
-
-    const rows = deposit.schedule_rows ?? []
-    rows.forEach((row, index) => {
-      const base = `payment_schedule_rows[${index}]`
-      appendIfPresent(formData, `${base}[description]`, row.description)
-      appendIfPresent(formData, `${base}[value]`, row.value)
-    })
   }
 
   if (signatureFile) {

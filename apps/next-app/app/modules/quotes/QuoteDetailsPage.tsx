@@ -169,15 +169,18 @@ export function QuoteDetailsPage() {
 
   const renderActionsPanel = () => {
     if (!showActions || !computedFinancials) return null
+    const showQuoteTotal = quote?.client_view.quote_total !== false
     return (
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white px-3 py-3 shadow-sm sm:px-4">
         <div className="flex flex-col gap-4">
-          <div className="min-w-0">
-            <span className="text-xs text-gray-500">{t('quotes.details.total')}</span>
-            <div className="text-base font-bold tabular-nums text-gray-900 sm:text-lg">
-              {formatMoney(computedFinancials.total)}
+          {showQuoteTotal ? (
+            <div className="min-w-0">
+              <span className="text-xs text-gray-500">{t('quotes.details.total')}</span>
+              <div className="text-base font-bold tabular-nums text-gray-900 sm:text-lg">
+                {formatMoney(computedFinancials.total)}
+              </div>
             </div>
-          </div>
+          ) : null}
           <div className="flex w-full flex-col gap-2">
             <button
               type="button"
@@ -458,15 +461,19 @@ export function QuoteDetailsPage() {
                         showCheckbox={showOptionalToggles && item.is_optional}
                         isSelected={selectedLineIds.has(item.id)}
                         onToggle={toggleLine}
+                        clientView={quote.client_view}
                       />
                     ))}
                   </div>
 
-                  <QuoteFinancialSummary
-                    quote={quote}
-                    computed={computedFinancials!}
-                    depositMonetary={computedDepositMonetary}
-                  />
+                  {quote.client_view.quote_total || quote.deposit?.required ? (
+                    <QuoteFinancialSummary
+                      quote={quote}
+                      computed={computedFinancials!}
+                      depositMonetary={computedDepositMonetary}
+                      showQuoteTotal={quote.client_view.quote_total}
+                    />
+                  ) : null}
 
                   {quote.deposit?.required &&
                   quote.deposit.schedule_rows &&
@@ -544,15 +551,23 @@ function LineItemCard({
   showCheckbox,
   isSelected,
   onToggle,
+  clientView,
 }: {
   item: QuoteDetailLineItem
   showCheckbox: boolean
   isSelected: boolean
   onToggle: (id: string) => void
+  clientView: QuoteDetail['client_view']
 }) {
   const displayPrice = item.unit_price || 0
-  const displayTotal = item.qty * displayPrice
+  const displayTotal =
+    item.line_total > 0 ? item.line_total : item.qty * displayPrice
   const hasPricing = displayPrice > 0 && !item.is_text
+  const showQuantities = clientView.quantities
+  const showUnitPrices = clientView.unit_prices
+  const showLineTotals = clientView.line_item_totals
+  const showPricingRow =
+    hasPricing && (showQuantities || showUnitPrices || showLineTotals)
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -581,14 +596,27 @@ function LineItemCard({
         </div>
       </div>
 
-      {hasPricing && (
+      {showPricingRow && (
         <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-gray-700">
-          <span>{item.qty.toLocaleString()} x</span>
-          <span>{formatMoney(displayPrice)}</span>
-          <span className="text-gray-400">=</span>
-          <span className="font-semibold text-gray-900">
-            {formatMoney(displayTotal)}
-          </span>
+          {showQuantities ? (
+            <span>{item.qty.toLocaleString()}</span>
+          ) : null}
+          {showQuantities && showUnitPrices ? (
+            <span className="text-gray-400" aria-hidden>
+              x
+            </span>
+          ) : null}
+          {showUnitPrices ? <span>{formatMoney(displayPrice)}</span> : null}
+          {(showQuantities || showUnitPrices) && showLineTotals ? (
+            <span className="text-gray-400" aria-hidden>
+              =
+            </span>
+          ) : null}
+          {showLineTotals ? (
+            <span className="font-semibold text-gray-900">
+              {formatMoney(displayTotal)}
+            </span>
+          ) : null}
         </div>
       )}
 
@@ -612,41 +640,47 @@ function QuoteFinancialSummary({
   quote,
   computed,
   depositMonetary,
+  showQuoteTotal = true,
 }: {
   quote: QuoteDetail
   computed: { subtotal: number; discountValue: number; taxAmount: number; total: number }
   depositMonetary: number | undefined
+  showQuoteTotal?: boolean
 }) {
   const { t } = useTranslation()
 
   return (
     <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-6 sm:py-5">
       <div className="flex w-full flex-col gap-3">
-        <SummaryRow
-          label={t('quotes.details.subtotal')}
-          value={formatMoney(computed.subtotal)}
-        />
-        {quote.financial.discount ? (
-          <SummaryRow
-            label={t('quotes.details.discount')}
-            value={formatMoney(computed.discountValue)}
-          />
-        ) : null}
-        {quote.financial.tax ? (
-          <SummaryRow
-            label={t('quotes.details.tax')}
-            value={formatMoney(computed.taxAmount)}
-          />
-        ) : null}
+        {showQuoteTotal ? (
+          <>
+            <SummaryRow
+              label={t('quotes.details.subtotal')}
+              value={formatMoney(computed.subtotal)}
+            />
+            {quote.financial.discount ? (
+              <SummaryRow
+                label={t('quotes.details.discount')}
+                value={formatMoney(computed.discountValue)}
+              />
+            ) : null}
+            {quote.financial.tax ? (
+              <SummaryRow
+                label={t('quotes.details.tax')}
+                value={formatMoney(computed.taxAmount)}
+              />
+            ) : null}
 
-        <div className="border-t border-gray-200" />
+            <div className="border-t border-gray-200" />
 
-        <SummaryRow
-          label={t('quotes.details.total')}
-          value={formatMoney(computed.total)}
-          labelClassName="text-sm font-bold text-gray-900 sm:text-base"
-          valueClassName="shrink-0 text-end text-sm font-bold tabular-nums tracking-tight text-gray-900 sm:text-base"
-        />
+            <SummaryRow
+              label={t('quotes.details.total')}
+              value={formatMoney(computed.total)}
+              labelClassName="text-sm font-bold text-gray-900 sm:text-base"
+              valueClassName="shrink-0 text-end text-sm font-bold tabular-nums tracking-tight text-gray-900 sm:text-base"
+            />
+          </>
+        ) : null}
 
         {quote.deposit?.required ? (
           <SummaryRow
