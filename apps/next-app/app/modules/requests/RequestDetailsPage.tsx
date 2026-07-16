@@ -97,13 +97,13 @@ export function RequestDetailsPage() {
                   <div className="text-xs tracking-[.5px] text-gray-500">
                     {t("requestDetails.date")}
                   </div>
-                  <div className="text-sm font-semibold text-gray-900">
-                    {request.assessment_date || "—"}
+                  <div className="text-sm font-medium text-gray-900">
+                    {request.assessment_date || t("requests.unscheduled")}
                   </div>
                 </div>
               </div>
 
-              <div className="h-px bg-gray-200" />
+              <div className="h-0.5px bg-gray-200" />
 
               <div className="mt-5 text-xs text-gray-500">
                 {t("requestDetails.description")}
@@ -124,7 +124,7 @@ export function RequestDetailsPage() {
                       key={a.url}
                       src={a.url}
                       alt={a.name}
-                      className="size-20 rounded-lg object-cover"
+                      className="size-10 rounded-lg object-cover"
                     />
                   ))}
                 </div>

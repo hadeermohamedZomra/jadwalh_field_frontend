@@ -142,7 +142,7 @@ export function AppointmentDetailsPage() {
           <AppointmentDetailSkeleton />
         ) : appointment ? (
           <>
-            <SummaryCard title={appointment.location || "—"} />
+            <SummaryCard title={appointment.address.title || "—"} lines={[appointment.location]} />
 
             <DetailsSurface
               title={t("appointments.details.overview")}

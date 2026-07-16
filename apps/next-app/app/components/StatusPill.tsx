@@ -1,6 +1,12 @@
-'use client'
+"use client";
 
-export type StatusPillVariant = "warning" | "success" | "danger" | "info" | "neutral" | "default";
+export type StatusPillVariant =
+  | "warning"
+  | "success"
+  | "danger"
+  | "info"
+  | "neutral"
+  | "default";
 
 const variantStyles: Record<StatusPillVariant, { bg: string; dot: string }> = {
   warning: { bg: "#fff7ed", dot: "#c2410c" },
@@ -34,7 +40,7 @@ export function StatusPill({ label, variant }: StatusPillProps) {
         style={{ backgroundColor: s.dot }}
         aria-hidden
       />
-      <span className="min-w-0 truncate sm:relative sm:top-px">{label}</span>
+      <span className="relative top-[-2px]">{label}</span>
     </span>
   );
 }

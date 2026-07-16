@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MapPin, Search, ListFilter, BadgeCheck } from "lucide-react";
+import { MapPin, ListFilter, BadgeCheck } from "lucide-react";
+import { BlackTooltip } from "@jadwalh-field/ui";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useAppointments } from "@/app/services";
@@ -191,17 +192,18 @@ export function AppointmentsPage() {
                 icons={
                   a.isConfirmed
                     ? [
-                        <span
+                        <BlackTooltip
                           key="confirmed"
-                          title={t("appointments.confirmed")}
-                          className="inline-flex items-center justify-center"
+                          text={t("appointments.confirmed")}
                         >
-                          <BadgeCheck
-                            size={20}
-                            className="text-[#15803d]"
-                            strokeWidth={1.5}
-                          />
-                        </span>,
+                          <span className="inline-flex items-center justify-center">
+                            <BadgeCheck
+                              size={20}
+                              className="text-[#15803d]"
+                              strokeWidth={1.5}
+                            />
+                          </span>
+                        </BlackTooltip>,
                       ]
                     : undefined
                 }

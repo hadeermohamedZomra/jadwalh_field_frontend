@@ -2,6 +2,7 @@ export interface VisitAddress {
   street: string
   city: string
   province: string
+  title: string
 }
 
 export interface TeamMember {
