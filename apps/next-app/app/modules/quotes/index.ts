@@ -11,7 +11,13 @@ export type {
   QuoteDetail,
   QuoteDetailLineItem,
   QuoteDetailFinancial,
+  QuoteTaxDetails,
   QuoteClientView,
   ComputedFinancials,
 } from "./types";
-export { mapQuoteDetail, computeQuoteFinancials, roundMoney2 } from "./types";
+export {
+  mapQuoteDetail,
+  computeQuoteFinancials,
+  scaleQuoteTaxDetails,
+  roundMoney2,
+} from "./types";
