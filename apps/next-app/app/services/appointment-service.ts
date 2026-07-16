@@ -55,10 +55,9 @@ function mapVisitDetailToAppointmentDetail(row: VisitDetailApiRow): AppointmentD
   const dateParts: string[] = []
   if (row.start_date) dateParts.push(row.start_date)
   if (row.start_time) dateParts.push(row.start_time)
-debugger;
   return {
     id: row.uuid,
-    refCode: `APT-${row.uuid.slice(0, 8).toUpperCase()}`,
+    refCode: row.uuid.slice(0, 8).toUpperCase(),
     statusLabel: row.status.value,
     statusKey: Number(row.status.key),
     dateTime: dateParts.join(' · ') || ' ',

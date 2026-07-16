@@ -188,10 +188,9 @@ export function AppointmentDetailsPage() {
                         <div className="text-xs tracking-[.5px] text-gray-500">
                           {t("appointments.details.time")}
                         </div>
-                        <div className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+                        <div className="text-sm text-gray-900 flex items-center gap-1.5">
                           <Clock
                             size={14}
-                            className="text-gray-400"
                             strokeWidth={1.8}
                           />
                           {appointment.startTime}
@@ -226,7 +225,7 @@ export function AppointmentDetailsPage() {
                             />
                           ) : (
                             <div
-                              className="flex size-14 items-center justify-center rounded-full text-sm font-semibold text-white"
+                              className="flex size-14 items-center justify-center rounded-full text-sm  text-white"
                               style={{ backgroundColor: avatarColor(fullName) }}
                             >
                               {getInitials(member.first_name, member.last_name)}

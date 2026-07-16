@@ -68,21 +68,17 @@ export function QuotesPage() {
 
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
+  const quotesEnabled = clientHubSettings?.show_quotes_invoices_menu === true;
+
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    clientHubSettings?.show_quotes_invoices_menu
-      ? useQuotes(filters)
-      : {
-          data: [],
-          isLoading: false,
-          isFetchingNextPage: false,
-          hasNextPage: false,
-          fetchNextPage: () => {},
-        };
+    useQuotes(filters, { enabled: quotesEnabled });
 
   const quotes = useMemo(() => {
-    const d = data as InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }> | undefined
-    return d?.pages?.flatMap((page) => page.data) ?? []
-  }, [data])
+    const d = data as
+      | InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }>
+      | undefined;
+    return d?.pages?.flatMap((page) => page.data) ?? [];
+  }, [data]);
 
   console.log(quotes, data, "quotes");
 
@@ -130,6 +126,7 @@ export function QuotesPage() {
         p.set(SEARCH_PARAM_STATUS, value);
       }
       router.replace(`${path("/clienthub/quotes")}?${p.toString()}`);
+      setStatusDropdownOpen(false);
     },
     [searchParams, router, path],
   );
@@ -145,14 +142,17 @@ export function QuotesPage() {
   );
 
   useEffect(() => {
-    if (!clientHubSettings?.show_quotes_invoices_menu) {
+    debugger;
+    if (clientHubSettings && clientHubSettings?.show_quotes_invoices_menu === false) {
       router.replace("/unauthorized");
     }
   }, [clientHubSettings?.show_quotes_invoices_menu, router]);
 
-  if (!clientHubSettings?.show_quotes_invoices_menu) {
-    return null;
-  }
+  // if (clientHubSettings && clientHubSettings?.show_quotes_invoices_menu === false) {
+  //   return null;
+  // }
+
+  const hasData = quotes.length > 0;
 
   return (
     <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
@@ -163,58 +163,60 @@ export function QuotesPage() {
           </h1>
           <p className="mt-1 text-sm text-gray-500">{t("quotes.subtitle")}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-            <span className="w-[15px] h-[15px]">
-              <Search size={15} strokeWidth={2} />
-            </span>
-            <input
-              placeholder={t("listPage.searchPlaceholder")}
-              value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
-              onChange={handleSearchChange}
-              className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
-            />
-          </div>
-          <div ref={statusDropdownRef} className="relative">
-            <button
-              onClick={() => setStatusDropdownOpen((p) => !p)}
-              className={`inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold transition-colors ${
-                filters.status
-                  ? "border-[#4f46e5] text-[#4f46e5]"
-                  : "border-gray-300 text-gray-700 hover:bg-gray-50"
-              }`}
-            >
-              <ListFilter size={16} strokeWidth={2} />
-              {t("listPage.filterButton")}
-              {filters.status && (
-                <span
-                  className="rounded-full bg-[#4f46e5]"
-                  style={{ width: 6, height: 6 }}
-                />
+        {(hasData || hasActiveFilters) && (
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
+              <span className="w-[15px] h-[15px]">
+                <Search size={15} strokeWidth={2} />
+              </span>
+              <input
+                placeholder={t("listPage.searchPlaceholder")}
+                value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
+                onChange={handleSearchChange}
+                className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
+              />
+            </div>
+            <div ref={statusDropdownRef} className="relative">
+              <button
+                onClick={() => setStatusDropdownOpen((p) => !p)}
+                className={`inline-flex h-[34px] cursor-pointer items-center gap-1.5 rounded-lg border bg-white px-3 text-[13px] font-semibold transition-colors ${
+                  filters.status
+                    ? "border-[#4f46e5] text-[#4f46e5]"
+                    : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                }`}
+              >
+                <ListFilter size={16} strokeWidth={2} />
+                {t("listPage.filterButton")}
+                {filters.status && (
+                  <span
+                    className="rounded-full bg-[#4f46e5]"
+                    style={{ width: 6, height: 6 }}
+                  />
+                )}
+              </button>
+              {statusDropdownOpen && STATUS_FILTER_OPTIONS && (
+                <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                  {STATUS_FILTER_OPTIONS.map((opt) => {
+                    const selected = filters.status === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        onClick={() => handleStatusToggle(opt.value)}
+                        className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
+                          selected
+                            ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                            : "text-gray-700 hover:bg-gray-100"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
-            </button>
-            {statusDropdownOpen && STATUS_FILTER_OPTIONS && (
-              <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
-                {STATUS_FILTER_OPTIONS.map((opt) => {
-                  const selected = filters.status === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      onClick={() => handleStatusToggle(opt.value)}
-                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                        selected
-                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
-                          : "text-gray-700 hover:bg-gray-100"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <div className="flex flex-col gap-4">
@@ -235,7 +237,7 @@ export function QuotesPage() {
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: q.createdAt
+                    text: q.createdAt,
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
