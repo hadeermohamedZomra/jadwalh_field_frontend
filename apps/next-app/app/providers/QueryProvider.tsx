@@ -1,7 +1,13 @@
 'use client'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactNode, useState } from 'react'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { createContext, ReactNode, useContext, useState } from 'react'
+
+const QueryClientContext = createContext<QueryClient | null>(null)
+
+export function useAppQueryClient() {
+  return useContext(QueryClientContext)
+}
 
 interface QueryProviderProps {
   children: ReactNode
@@ -23,7 +29,9 @@ export function QueryProvider({ children }: QueryProviderProps) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <QueryClientContext.Provider value={queryClient}>
+        {children}
+      </QueryClientContext.Provider>
     </QueryClientProvider>
   )
 }
