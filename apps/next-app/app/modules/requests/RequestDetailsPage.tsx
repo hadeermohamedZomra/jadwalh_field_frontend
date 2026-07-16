@@ -2,10 +2,11 @@
 
 import { useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, MapPin } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { StatusPill } from "@/app/components/StatusPill";
 import type { StatusPillVariant } from "@/app/components/StatusPill";
-import { Surface } from "@/app/components/Surface";
+import { DetailsSurface } from "@/app/components/DetailsSurface";
+import { SummaryCard } from "@/app/components/SummaryCard";
 import { useLayout } from "@/app/contexts/LayoutContext";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/app/contexts/LangContext";
@@ -74,21 +75,16 @@ export function RequestDetailsPage() {
           <RequestDetailSkeleton />
         ) : request ? (
           <>
-            <div className="flex items-center gap-3 bg-white p-4 rounded-lg">
-              <span className="flex w-10 h-10 shrink-0 bg-[#efeeff] rounded-[10px] items-center justify-center text-gray-400">
-                <MapPin size={18} color="#4f46e5" strokeWidth={1.6} />
-              </span>
-              <div>
-                <div className="text-sm font-semibold text-gray-900">
-                  {request.address.title}
-                </div>
-                <div className="text-[13px] text-gray-500">
-                  {`${request.address.street} ${request.address.city} ${request.address.province}`}
-                </div>
-              </div>
-            </div>
+            <SummaryCard
+              title={request.address.title}
+              lines={[
+                [request.address.street, request.address.city, request.address.province]
+                  .filter(Boolean)
+                  .join(" "),
+              ]}
+            />
 
-            <Surface title={t("requests.details.overview")}>
+            <DetailsSurface title={t("requests.details.overview")} bodyClassName="p-4">
               <div className="mb-5">
                 <StatusPill
                   label={request.status_value}
@@ -137,7 +133,7 @@ export function RequestDetailsPage() {
                   {t("requestDetails.noImagesUploaded")}
                 </div>
               )}
-            </Surface>
+            </DetailsSurface>
           </>
         ) : null}
       </div>

@@ -5,7 +5,6 @@ import { useRouter, useParams } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  MapPin,
   BadgeCheck,
   Clock,
   User,
@@ -13,7 +12,8 @@ import {
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { StatusPill } from "@/app/components/StatusPill";
-import { Surface } from "@/app/components/Surface";
+import { DetailsSurface } from "@/app/components/DetailsSurface";
+import { SummaryCard } from "@/app/components/SummaryCard";
 import { useLayout } from "@/app/contexts/LayoutContext";
 import { useLang } from "@/app/contexts/LangContext";
 import { useTenant } from "@/app/hooks/useTenant";
@@ -142,35 +142,18 @@ export function AppointmentDetailsPage() {
           <AppointmentDetailSkeleton />
         ) : appointment ? (
           <>
-            <div className="flex items-center gap-3 bg-white p-4 rounded-lg">
-              <span className="flex w-10 h-10 shrink-0 bg-[#efeeff] rounded-[10px] items-center justify-center text-gray-400">
-                <MapPin size={18} color="#4f46e5" strokeWidth={1.6} />
-              </span>
-              <div>
-                <div className="text-sm font-semibold text-gray-900">
-                  {appointment.location || "—"}
-                </div>
-                {/* <div className="text-[13px] text-gray-500">
-                  {[
-                    appointment.address?.street,
-                    appointment.address?.city,
-                    appointment.address?.province,
-                  ]
-                    .filter(Boolean)
-                    .join(', ') || '—'}
-                </div> */}
-              </div>
-            </div>
+            <SummaryCard title={appointment.location || "—"} />
 
-            <Surface
+            <DetailsSurface
               title={t("appointments.details.overview")}
-              leftSideContent={
-                appointment.isConfirmed && (
+              bodyClassName="p-4"
+              headerEnd={
+                appointment.isConfirmed ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">
                     <BadgeCheck size={14} strokeWidth={1.8} />
                     {t("appointments.details.confirmed")}
                   </span>
-                )
+                ) : null
               }
             >
               <div className="mb-5 flex flex-wrap items-center gap-3">
@@ -246,7 +229,7 @@ export function AppointmentDetailsPage() {
                   </div>
                 )}
               </div>
-            </Surface>
+            </DetailsSurface>
 
             {showConfirmButton && (
               <button

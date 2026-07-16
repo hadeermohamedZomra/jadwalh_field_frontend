@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, ArrowRight, MapPin, FileText } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { StatusPill } from '@/app/components/StatusPill'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
-import { Surface } from '@/app/components/Surface'
+import { DetailsSurface } from '@/app/components/DetailsSurface'
+import { SummaryCard } from '@/app/components/SummaryCard'
 import {
   AttachmentTypeBadge,
   isAttachmentImage,
@@ -186,15 +187,22 @@ export function QuoteDetailsPage() {
           </div>
         ) : (
           <>
-            <QuoteClientCard quote={quote} />
+            <SummaryCard
+              title={
+                [quote.client.title?.value, quote.client.full_name]
+                  .filter(Boolean)
+                  .join(' ')
+                  .trim() || quote.client.full_name
+              }
+              lines={[quote.client.address, quote.client.email]}
+            />
 
-            <Surface
+            <DetailsSurface
               title={`${t('quotes.details.quotation')} #${
                 quote.quote_number ? String(quote.quote_number) : ''
               }`}
             >
-              <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
                   <div className="min-w-0">
                     <div className={SECTION_LABEL_CLASS}>
                       {t('quotes.details.status')}
@@ -418,8 +426,7 @@ export function QuoteDetailsPage() {
                     ) : null}
                   </div>
                 ) : null}
-              </div>
-            </Surface>
+            </DetailsSurface>
           </>
         )}
       </div>
@@ -447,31 +454,6 @@ export function QuoteDetailsPage() {
           </div>
         </div>
       )}
-    </div>
-  )
-}
-
-function QuoteClientCard({ quote }: { quote: QuoteDetail }) {
-  const name =
-    [quote.client.title?.value, quote.client.full_name]
-      .filter(Boolean)
-      .join(' ')
-      .trim() || quote.client.full_name
-
-  return (
-    <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-white p-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#efeeff]">
-        <MapPin size={18} color="#4f46e5" strokeWidth={1.6} />
-      </span>
-      <div className="min-w-0">
-        <div className="text-sm font-semibold text-gray-900">{name}</div>
-        {quote.client.address ? (
-          <div className="mt-0.5 text-[13px] text-gray-500">{quote.client.address}</div>
-        ) : null}
-        {quote.client.email ? (
-          <div className="mt-0.5 text-[13px] text-gray-500">{quote.client.email}</div>
-        ) : null}
-      </div>
     </div>
   )
 }
