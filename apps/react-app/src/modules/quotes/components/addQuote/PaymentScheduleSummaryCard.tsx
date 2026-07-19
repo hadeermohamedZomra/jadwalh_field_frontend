@@ -65,7 +65,13 @@ export function PaymentScheduleSummaryCard({
         </span>
 
         {rows.map((row, index) => {
-          const label = resolveRowDescription(row.description, index);
+          const label = resolveRowDescription(
+            row.description,
+            formatMessage(
+              { id: "quotes.detail.paymentItem" },
+              { number: index + 1 },
+            ),
+          );
           const amount = computeRowMonetaryTotal(
             row.value,
             config.valueType,

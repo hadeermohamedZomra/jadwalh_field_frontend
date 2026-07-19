@@ -312,7 +312,8 @@ export function buildCreateQuotePayload(
     if (depositFields.is_deposit_required != null) {
       payload.is_deposit_required = depositFields.is_deposit_required;
     }
-    if (depositFields.payment_schedule_rows?.length) {
+    // Include empty [] so the backend clears deleted schedule rows on edit.
+    if (depositFields.payment_schedule_rows != null) {
       payload.payment_schedule_rows = depositFields.payment_schedule_rows;
     }
   } else if (input.clearDepositPaymentSchedule) {

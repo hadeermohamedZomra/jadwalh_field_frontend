@@ -120,11 +120,18 @@ function appendDepositPaymentScheduleToFormData(
     fields.payment_schedule_description,
   );
   appendIfPresent(formData, "is_deposit_required", fields.is_deposit_required);
-  fields.payment_schedule_rows?.forEach((row, index) => {
-    const base = `payment_schedule_rows[${index}]`;
-    appendIfPresent(formData, `${base}[description]`, row.description);
-    appendIfPresent(formData, `${base}[value]`, row.value);
-  });
+  if (fields.payment_schedule_rows != null) {
+    if (fields.payment_schedule_rows.length === 0) {
+      // Empty array signals "delete all extra schedule rows" on edit.
+      formData.append("payment_schedule_rows", "");
+    } else {
+      fields.payment_schedule_rows.forEach((row, index) => {
+        const base = `payment_schedule_rows[${index}]`;
+        appendIfPresent(formData, `${base}[description]`, row.description);
+        appendIfPresent(formData, `${base}[value]`, row.value);
+      });
+    }
+  }
 }
 
 export interface BuildQuoteFormDataOptions {
@@ -357,7 +364,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
       ...(payload.is_deposit_required != null
         ? { is_deposit_required: payload.is_deposit_required }
         : {}),
-      ...(payload.payment_schedule_rows?.length
+      ...(payload.payment_schedule_rows != null
         ? { payment_schedule_rows: payload.payment_schedule_rows }
         : {}),
     });

@@ -10,7 +10,7 @@ export function generateRowId(): string {
   return `payment-row-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function createDefaultScheduleRow(index: number): {
+export function createDefaultScheduleRow(value = 0): {
   id: string;
   description: string;
   value: number;
@@ -18,20 +18,35 @@ export function createDefaultScheduleRow(index: number): {
   return {
     id: generateRowId(),
     description: "",
-    value: 0,
+    value: roundMoney2(value),
   };
 }
 
-export function paymentPlaceholder(index: number): string {
-  return `Payment ${index + 1}`;
-}
-
+/** Display label when description is empty — pass a localized fallback (e.g. "Payment 1" / "دفعة 1"). */
 export function resolveRowDescription(
   description: string | undefined,
-  index: number,
+  fallbackLabel: string,
 ): string {
   const trimmed = (description ?? "").trim();
-  return trimmed || paymentPlaceholder(index);
+  return trimmed || fallbackLabel;
+}
+
+/** Parse schedule amount/percentage input; empty → 0; keep at most 2 decimal places. */
+export function parseScheduleNumericInput(raw: string | undefined | null): number {
+  if (raw == null || raw.trim() === "") return 0;
+  const normalized = raw.replace(",", ".").trim();
+  const next = Number.parseFloat(normalized);
+  if (!Number.isFinite(next)) return 0;
+  return roundMoney2(Math.max(0, next));
+}
+
+/**
+ * Format a schedule number for controlled inputs.
+ * Always shows 2 decimals so users can enter values like 0.01 / 10.25.
+ */
+export function formatScheduleNumericDisplay(value: number): string {
+  if (!Number.isFinite(value)) return "0.00";
+  return roundMoney2(value).toFixed(2);
 }
 
 export function computeRowMonetaryTotal(
