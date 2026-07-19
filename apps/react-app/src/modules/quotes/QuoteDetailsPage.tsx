@@ -706,7 +706,7 @@ export function QuoteDetailsPage() {
 
         <div className="flex w-full flex-col items-center">
           <div
-            className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
+            className={`flex gap-4 ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 pb-10 ${containerWidth}`}
           >
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               <RequestClientCard

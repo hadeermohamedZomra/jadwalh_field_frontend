@@ -535,7 +535,7 @@ export function QuoteDetailsPage() {
         {showActionsPanel ? (
           <aside
             className={`absolute top-0 hidden w-[240px] lg:block ${
-              isRTL ? 'right-full me-6' : 'left-full ms-6'
+              isRTL ? 'right-full mr-6' : 'left-full ml-6'
             }`}
           >
             <div className="sticky top-20">{renderActionsPanel()}</div>

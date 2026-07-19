@@ -7,7 +7,6 @@ import {
   MapPin,
   Search,
   ListFilter,
-  ClipboardList,
 } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
@@ -252,40 +251,22 @@ export function RequestsPage() {
           )}
         </>
       ) : hasActiveFilters ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
-          <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">
-            <ClipboardList
-              className="size-7 text-indigo-600"
-              strokeWidth={1.5}
-            />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-gray-900">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+          <p className="text-base font-medium text-gray-700">
             {t("requests.noSearchResults")}
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-gray-500">
+          </p>
+          <p className="mt-2 max-w-md text-sm text-gray-500">
             {t("requests.noSearchResultsHint")}
           </p>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-16 text-center">
-          <div className="flex size-14 items-center justify-center rounded-full bg-indigo-50">
-            <ClipboardList
-              className="size-7 text-indigo-600"
-              strokeWidth={1.5}
-            />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold text-gray-900">
+        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+          <p className="text-base font-medium text-gray-700">
             {t("requests.emptyStateTitle")}
-          </h2>
-          <p className="mt-1 max-w-sm text-sm text-gray-500">
+          </p>
+          <p className="mt-2 max-w-md text-sm text-gray-500">
             {t("requests.emptyStateHint")}
           </p>
-          <button
-            type="button"
-            className="mt-5 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 text-[13px] font-semibold text-gray-700 transition-colors hover:bg-gray-50"
-          >
-            {t("requests.newRequest")}
-          </button>
         </div>
       )}
     </div>

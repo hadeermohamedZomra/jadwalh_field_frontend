@@ -78,7 +78,7 @@ export function ListCard({
         >
           {title}
         </p>
-      ) : <div/>}
+      ) : <div className="mt-2 min-h-[1rem]"></div>}
 
       {(metaItems.length > 0 || amount) && (
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-200 pt-3">
