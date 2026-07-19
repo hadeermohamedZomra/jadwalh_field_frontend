@@ -88,23 +88,23 @@ export function Header({ onMenuClick }: HeaderProps) {
 
           <div className="hidden lg:flex items-center w-[320px] max-w-[36vw] ml-auto relative">
             <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#D1D5DB]">
-              <Search size={18} strokeWidth={1.5} />
+              <Search size={16} strokeWidth={1.5} />
             </div>
             <input
               type="text"
               placeholder={t("listPage.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-gray-300 placeholder:text-[13px] py-1.5 pl-9 pr-3"
+              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-[#6b7280] placeholder:text-sm py-1.5 pl-9 pr-3"
             />
           </div>
 
           <button
             aria-label="Search"
             onClick={() => setMobileSearchOpen(true)}
-            className={`inline-flex lg:hidden items-center justify-center rounded-full w-[38px] h-[38px] text-[#D1D5DB] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer ${mobileSearchOpen ? "hidden" : "inline-flex"} ml-auto`}
+            className={`inline-flex lg:hidden items-center justify-center rounded-full w-[38px] h-[38px] text-[#d1d5db] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer ${mobileSearchOpen ? "hidden" : "inline-flex"} ml-auto`}
           >
-            <Search className="w-5 h-5 stroke-[1.6]" />
+            <Search className="w-4 h-4 stroke-[1.6]" />
           </button>
 
           <div
@@ -226,14 +226,14 @@ export function Header({ onMenuClick }: HeaderProps) {
         >
           <div className="flex items-center w-full ml-2 relative">
             <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#D1D5DB]">
-              <Search size={18} strokeWidth={1.5} />
+              <Search size={16} strokeWidth={1.5} />
             </div>
             <input
               type="text"
               placeholder={t("listPage.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-gray-300 placeholder:text-[13px] py-1.5 pl-9 pr-3"
+              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-[#6b7280] placeholder:text-sm py-1.5 pl-9 pr-3"
             />
             <button
               aria-label="Close search"
