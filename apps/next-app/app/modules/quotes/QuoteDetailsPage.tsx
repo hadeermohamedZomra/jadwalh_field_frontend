@@ -96,11 +96,15 @@ export function QuoteDetailsPage() {
 
   const handleOpenPdf = useCallback(() => {
     if (!quoteId) return
+    const qs = new URLSearchParams()
+    if (lang) qs.set('lang', lang)
+    if (quote?.quote_number != null) qs.set('number', String(quote.quote_number))
+    const query = qs.toString()
     const url = path(
-      `/clienthub/quotes/${quoteId}/pdf${lang ? `?lang=${lang}` : ''}`,
+      `/clienthub/quotes/${quoteId}/pdf${query ? `?${query}` : ''}`,
     )
     window.open(url, '_blank', 'noopener,noreferrer')
-  }, [path, quoteId, lang])
+  }, [path, quoteId, lang, quote?.quote_number])
 
 
   const handleOpenApprove = useCallback(() => {
