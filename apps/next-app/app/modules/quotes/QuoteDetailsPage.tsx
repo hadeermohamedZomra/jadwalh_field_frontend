@@ -102,6 +102,7 @@ export function QuoteDetailsPage() {
     window.open(url, '_blank', 'noopener,noreferrer')
   }, [path, quoteId, lang])
 
+
   const handleOpenApprove = useCallback(() => {
     setApproveModalOpen(true)
   }, [])
@@ -149,11 +150,22 @@ export function QuoteDetailsPage() {
   const computedDepositMonetary = useMemo(() => {
     if (!quote?.deposit || !computedFinancials) return undefined
     const d = quote.deposit
-    if (d.mode === '1' && d.value != null && d.monetary_value == null) {
+    const isPercent = d.value_type === '1'
+    if (isPercent && d.value != null && !(d.monetary_value != null && d.monetary_value > 0)) {
       return roundMoney2((computedFinancials.total * d.value) / 100)
     }
     return d.monetary_value
   }, [quote?.deposit, computedFinancials])
+
+  const showDepositSummary = Boolean(
+    quote?.deposit &&
+      (quote.deposit.mode === '1' || quote.deposit.required),
+  )
+  const showPaymentSchedule = Boolean(
+    quote?.deposit &&
+      quote.deposit.mode !== '1' &&
+      (quote.deposit.schedule_rows?.length ?? 0) > 0,
+  )
 
   if (!settingsReady) {
     return (
@@ -466,18 +478,17 @@ export function QuoteDetailsPage() {
                     ))}
                   </div>
 
-                  {quote.client_view.quote_total || quote.deposit?.required ? (
+                  {quote.client_view.quote_total || showDepositSummary ? (
                     <QuoteFinancialSummary
                       quote={quote}
                       computed={computedFinancials!}
                       depositMonetary={computedDepositMonetary}
                       showQuoteTotal={quote.client_view.quote_total}
+                      showDepositSummary={showDepositSummary}
                     />
                   ) : null}
 
-                  {quote.deposit?.required &&
-                  quote.deposit.schedule_rows &&
-                  quote.deposit.schedule_rows.length > 0 ? (
+                  {showPaymentSchedule ? (
                     <QuotePaymentSchedule
                       quote={quote}
                       computedTotal={
@@ -487,21 +498,31 @@ export function QuoteDetailsPage() {
                   ) : null}
                 </div>
 
-                {quote.signature ? (
+                {statusKey === QUOTE_STATUS_KEY.Approved &&
+                (quote.signature?.image_url || quote.approved_at) ? (
                   <div className="border-t border-gray-100 pt-5">
                     <div className={`mb-3 ${SECTION_LABEL_CLASS}`}>
                       {t('quotes.details.signature')}
                     </div>
-                    <img
-                      src={quote.signature.image_url}
-                      alt="Signature"
-                      className="max-h-24 object-contain"
-                    />
-                    {quote.signature.date ? (
-                      <div className="mt-2 text-xs text-gray-500">
-                        {t('quotes.details.signedOn')}: {quote.signature.date}
-                      </div>
-                    ) : null}
+                    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                      {quote.signature?.image_url ? (
+                        <img
+                          src={quote.signature.image_url}
+                          alt={t('quotes.details.signature')}
+                          className="max-h-28 max-w-[220px] object-contain"
+                        />
+                      ) : null}
+                      {quote.approved_at || quote.signature?.date ? (
+                        <div className="min-w-0">
+                          <div className={SECTION_LABEL_CLASS}>
+                            {t('quotes.details.approvedOn')}
+                          </div>
+                          <div className="mt-1.5 text-sm font-semibold text-gray-900">
+                            {quote.approved_at || quote.signature?.date}
+                          </div>
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 ) : null}
             </DetailsSurface>
@@ -641,13 +662,20 @@ function QuoteFinancialSummary({
   computed,
   depositMonetary,
   showQuoteTotal = true,
+  showDepositSummary = false,
 }: {
   quote: QuoteDetail
   computed: { subtotal: number; discountValue: number; taxAmount: number; total: number }
   depositMonetary: number | undefined
   showQuoteTotal?: boolean
+  showDepositSummary?: boolean
 }) {
   const { t } = useTranslation()
+  const deposit = quote.deposit
+  const depositPercentLabel =
+    deposit?.value_type === '1' && deposit.value != null
+      ? ` (${deposit.value}%)`
+      : ''
 
   return (
     <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-6 sm:py-5">
@@ -682,17 +710,17 @@ function QuoteFinancialSummary({
           </>
         ) : null}
 
-        {quote.deposit?.required ? (
+        {showDepositSummary && deposit ? (
           <SummaryRow
-            label={t('quotes.details.depositRequired')}
-            value={formatMoney(depositMonetary ?? quote.deposit.monetary_value)}
+            label={`${t('quotes.details.depositRequired')}${depositPercentLabel}`}
+            value={formatMoney(depositMonetary ?? deposit.monetary_value)}
           />
         ) : null}
 
-        {quote.deposit?.required ? (
+        {showDepositSummary && deposit ? (
           <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
             {t('quotes.details.depositNotice', {
-              amount: formatMoney(depositMonetary ?? quote.deposit.monetary_value),
+              amount: formatMoney(depositMonetary ?? deposit.monetary_value),
             })}
           </div>
         ) : null}
@@ -729,28 +757,30 @@ function QuotePaymentSchedule({
 }) {
   const { t } = useTranslation()
   const deposit = quote.deposit!
-
+  const isPercent = deposit.value_type === '1'
   const rows = deposit.schedule_rows ?? []
 
+  const resolveMonetary = (value?: number, monetary?: number) => {
+    if (monetary != null && monetary > 0) return monetary
+    if (isPercent && value != null) {
+      return roundMoney2((computedTotal * value) / 100)
+    }
+    return monetary ?? 0
+  }
+
+  // First payment = root deposit/payment fields; subsequent = all schedule rows
   const computedRows = [
     {
       index: 1,
       value: deposit.value,
-      monetary_value: deposit.monetary_value ?? (
-        deposit.mode === '1' && deposit.value != null
-          ? roundMoney2((computedTotal * deposit.value) / 100)
-          : deposit.monetary_value ?? 0
-      ),
-      description: rows[0]?.description ?? '',
+      monetary_value: resolveMonetary(deposit.value, deposit.monetary_value),
+      description: deposit.description ?? '',
       isDeposit: deposit.required,
     },
-    ...rows.slice(1).map((row, i) => ({
+    ...rows.map((row, i) => ({
       index: i + 2,
       value: row.value,
-      monetary_value:
-        deposit.mode === '1' && row.value != null
-          ? roundMoney2((computedTotal * row.value) / 100)
-          : row.monetary_value,
+      monetary_value: resolveMonetary(row.value, row.monetary_value),
       description: row.description,
       isDeposit: false,
     })),
@@ -764,11 +794,11 @@ function QuotePaymentSchedule({
       <table className="w-full border-collapse">
         <thead>
           <tr className="border-b border-gray-200">
-            {deposit.mode === '1' && (
+            {isPercent ? (
               <th className="pb-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                 %
               </th>
-            )}
+            ) : null}
             <th className="pb-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
               {t('quotes.details.paymentScheduleColDescription')}
             </th>
@@ -780,22 +810,22 @@ function QuotePaymentSchedule({
         <tbody>
           {computedRows.map((row) => (
             <tr key={row.index} className="border-b border-gray-100">
-              {deposit.mode === '1' && (
+              {isPercent ? (
                 <td className="py-3 text-sm tabular-nums text-gray-700">
                   {row.value != null ? `${row.value}%` : EM_DASH}
                 </td>
-              )}
+              ) : null}
               <td className="py-3">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm text-gray-700">
                     {row.description ||
                       t('quotes.details.paymentItem', { number: row.index })}
                   </span>
-                  {row.isDeposit && (
+                  {row.isDeposit ? (
                     <span className="inline-flex text-xs font-medium text-indigo-600">
                       {t('quotes.details.requiredQuoteDeposit')}
                     </span>
-                  )}
+                  ) : null}
                 </div>
               </td>
               <td className="py-3 text-right text-sm font-semibold tabular-nums text-gray-900">

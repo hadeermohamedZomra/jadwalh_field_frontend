@@ -65,10 +65,19 @@ async function fetchQuoteDetail(uuid: string): Promise<QuoteDetail> {
   const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${uuid}`
   const { data: body } = await instance.get(url)
   const payload = (body ?? {}) as Record<string, unknown>
-  const nested =
+  let nested =
     payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
       ? (payload.data as Record<string, unknown>)
       : payload
+  // Some client-hub responses nest the quote under a second `data` key
+  if (
+    nested.data &&
+    typeof nested.data === 'object' &&
+    !Array.isArray(nested.data) &&
+    (nested.uuid == null && nested.status == null)
+  ) {
+    nested = nested.data as Record<string, unknown>
+  }
   return mapQuoteDetail(nested)
 }
 
