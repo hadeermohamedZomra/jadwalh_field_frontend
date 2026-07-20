@@ -152,7 +152,8 @@ export function buildQuoteLineItemFormData(
   }
   if (payload.is_private) {
     formData.append("name", payload.name ?? "");
-    formData.append("is_private", String(payload.is_private));
+    // Multipart must send "1" (same as productLineSerialization); "true" is ignored by the API.
+    formData.append("is_private", "1");
     formData.append("item_type", String(payload.item_type));
   }
   formData.append("is_optional", payload.is_optional === true ? "1" : "0");

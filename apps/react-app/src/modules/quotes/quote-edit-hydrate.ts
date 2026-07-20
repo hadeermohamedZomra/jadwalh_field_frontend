@@ -14,6 +14,7 @@ import {
 } from "@/services/request-service";
 import type { NoteApi } from "@/services/types";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -530,6 +531,13 @@ export function readQuoteServiceItemsFromShowRaw(
         row.is_text === 1 ||
         row.is_text === "1" ||
         String(row.item_type ?? "").toLowerCase() === "text";
+      const isPrivate =
+        !isText &&
+        catalogId == null &&
+        (row.is_private === true ||
+          row.is_private === 1 ||
+          row.is_private === "1" ||
+          name !== "");
 
       return {
         sortOrder,
@@ -544,6 +552,15 @@ export function readQuoteServiceItemsFromShowRaw(
           unitCost: isText ? 0 : (unitCost ?? 0),
           markupPercent: isText ? 0 : (markupPercent ?? 0),
           is_text: isText || undefined,
+          ...(isPrivate
+            ? {
+                is_private: true as const,
+                item_type: resolvePrivateLineItemType(
+                  row.item_type ?? row.item_type_key,
+                  1,
+                ),
+              }
+            : {}),
           ...(attachments != null && attachments.length > 0
             ? { attachments }
             : {}),

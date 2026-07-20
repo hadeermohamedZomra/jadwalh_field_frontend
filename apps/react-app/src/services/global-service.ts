@@ -352,11 +352,10 @@ function lineItemsListUrl(
   )}`;
 }
 
+/** Strip parent-link leftovers only — keep `is_private` / `item_type` for custom lines without `product_id`. */
 const LINE_ITEM_CREATE_STRIPPED_KEYS = new Set([
   "job_id",
   "service_request_id",
-  "item_type",
-  "is_private",
 ]);
 
 function sanitizeLineItemCreatePayload(
