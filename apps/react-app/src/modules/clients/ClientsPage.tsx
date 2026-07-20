@@ -389,10 +389,9 @@ export function ClientsPage() {
     );
   }, [clientDeleteImpact, clients, deleteConfirmClientId]);
 
-  const deleteClientModalTitle = intl.formatMessage(
-    { id: "client.details.deleteClientNamedTitle" },
-    { name: clientNameForDelete },
-  );
+  const deleteClientModalTitle = intl.formatMessage({
+    id: "client.details.deleteConfirmTitle",
+  });
 
   const deleteClientMutation = useDeleteClient(() => {
     setDeleteConfirmClientId(null);
@@ -704,13 +703,7 @@ export function ClientsPage() {
       <DeleteConfirmationModal
         isOpen={deleteConfirmClientId !== null}
         title={deleteClientModalTitle}
-        message={
-          isDeleteImpactLoading
-            ? undefined
-            : clientDeleteLines.length === 0
-              ? intl.formatMessage({ id: "client.list.deleteConfirmMessage" })
-              : undefined
-        }
+        message={undefined}
         maxWidth={
           isDeleteImpactLoading || clientDeleteLines.length > 0
             ? "480px"
@@ -724,50 +717,59 @@ export function ClientsPage() {
         }}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
-          id: "client.details.deleteTag.yes",
+          id: "client.details.deleteConfirmButton",
         })}
-        confirmDisabled={isDeleteImpactLoading}
+        confirmDisabled={
+          isDeleteImpactLoading || deleteClientMutation.isPending
+        }
         children={
-          isDeleteImpactLoading ? (
-            <ClientDeleteModalSkeleton />
-          ) : clientDeleteLines.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              {showDeleteAckWarning && (
-                <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
-                  <div
-                    className="box-border flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#B91C1C]"
-                    aria-hidden
-                  >
-                    <IoIosInformationCircle className="h-3.5 w-3.5 text-white" />
+          <>
+            <p className="text-sm text-label break-words mb-2">
+              {intl.formatMessage({ id: "client.details.deleteConfirmBodyBefore" })}
+              <b>{clientNameForDelete}</b>
+              {intl.formatMessage({ id: "client.details.deleteConfirmBodyAfter" })}
+            </p>
+            {isDeleteImpactLoading ? (
+              <ClientDeleteModalSkeleton />
+            ) : clientDeleteLines.length > 0 ? (
+              <div className="flex flex-col gap-3">
+                {showDeleteAckWarning && (
+                  <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
+                    <div
+                      className="box-border flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#B91C1C]"
+                      aria-hidden
+                    >
+                      <IoIosInformationCircle className="h-3.5 w-3.5 text-white" />
+                    </div>
+                    {intl.formatMessage({
+                      id: "jobs.detail.deleteJobInfoConfirm",
+                    })}
                   </div>
-                  {intl.formatMessage({
-                    id: "jobs.detail.deleteJobInfoConfirm",
-                  })}
-                </div>
-              )}
-              <p className="m-0 text-sm text-[#374151]">
-                {intl.formatMessage({ id: "client.details.deleteAlsoDelete" })}
-              </p>
-              {clientDeleteLines.map((line) => (
-                <SyncfusionCheckbox
-                  key={line.key}
-                  checked={deleteLineAck[line.key]}
-                  label={line.label}
-                  change={(checked) => {
-                    setDeleteLineAck((prev) => {
-                      const next = { ...prev, [line.key]: checked };
-                      if (
-                        clientDeleteLines.every((l) => next[l.key] === true)
-                      ) {
-                        setShowDeleteAckWarning(false);
-                      }
-                      return next;
-                    });
-                  }}
-                />
-              ))}
-            </div>
-          ) : undefined
+                )}
+                <p className="m-0 text-sm text-[#374151]">
+                  {intl.formatMessage({ id: "client.details.deleteAlsoDelete" })}
+                </p>
+                {clientDeleteLines.map((line) => (
+                  <SyncfusionCheckbox
+                    key={line.key}
+                    checked={deleteLineAck[line.key]}
+                    label={line.label}
+                    change={(checked) => {
+                      setDeleteLineAck((prev) => {
+                        const next = { ...prev, [line.key]: checked };
+                        if (
+                          clientDeleteLines.every((l) => next[l.key] === true)
+                        ) {
+                          setShowDeleteAckWarning(false);
+                        }
+                        return next;
+                      });
+                    }}
+                  />
+                ))}
+              </div>
+            ) : undefined}
+          </>
         }
       />
       <DeleteConfirmationModal

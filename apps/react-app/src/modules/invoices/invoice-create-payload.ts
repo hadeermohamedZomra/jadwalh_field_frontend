@@ -237,7 +237,7 @@ export function extractCreatedInvoiceId(body: unknown): number {
   return walk(body, 0);
 }
 
-export type InvoiceSaveIntent = "draft" | "sent";
+export type InvoiceSaveIntent = "draft" | "sent" | "verified";
 
 export interface BuildCreateInvoiceInput {
   form: AddInvoiceFormData;

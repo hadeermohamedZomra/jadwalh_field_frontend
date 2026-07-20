@@ -13,6 +13,8 @@ import {
   HiOutlineXMark,
   HiOutlineCalendar,
   HiOutlineCog6Tooth,
+  HiOutlineDocumentText,
+  HiOutlineReceiptRefund,
 } from "react-icons/hi2";
 import { IoChevronDown } from "react-icons/io5";
 import logoImg from "@/assets/svg/logo.svg?url";
@@ -91,6 +93,29 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
       path: "/jobs",
       visible: isFeatureEnabled("jobs") && hasJobsIndex,
+    },
+    {
+      id: "sales",
+      labelKey: "sidebar.sales",
+      icon: <HiOutlineBanknotes color="#0D2B46" />,
+      path: "/sales",
+      visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
+      subItems: [
+        {
+          id: "credit-notes",
+          labelKey: "sidebar.creditNotes",
+          icon: <HiOutlineDocumentText color="#0D2B46" />,
+          path: "/credit-notes",
+          visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
+        },
+        {
+          id: "receipt-vouchers",
+          labelKey: "sidebar.receiptVouchers",
+          icon: <HiOutlineReceiptRefund color="#0D2B46" />,
+          path: "/receipt-vouchers",
+          visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
+        },
+      ],
     },
     {
       id: "invoices",
@@ -305,7 +330,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           {navItems.map((item) => {
             if (!item.visible) return null;
             // Add separator above Marketing section
-            const showSeparator = item.id === "marketing";
+            const showSeparator = item.id === "marketing" || item.id === "sales";
 
             if (item.subItems && item.subItems.length > 0) {
               const isExpanded = isSectionExpanded(item.id);

@@ -8,7 +8,9 @@ import type {
   CompanyFormData,
   CompanyDetailsApiResponse,
   BusinessProfileApiResponse,
+  FinanceAccountApi,
 } from "./types";
+import type { FinanceAccount } from "@/modules/settings/types";
 import type { CompanyTaxGroup, CompanyTaxRate } from "@/modules/settings/types";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { useIntl } from "react-intl";
@@ -52,6 +54,12 @@ const taxRatesListUrl = () =>
 
 const taxRateItemUrl = (id: string | number) =>
   `${taxRatesListUrl()}/${encodeURIComponent(String(id))}`;
+
+const financeAccountsListUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/finance-accounts`;
+
+const financeAccountItemUrl = (id: string | number) =>
+  `${financeAccountsListUrl()}/${encodeURIComponent(String(id))}`;
 
 function taxAsRecord(v: unknown): Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v)
@@ -225,18 +233,29 @@ function normalizeCompanyDetailsResponse(
       parsed.tax_groups as CompanyDetailsApiResponse["company_profile"]["tax_groups"];
     if (parsed.tax_id) company_profile.tax_id = parsed.tax_id;
     if (parsed.tax_id_name) company_profile.tax_id_name = parsed.tax_id_name;
-    return {
+
+    const financeAccountsRaw = r.finance_accounts;
+    const result: CompanyDetailsApiResponse = {
       company_profile,
       regional_settings,
       tax: parsed.taxSummary,
     };
+    if (Array.isArray(financeAccountsRaw)) {
+      result.finance_accounts = financeAccountsRaw as FinanceAccountApi[];
+    }
+    return result;
   }
 
-  return {
+  const financeAccountsRaw = r.finance_accounts;
+  const result: CompanyDetailsApiResponse = {
     company_profile,
     regional_settings,
     tax: r.tax as CompanyDetailsApiResponse["tax"],
   };
+  if (Array.isArray(financeAccountsRaw)) {
+    result.finance_accounts = financeAccountsRaw as FinanceAccountApi[];
+  }
+  return result;
 }
 
 export const settingsService = {
@@ -380,6 +399,72 @@ export const settingsService = {
 
   async deleteCompanyTax(id: string | number): Promise<void> {
     await instance.delete(taxRateItemUrl(id));
+  },
+
+  async getFinanceAccounts(): Promise<FinanceAccount[]> {
+    const { data } = await instance.get<{ data: unknown }>(financeAccountsListUrl());
+    const raw = (data?.data ?? data) as unknown;
+    const list = Array.isArray(raw) ? raw : [];
+    return list.map((item: unknown) => {
+      const r = item as Record<string, unknown>;
+      return {
+        client_id: String(r.id ?? crypto.randomUUID()),
+        id: typeof r.id === "number" ? r.id : Number(r.id) || undefined,
+        title_en: String(r.title_en ?? ""),
+        title_ar: String(r.title_ar ?? ""),
+        account_type: (r.account_type === "cash" ? "cash" : "bank") as "bank" | "cash",
+        is_system: Boolean(r.is_system),
+      } satisfies FinanceAccount;
+    });
+  },
+
+  async createFinanceAccount(
+    input: Omit<FinanceAccount, "client_id" | "id" | "is_system">,
+  ): Promise<FinanceAccount> {
+    const { data } = await instance.post<{ data: unknown }>(
+      financeAccountsListUrl(),
+      {
+        title_en: input.title_en,
+        title_ar: input.title_ar,
+        account_type: input.account_type,
+      },
+    );
+    const inner = (data?.data ?? data) as Record<string, unknown>;
+    return {
+      client_id: String(inner.id ?? crypto.randomUUID()),
+      id: typeof inner.id === "number" ? inner.id : Number(inner.id) || undefined,
+      title_en: String(inner.title_en ?? input.title_en),
+      title_ar: String(inner.title_ar ?? input.title_ar),
+      account_type: (inner.account_type === "cash" ? "cash" : "bank") as "bank" | "cash",
+      is_system: Boolean(inner.is_system),
+    };
+  },
+
+  async updateFinanceAccount(
+    id: string | number,
+    input: Omit<FinanceAccount, "client_id" | "id" | "is_system">,
+  ): Promise<FinanceAccount> {
+    const { data } = await instance.put<{ data: unknown }>(
+      financeAccountItemUrl(id),
+      {
+        title_en: input.title_en,
+        title_ar: input.title_ar,
+        account_type: input.account_type,
+      },
+    );
+    const inner = (data?.data ?? data) as Record<string, unknown>;
+    return {
+      client_id: String(inner.id ?? id),
+      id: typeof inner.id === "number" ? inner.id : Number(inner.id) || undefined,
+      title_en: String(inner.title_en ?? input.title_en),
+      title_ar: String(inner.title_ar ?? input.title_ar),
+      account_type: (inner.account_type === "cash" ? "cash" : "bank") as "bank" | "cash",
+      is_system: Boolean(inner.is_system),
+    };
+  },
+
+  async deleteFinanceAccount(id: string | number): Promise<void> {
+    await instance.delete(financeAccountItemUrl(id));
   },
 };
 
@@ -614,6 +699,75 @@ export function useDeleteCompanyTax() {
       toast.error(
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiDeleteFailed" }),
+      );
+    },
+  });
+}
+
+export function useGetFinanceAccounts() {
+  return useQuery({
+    queryKey: ["settings", "finance-accounts"],
+    queryFn: () => settingsService.getFinanceAccounts(),
+  });
+}
+
+export function useCreateFinanceAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: Omit<FinanceAccount, "client_id" | "id" | "is_system">) =>
+      settingsService.createFinanceAccount(vars),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "finance-accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings", "company-details"] });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    },
+  });
+}
+
+export function useUpdateFinanceAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...input
+    }: { id: string | number } & Omit<FinanceAccount, "client_id" | "id" | "is_system">) =>
+      settingsService.updateFinanceAccount(id, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "finance-accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings", "company-details"] });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    },
+  });
+}
+
+export function useDeleteFinanceAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string | number) => settingsService.deleteFinanceAccount(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "finance-accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["settings", "company-details"] });
+      toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
       );
     },
   });

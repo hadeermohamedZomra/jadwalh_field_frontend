@@ -1,6 +1,7 @@
 import {
   Modal,
   SyncfusionInput,
+  SyncfusionCheckbox,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
 import { useIntl } from "react-intl";
@@ -14,6 +15,7 @@ import {
   buildCustomFieldsJsonPayload,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
+  type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import {
@@ -40,13 +42,14 @@ const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
 
 const EMPTY_PROPERTY_FORM: Pick<
   PropertyAddress,
-  "title" | "short_address" | "street" | "city" | "province"
+  "title" | "short_address" | "street" | "city" | "province" | "is_billing_property"
 > = {
   title: "",
   short_address: "",
   street: "",
   city: "",
   province: "",
+  is_billing_property: false,
 };
 
 export interface AddPropertyModalProps {
@@ -191,7 +194,7 @@ export function AddPropertyModal({
         ...data,
         custom_fields: buildCustomFieldsJsonPayload(
           visibleAddressCustomFieldDefinitions,
-          data.custom_fields,
+          data.custom_fields as CustomFieldsFormMap,
         ),
       };
       await onSave(payload);
@@ -563,6 +566,21 @@ export function AddPropertyModal({
             )}
           />
         </div>
+
+        <Controller
+          name="is_billing_property"
+          control={control}
+          render={({ field }) => (
+            <SyncfusionCheckbox
+              checked={Boolean(field.value)}
+              change={(checked) => field.onChange(checked)}
+              label={formatMessage({
+                id: "clients.addProperty.isBillingProperty",
+              })}
+              preventFocusOnPointerDown
+            />
+          )}
+        />
 
         {visibleAddressCustomFieldDefinitions.length > 0 && (
           <div className="flex flex-col gap-4">

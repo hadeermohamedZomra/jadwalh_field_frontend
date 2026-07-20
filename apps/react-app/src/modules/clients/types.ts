@@ -45,6 +45,7 @@ export interface PropertyAddress {
   street: string;
   city: string;
   province: string;
+  is_billing_property?: boolean;
   custom_fields?: CustomFieldsFormMap | CustomFieldJsonDtoRow[];
 }
 
@@ -60,6 +61,8 @@ export interface ClientFormData {
   email: string;
   lead_source_id: string;
   communication_settings: CommunicationSettings;
+  billing_contact: boolean;
+  vat_account_number: string;
   custom_fields: CustomFieldsFormMap;
 }
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Modal,
+  SyncfusionCheckbox,
   SyncfusionInput,
   SyncfusionSelect,
   SyncfusionSwitch,
@@ -89,6 +90,7 @@ export function AddContactModal({
       phone_country_code: "",
       phone_national_number: "",
       email: "",
+      billing_contact: false,
       outstanding_quote_follow_ups: true,
       overdue_invoice_follow_ups: true,
       upcoming_assessment_or_visit_reminders: true,
@@ -126,6 +128,7 @@ export function AddContactModal({
           phone_country_code: getBrowserDialCode(),
           phone_national_number: "",
           email: "",
+          billing_contact: false,
           outstanding_quote_follow_ups: true,
           overdue_invoice_follow_ups: true,
           upcoming_assessment_or_visit_reminders: true,
@@ -465,25 +468,19 @@ export function AddContactModal({
               zIndex={1_000_000}
             />
 
-            {/* <Controller
-            name="billing_contact"
-            control={control}
-            render={({ field }) => (
-              <div className="flex flex-col gap-1">
+            <Controller
+              name="billing_contact"
+              control={control}
+              render={({ field }) => (
                 <SyncfusionCheckbox
-                  checked={field.value}
-                  change={(checked) =>
-                    setValue("billing_contact", checked, {
-                      shouldDirty: true,
-                    })
-                  }
+                  checked={field.value ?? false}
+                  change={(checked) => field.onChange(checked)}
                   label={formatMessage({
                     id: "clients.addContact.billingContact",
                   })}
                 />
-              </div>
-            )}
-          /> */}
+              )}
+            />
 
             <div className="border-b border-[#E5E7EB]" />
 

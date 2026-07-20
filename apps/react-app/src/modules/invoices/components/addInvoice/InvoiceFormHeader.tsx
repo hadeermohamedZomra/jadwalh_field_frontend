@@ -10,6 +10,7 @@ export interface InvoiceFormHeaderProps {
   onBack: () => void;
   onSaveDraft: () => void;
   onSend: () => void;
+  onVerify: () => void;
   isSaving?: boolean;
   isEditMode?: boolean;
   titleKey?: string;
@@ -25,6 +26,7 @@ export const InvoiceFormHeader = forwardRef<
     onBack,
     onSaveDraft,
     onSend,
+    onVerify,
     isSaving,
     isEditMode,
     titleKey = "invoices.form.pageTitle",
@@ -57,6 +59,14 @@ export const InvoiceFormHeader = forwardRef<
           </p>
         </button>
         <div className="flex shrink-0 flex-wrap gap-2">
+        <SyncfusionButton
+            variant="primary"
+            onClick={onSend}
+            disabled={isSaving}
+            className="client-form-header-primary-accent min-w-[88px]"
+          >
+            {formatMessage({ id: "invoices.form.saveAndSend" })}
+          </SyncfusionButton>
           <SyncfusionButton
             variant="outline"
             onClick={onSaveDraft}
@@ -65,17 +75,16 @@ export const InvoiceFormHeader = forwardRef<
           >
             {isSaving
               ? formatMessage({ id: "addRequest.saving" })
-              : isEditMode
-                ? formatMessage({ id: "update" })
-                : formatMessage({ id: "invoices.form.saveDraft" })}
+              : formatMessage({ id: "invoices.form.saveDraft" })}
           </SyncfusionButton>
+    
           <SyncfusionButton
             variant="primary"
-            onClick={onSend}
+            onClick={onVerify}
             disabled={isSaving}
-            className="client-form-header-primary-accent min-w-[88px]"
+            className="min-w-[88px]"
           >
-            {formatMessage({ id: "invoices.form.send" })}
+            {formatMessage({ id: "invoices.form.saveAndVerify" })}
           </SyncfusionButton>
           <SyncfusionButton
             variant="outline"

@@ -345,6 +345,15 @@ export interface CompanyDetailsTaxesApiBlock {
   list?: CompanyDetailsTaxListItemApi[] | CompanyDetailsTaxListItemApi;
 }
 
+/** Finance account item from GET company details or dedicated finance-accounts endpoints. */
+export interface FinanceAccountApi {
+  id: number;
+  title_en: string;
+  title_ar: string;
+  account_type: "bank" | "cash";
+  is_system?: boolean | number;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;
@@ -367,6 +376,8 @@ export interface CompanyDetailsApiResponse {
   tax?: CompanyProfileTaxSummaryPayload;
   /** New API: taxes with `list` of rates and groups. */
   taxes?: CompanyDetailsTaxesApiBlock;
+  /** Finance accounts from the API (when backend returns them). */
+  finance_accounts?: FinanceAccountApi[];
   regional_settings: {
     country: string;
     timezone: string;
@@ -1024,6 +1035,7 @@ export interface Contact {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  billing_contact?: boolean;
   outstanding_quote_follow_ups: boolean;
   overdue_invoice_follow_ups: boolean;
   upcoming_assessment_or_visit_reminders: boolean;

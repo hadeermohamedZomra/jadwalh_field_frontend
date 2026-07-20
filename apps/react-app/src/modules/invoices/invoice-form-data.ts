@@ -152,6 +152,7 @@ export interface BuildInvoiceFormDataInput {
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
   sendEmail?: SendInvoiceEmailPayload;
+  verify?: boolean;
 }
 
 /** Multipart body for POST/PUT invoice (includes `notes[n]` and file attachments). */
@@ -163,6 +164,7 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
     customFieldDefinitions,
     customFieldValues,
     sendEmail,
+    verify,
   } = input;
   const formData = new FormData();
 
@@ -223,6 +225,10 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
       customFieldDefinitions,
       customFieldValues,
     );
+  }
+
+  if (verify) {
+    formData.append("verify", "1");
   }
 
   if (sendEmail) {

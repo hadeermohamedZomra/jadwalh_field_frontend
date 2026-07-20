@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { FormProvider, useForm, type FieldErrors } from "react-hook-form";
+import { Controller, FormProvider, useForm, type FieldErrors } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
@@ -10,7 +10,7 @@ import {
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
-import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal, Modal, SyncfusionCheckbox, SyncfusionInput } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { Navigate } from "react-router-dom";
 import {
@@ -45,7 +45,7 @@ import { ClientFormSectionHeader } from "./sections/ClientFormSectionHeader";
 import { CommunicationSettingsPopup } from "./popups/CommunicationSettingsPopup";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "./popups/EditCustomLeadSourcesModal";
-import { buildAddDto, buildEditDto, getCustomLeadSources } from "./utils/form";
+import { buildAddDto, buildEditDto, getCustomLeadSources, syncfusionChangeHandler } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
@@ -80,6 +80,8 @@ const DEFAULT_VALUES: ClientFormData = {
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+  billing_contact: false,
+  vat_account_number: "",
   custom_fields: {},
 };
 
@@ -139,6 +141,8 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     communication_settings: toCommunicationSettings(
       data.communication_settings ?? data,
     ),
+    billing_contact: mapBoolean((data as any).billing_contact),
+    vat_account_number: (data as any).vat_account_number ?? "",
     custom_fields: {},
   };
 }
@@ -719,6 +723,44 @@ export function ClientForm() {
                       />
                     )}
                   </PrimaryContactSection>
+                </div>
+
+                <div
+                  className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
+                >
+                  <ClientFormSectionHeader
+                    title={formatMessage({
+                      id: "addClient.billingSection",
+                    })}
+                  />
+                  <div className="flex flex-col gap-4 p-6">
+                    <Controller
+                      name="billing_contact"
+                      control={methods.control}
+                      render={({ field }) => (
+                        <SyncfusionCheckbox
+                          checked={field.value}
+                          change={(checked) => field.onChange(checked)}
+                          label={formatMessage({ id: "addClient.billingContact" })}
+                          enableRtl={isRTL}
+                        />
+                      )}
+                    />
+                    <Controller
+                      name="vat_account_number"
+                      control={methods.control}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          id="client-vat-account"
+                          label={formatMessage({ id: "addClient.vatAccountNumber" })}
+                          placeholder={formatMessage({ id: "addClient.vatAccountNumberPlaceholder" })}
+                          value={field.value}
+                          change={syncfusionChangeHandler(field.onChange)}
+                          error={!!methods.formState.errors.vat_account_number}
+                        />
+                      )}
+                    />
+                  </div>
                 </div>
 
                 {clientCustomFieldDefinitions.length > 0 && (
