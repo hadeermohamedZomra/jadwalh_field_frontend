@@ -271,18 +271,18 @@ function TotalsPreview({
     <div className="flex flex-col gap-2 rounded-[8px] border border-[#E5E7EB] bg-white p-3 shadow-[0_1px_2px_#1018280d]">
       <div className="flex items-center justify-between text-[13px] text-[#374151]">
         <span>{intl.formatMessage({ id: "settings.clientHub.subtotal" })}</span>
-        <span>30.00 SAR</span>
+        <span>30.00 {intl.formatMessage({ id: "currency.sar" })}</span>
       </div>
       <div className="flex items-center justify-between text-[13px] text-[#374151]">
         <span>
           {intl.formatMessage({ id: "settings.clientHub.tax" })} (4.0%)
         </span>
-        <span>1.20 SAR</span>
+        <span>1.20 {intl.formatMessage({ id: "currency.sar" })}</span>
       </div>
       {/* Total row: bold + top border */}
       <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-2 text-[13px] font-bold text-[#111827]">
         <span>{intl.formatMessage({ id: "settings.clientHub.total" })}</span>
-        <span>31.20 SAR</span>
+        <span>31.20 {intl.formatMessage({ id: "currency.sar" })}</span>
       </div>
       <p className="pt-1 text-[11px] leading-[1.5] text-[#6B7280]">
         {intl.formatMessage({ id: "settings.clientHub.quoteValidDescription" })}
@@ -304,15 +304,16 @@ function TotalsPreview({
 // ─── Appointment preview ──────────────────────────────────────────────────────
 // Date: 15 px bold; lines: items-start + icon mt-[1px]
 function AppointmentPreview({ showTime }: { showTime: boolean }) {
+  const intl = useIntl();
   return (
     <div className="flex flex-col gap-3 rounded-[8px] border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_#1018280d]">
       <div className="text-[15px] font-bold text-[#111827]">
-        Tuesday, Jun 18, 2025
+        {intl.formatMessage({ id: "settings.clientHub.appointmentDate" })}
       </div>
       {showTime && (
         <div className="flex items-start gap-2 text-[13px] text-[#374151]">
           <HiOutlineClock className="mt-[1px] h-4 w-4 flex-shrink-0 text-[#9CA3AF]" />
-          <span>2:00PM</span>
+          <span>2:00 {intl.formatMessage({ id: "time.pm" })}</span>
         </div>
       )}
       <div className="flex items-start gap-2 text-[13px] text-[#374151]">
