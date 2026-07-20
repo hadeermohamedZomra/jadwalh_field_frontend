@@ -93,14 +93,13 @@ export function configToApiPayload(
       payload.payment_schedule_description = description;
     }
     payload.is_deposit_required = config.isDepositRequired ? 1 : 0;
-    if (config.rows.length > 0) {
-      payload.payment_schedule_rows = config.rows.map((row) => ({
-        value: row.value,
-        ...((row.description ?? "").trim()
-          ? { description: row.description!.trim() }
-          : {}),
-      }));
-    }
+    // Always send rows (including []) so edit can clear previously saved schedule rows.
+    payload.payment_schedule_rows = config.rows.map((row) => ({
+      value: row.value,
+      ...((row.description ?? "").trim()
+        ? { description: row.description!.trim() }
+        : {}),
+    }));
   }
 
   return payload;

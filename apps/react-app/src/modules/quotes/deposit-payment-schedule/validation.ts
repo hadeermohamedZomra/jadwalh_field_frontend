@@ -82,6 +82,18 @@ function validatePaymentSchedule(
   jobTotal: number,
   enums: Record<string, unknown> | undefined | null,
 ): DepositValidationResult | null {
+  const values = [draft.value, ...draft.rows.map((row) => row.value)];
+  const hasEmptyOrZero = values.some(
+    (value) => !Number.isFinite(value) || value <= 0,
+  );
+  if (hasEmptyOrZero) {
+    return {
+      field: "schedule",
+      messageId:
+        "quotes.form.depositSchedule.validation.paymentGreaterThanZero",
+    };
+  }
+
   const config: DepositPaymentConfig = {
     mode: draft.mode!,
     valueType: draft.valueType,
@@ -113,17 +125,27 @@ export function validateDepositConfig(
 
 export function draftToConfig(
   draft: DepositPaymentDraftState,
+  options?: {
+    /** When description is empty, persist this label (e.g. "Payment 1" / "دفعة 1"). */
+    resolvePaymentLabel?: (index: number) => string;
+  },
 ): DepositPaymentConfig | null {
   if (draft.mode == null) return null;
+  const resolveLabel = options?.resolvePaymentLabel;
+  const resolveDescription = (raw: string | undefined, index: number) => {
+    const trimmed = (raw ?? "").trim();
+    if (trimmed) return trimmed;
+    return resolveLabel?.(index);
+  };
   return {
     mode: draft.mode,
     valueType: draft.valueType,
     value: draft.value,
-    description: draft.description.trim() || undefined,
+    description: resolveDescription(draft.description, 0),
     isDepositRequired: draft.isDepositRequired,
-    rows: draft.rows.map((row) => ({
+    rows: draft.rows.map((row, index) => ({
       ...row,
-      description: row.description?.trim() || undefined,
+      description: resolveDescription(row.description, index + 1),
     })),
   };
 }
@@ -154,7 +176,7 @@ export function createEmptyDraft(
     value: 0,
     description: "",
     isDepositRequired: false,
-    rows: [createDefaultScheduleRow(1)],
+    rows: [createDefaultScheduleRow()],
   };
 }
 
@@ -168,7 +190,7 @@ export function createScheduleModeDraft(
     value: 0,
     description: "",
     isDepositRequired: false,
-    rows: [createDefaultScheduleRow(1)],
+    rows: [createDefaultScheduleRow()],
   };
 }
 

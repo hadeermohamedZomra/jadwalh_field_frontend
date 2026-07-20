@@ -264,7 +264,7 @@ export interface ListingItemCardInvoiceProps extends ListingItemCardBase {
   invoiceNumber?: string;
   /** Top-right balance e.g. `1,072.00 SAR`. */
   amountDisplay?: string;
-  /** Optional actions (e.g. three-dots menu). Shown on card hover. Clicks do not propagate to the card. */
+  /** Optional actions (e.g. three-dots menu). Always visible on touch; hover/focus on devices with hover. Clicks do not propagate to the card. */
   actions?: ReactNode;
 }
 
@@ -281,6 +281,7 @@ export interface ListingItemCardQuoteProps extends ListingItemCardBase {
   propertyLine?: string;
   amountDisplay?: string;
   createdDateLine?: string;
+  /** Optional actions (e.g. three-dots menu). Always visible on touch; hover/focus on devices with hover. */
   actions?: ReactNode;
 }
 
@@ -396,7 +397,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
             (props as ListingItemCardInvoiceProps | ListingItemCardQuoteProps)
               .actions != null && (
               <div
-                className="relative z-10 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+                className="relative z-10 shrink-0 opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-within:opacity-100"
                 onClick={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}

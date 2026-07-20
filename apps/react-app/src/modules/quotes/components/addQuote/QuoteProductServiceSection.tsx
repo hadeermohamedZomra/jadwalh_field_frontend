@@ -222,11 +222,11 @@ export function QuoteProductServiceSection({
           <p className="max-w-sm text-center text-sm text-[#000000]">
             {formatMessage({ id: "quotes.form.productServiceHint" })}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center sm:justify-center">
             <SyncfusionButton
               type="button"
               variant="primary"
-              className="min-w-[168px] rounded-lg"
+              className="w-full rounded-lg sm:min-w-[168px] sm:w-auto"
               disabled={isSubmitting}
               onClick={() => {
                 onBeforeOpenAddModal?.();
@@ -244,7 +244,7 @@ export function QuoteProductServiceSection({
               variant="outline"
               disabled={isSubmitting}
               onClick={() => onOpenTextOnlyModal?.()}
-              className="min-w-[168px] rounded-lg"
+              className="w-full rounded-lg sm:min-w-[168px] sm:w-auto"
             >
               <span className="flex items-center justify-center gap-[8px]">
                 <FiPlus size={20} className="block shrink-0 text-current" />
@@ -317,7 +317,7 @@ export function QuoteProductServiceSection({
                 ))}
               </SortableContext>
             </DndContext>
-            <div className="flex items-center gap-3">
+            <div className="flex w-full min-w-0 flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <SyncfusionButton
                 type="button"
                 variant="outline"
@@ -327,9 +327,9 @@ export function QuoteProductServiceSection({
                   setEditingServiceItem(null);
                   setIsAddServiceModalOpen(true);
                 }}
-                className="inline-block w-max"
+                className="w-full sm:w-auto"
               >
-                <span className="flex items-center gap-[8px]">
+                <span className="flex items-center justify-center gap-[8px] sm:justify-start">
                   <FiPlus size={20} className="block shrink-0 text-current" />
                   {formatMessage({ id: "addRequest.addNewService" })}
                 </span>
@@ -339,9 +339,9 @@ export function QuoteProductServiceSection({
                 variant="outline"
                 disabled={isSubmitting}
                 onClick={() => onOpenTextOnlyModal?.()}
-                className="inline-block w-max"
+                className="w-full sm:w-auto"
               >
-                <span className="flex items-center gap-[8px]">
+                <span className="flex items-center justify-center gap-[8px] sm:justify-start">
                   <FiPlus size={20} className="block shrink-0 text-current" />
                   {formatMessage({ id: "quotes.form.addTextOnly" })}
                 </span>

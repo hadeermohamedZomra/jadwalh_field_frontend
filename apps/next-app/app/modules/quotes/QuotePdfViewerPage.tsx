@@ -2,11 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { FiAlertTriangle, FiLoader } from 'react-icons/fi'
 import { useLayout } from '@/app/contexts/LayoutContext'
-import { fetchQuotePdfAsBlob, QuotePdfError } from '@/app/services/quote-service'
+import {
+  getAuthTenant,
+  getAuthToken,
+  setAuthToken,
+} from '@/app/utils/cookie-helper'
+import { useQuoteDetail } from '@/app/services/quote-service'
 
 function resolveLanguage(searchParams: URLSearchParams): string {
   const fromQuery = searchParams.get('lang')
@@ -17,12 +21,11 @@ function resolveLanguage(searchParams: URLSearchParams): string {
   return ''
 }
 
-function getErrorReasonKey(error: unknown): string {
-  if (!(error instanceof QuotePdfError)) return 'quotes.pdf.error.generic'
-  if (error.status === 401 || error.status === 403) return 'quotes.pdf.error.unauthorized'
-  if (error.status === 404) return 'quotes.pdf.error.notFound'
-  if (error.status >= 500) return 'quotes.pdf.error.server'
-  return 'quotes.pdf.error.generic'
+function sanitizeQuoteNumber(raw: string | number | undefined | null): string {
+  return String(raw ?? '')
+    .trim()
+    .replace(/^#+/, '')
+    .replace(/[^\w\-]+/g, '_')
 }
 
 export function QuotePdfViewerPage() {
@@ -30,6 +33,7 @@ export function QuotePdfViewerPage() {
   const searchParams = useSearchParams()
   const quoteId = (params?.quoteId as string) || ''
   const lang = resolveLanguage(searchParams)
+  const numberFromQuery = searchParams.get('number')
   const { t } = useTranslation()
   const { setHideSidebar } = useLayout()
 
@@ -40,35 +44,69 @@ export function QuotePdfViewerPage() {
 
   const validId = quoteId.trim() !== '' ? quoteId.trim() : undefined
 
-  const { data: blob, isFetching, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['quotes', 'pdf', validId, lang],
-    queryFn: ({ signal }) => fetchQuotePdfAsBlob(validId!, lang, signal),
-    enabled: validId != null,
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
-    refetchOnMount: 'always',
-  })
+  // Only fetch detail when the quote number wasn't passed from the details page.
+  const needsQuoteDetail = !sanitizeQuoteNumber(numberFromQuery)
+  const { data: quote, isError: isQuoteError, isPending: isQuotePending } =
+    useQuoteDetail(validId, { enabled: needsQuoteDetail })
 
-  const [objectUrl, setObjectUrl] = useState<string | null>(null)
+  const quoteNumber =
+    sanitizeQuoteNumber(numberFromQuery) ||
+    sanitizeQuoteNumber(quote?.quote_number)
+
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null)
+  const [pdfError, setPdfError] = useState(false)
 
   useEffect(() => {
-    if (!blob) {
-      setObjectUrl(null)
+    if (!validId || !quoteNumber) {
+      setPdfUrl(null)
       return
     }
-    const url = URL.createObjectURL(blob)
-    setObjectUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [blob])
 
-  const errorReasonKey = useMemo(
-    () => (validId == null ? 'quotes.pdf.error.notFound' : getErrorReasonKey(error)),
-    [error, validId],
-  )
+    const token = getAuthToken()
+    if (token) setAuthToken(token)
+
+    const tenant = getAuthTenant()
+    if (!token || !tenant) {
+      setPdfError(true)
+      setPdfUrl(null)
+      return
+    }
+
+    const qs = new URLSearchParams()
+    qs.set('tenant', tenant)
+    if (lang) qs.set('lang', lang)
+    // Fallback when the auth cookie isn't readable by the route handler.
+    qs.set('token', token)
+
+    setPdfError(false)
+    setPdfUrl(
+      `/api/client-hub/quotes/${encodeURIComponent(validId)}/pdf/${encodeURIComponent(quoteNumber)}.pdf?${qs.toString()}`,
+    )
+
+    const previousTitle = document.title
+    document.title = quoteNumber
+    return () => {
+      document.title = previousTitle
+    }
+  }, [validId, quoteNumber, lang])
+
+  const errorReasonKey = useMemo(() => {
+    if (validId == null) return 'quotes.pdf.error.notFound'
+    return 'quotes.pdf.error.generic'
+  }, [validId])
+
+  const waitingForNumber =
+    validId != null &&
+    !quoteNumber &&
+    needsQuoteDetail &&
+    isQuotePending &&
+    !isQuoteError
 
   const showLoading =
-    validId != null && !isError && (isLoading || isFetching || objectUrl == null)
+    validId != null &&
+    !pdfError &&
+    !(needsQuoteDetail && isQuoteError) &&
+    (waitingForNumber || pdfUrl == null)
 
   if (showLoading) {
     return (
@@ -79,7 +117,13 @@ export function QuotePdfViewerPage() {
     )
   }
 
-  if (validId == null || isError) {
+  if (
+    validId == null ||
+    pdfError ||
+    !pdfUrl ||
+    (needsQuoteDetail && isQuoteError) ||
+    (needsQuoteDetail && !isQuotePending && !quoteNumber)
+  ) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-[#F3F4F6] p-6">
         <div className="w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-8 text-center shadow-sm">
@@ -90,9 +134,8 @@ export function QuotePdfViewerPage() {
           <p className="mb-6 text-sm text-[#6B7280]">{t(errorReasonKey)}</p>
           <button
             type="button"
-            className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-sm hover:bg-[#F9FAFB] disabled:opacity-60"
-            onClick={() => void refetch()}
-            disabled={isFetching}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-sm hover:bg-[#F9FAFB]"
+            onClick={() => window.location.reload()}
           >
             {t('quotes.pdf.retry')}
           </button>
@@ -101,17 +144,13 @@ export function QuotePdfViewerPage() {
     )
   }
 
-  if (objectUrl) {
-    return (
-      <iframe
-        key={objectUrl}
-        title={t('quotes.pdf.viewerTitle')}
-        src={objectUrl}
-        className="h-screen w-screen border-0"
-      />
-    )
-  }
-
-  return null
+  return (
+    <iframe
+      key={pdfUrl}
+      title={t('quotes.pdf.viewerTitle')}
+      src={pdfUrl}
+      className="h-screen w-screen border-0"
+      onError={() => setPdfError(true)}
+    />
+  )
 }
-

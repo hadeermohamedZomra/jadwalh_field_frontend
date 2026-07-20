@@ -132,10 +132,16 @@ export interface QuoteDetail {
   tax_details?: QuoteTaxDetails
   client_view: QuoteClientView
   deposit?: {
+    /** From API `is_deposit_required` — deposit badge / notice only. */
     required: boolean
+    /** `1` = deposit only, `2` = payment schedule. */
     mode: string
+    /** `1` = percentage, `2` = fixed amount. */
+    value_type?: string
     value?: number
     monetary_value?: number
+    /** First payment description (`payment_schedule_description`). */
+    description?: string
     schedule_rows?: PaymentScheduleRow[]
   }
   signature?: QuoteDetailSignature
@@ -181,23 +187,57 @@ export function resolveQuoteStatusKey(input: {
   const fromKey = coerceNum(input.status_key)
   if (fromKey >= 1 && fromKey <= 6) return fromKey
 
-  for (const raw of [input.status, input.status_value]) {
-    if (typeof raw !== 'string' || !raw.trim()) continue
-    const trimmed = raw.trim()
-    if (trimmed in QUOTE_STATUS_LABEL_TO_KEY) {
-      return QUOTE_STATUS_LABEL_TO_KEY[trimmed]!
-    }
-    const normalized = trimmed.toLowerCase().replace(/_/g, ' ')
-    const compact = normalized.replace(/\s+/g, '')
-    if (normalized in QUOTE_STATUS_LABEL_TO_KEY) {
-      return QUOTE_STATUS_LABEL_TO_KEY[normalized]!
-    }
-    if (compact in QUOTE_STATUS_LABEL_TO_KEY) {
-      return QUOTE_STATUS_LABEL_TO_KEY[compact]!
+  // Client-hub show API: `status: { key, value }`
+  const statusObj = asRecord(input.status)
+  if (statusObj) {
+    const nestedKey = coerceNum(statusObj.key ?? statusObj.status_key)
+    if (nestedKey >= 1 && nestedKey <= 6) return nestedKey
+
+    const nestedLabel = coerceStr(statusObj.value ?? statusObj.status_value)
+    if (nestedLabel) {
+      const fromNestedLabel = resolveQuoteStatusKeyFromLabel(nestedLabel)
+      if (fromNestedLabel != null) return fromNestedLabel
     }
   }
 
+  for (const raw of [input.status, input.status_value]) {
+    if (typeof raw !== 'string' || !raw.trim()) continue
+    const fromLabel = resolveQuoteStatusKeyFromLabel(raw.trim())
+    if (fromLabel != null) return fromLabel
+  }
+
   return QUOTE_STATUS_KEY.Draft
+}
+
+function resolveQuoteStatusKeyFromLabel(trimmed: string): number | null {
+  if (trimmed in QUOTE_STATUS_LABEL_TO_KEY) {
+    return QUOTE_STATUS_LABEL_TO_KEY[trimmed]!
+  }
+  const normalized = trimmed.toLowerCase().replace(/_/g, ' ')
+  const compact = normalized.replace(/\s+/g, '')
+  if (normalized in QUOTE_STATUS_LABEL_TO_KEY) {
+    return QUOTE_STATUS_LABEL_TO_KEY[normalized]!
+  }
+  if (compact in QUOTE_STATUS_LABEL_TO_KEY) {
+    return QUOTE_STATUS_LABEL_TO_KEY[compact]!
+  }
+  return null
+}
+
+/** Resolves display label from flat or nested `{ key, value }` status. */
+export function resolveQuoteStatusValue(input: {
+  status?: unknown
+  status_value?: unknown
+}): string {
+  const fromFlat = coerceStr(input.status_value)
+  if (fromFlat) return fromFlat
+
+  const statusObj = asRecord(input.status)
+  if (statusObj) {
+    return coerceStr(statusObj.value ?? statusObj.status_value) ?? ''
+  }
+
+  return coerceStr(input.status) ?? ''
 }
 
 export function quoteStatusI18nKey(statusKey: number): string {
@@ -474,10 +514,10 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
 
   const depositRaw = (raw.deposit ?? {}) as Record<string, unknown>
   const scheduleRowsRaw = (depositRaw.rows ?? depositRaw.payment_schedule_rows ?? depositRaw.schedule_rows ?? []) as Record<string, unknown>[]
-  const signatureRaw =
-    raw.signature && typeof raw.signature === 'object'
-      ? (raw.signature as Record<string, unknown>)
-      : {}
+  const approvedAt = coerceStr(
+    raw.approved_at ?? raw.approved_on ?? raw.signature_date ?? raw.signed_at,
+  )
+  const signature = mapQuoteSignature(raw.signature, approvedAt)
   const rawLineItems = (raw.line_items ?? raw.items ?? raw.products ?? raw.services ?? []) as Record<string, unknown>[]
 
   const rawDiscount =
@@ -500,12 +540,16 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
     status: raw.status,
     status_value: raw.status_value,
   })
+  const statusValue = resolveQuoteStatusValue({
+    status: raw.status,
+    status_value: raw.status_value,
+  })
 
   return {
     uuid: coerceStr(raw.uuid) ?? '',
     quote_number: coerceNum(raw.quote_number ?? raw.number),
     status_key: statusKey,
-    status_value: coerceStr(raw.status_value ?? raw.status) ?? '',
+    status_value: statusValue,
     title: coerceStr(raw.title),
     client: {
       title: {
@@ -524,7 +568,7 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
       email: coerceStr(clientRaw.email ?? raw.email) ?? '',
     },
     sent_at: coerceStr(raw.sent_at ?? raw.send_at ?? raw.sent_on ?? raw.sent_date),
-    approved_at: coerceStr(raw.approved_at ?? raw.approved_on ?? raw.signature_date),
+    approved_at: approvedAt,
     intro: mapQuoteIntroduction(raw),
     client_message: coerceStr(raw.client_message ?? raw.clientMessage ?? raw.message),
     contract_disclaimer: coerceStr(raw.contract_disclaimer ?? raw.disclaimer ?? raw.terms),
@@ -576,18 +620,34 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
     tax_details: taxDetails,
     client_view: mapQuoteClientView(raw.client_view ?? raw.clientView),
     deposit:
-      depositRaw.payment_schedule_mode || depositRaw.is_deposit_required
+      depositRaw.payment_schedule_mode != null ||
+      depositRaw.is_deposit_required != null ||
+      depositRaw.monetary_value != null ||
+      depositRaw.payment_schedule_value != null
         ? {
-            required:
-              depositRaw.is_deposit_required === true ||
-              depositRaw.is_deposit_required === 1 ||
-              depositRaw.payment_schedule_mode === '1',
-            mode: coerceStr(depositRaw.mode ?? depositRaw.payment_schedule_mode ?? '1') ?? '1',
+            required: coerceBool(depositRaw.is_deposit_required),
+            mode:
+              coerceStr(depositRaw.mode ?? depositRaw.payment_schedule_mode) ??
+              '1',
+            value_type: coerceStr(
+              depositRaw.value_type ??
+                depositRaw.payment_schedule_value_type ??
+                depositRaw.paymentScheduleValueType,
+            ),
             value: coerceNum(
-              depositRaw.value ?? depositRaw.payment_schedule_value ?? depositRaw.deposit_value,
+              depositRaw.value ??
+                depositRaw.payment_schedule_value ??
+                depositRaw.deposit_value,
             ),
             monetary_value: coerceNum(
-              depositRaw.monetary_value ?? depositRaw.monetaryValue ?? depositRaw.deposit_amount,
+              depositRaw.monetary_value ??
+                depositRaw.monetaryValue ??
+                depositRaw.deposit_amount,
+            ),
+            description: coerceStr(
+              depositRaw.payment_schedule_description ??
+                depositRaw.description ??
+                depositRaw.paymentScheduleDescription,
             ),
             schedule_rows: Array.isArray(scheduleRowsRaw)
               ? scheduleRowsRaw.map((row: Record<string, unknown>) => ({
@@ -600,14 +660,42 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
               : [],
           }
         : undefined,
-    signature:
-      signatureRaw.image_url || signatureRaw.image || signatureRaw.url
-        ? {
-            image_url:
-              coerceStr(signatureRaw.image_url ?? signatureRaw.image ?? signatureRaw.url) ?? '',
-            date:
-              coerceStr(signatureRaw.date ?? signatureRaw.signed_at ?? raw.approved_at) ?? '',
-          }
-        : undefined,
+    signature,
+  }
+}
+
+function mapQuoteSignature(
+  raw: unknown,
+  approvedAt?: string,
+): QuoteDetailSignature | undefined {
+  if (typeof raw === 'string' && raw.trim()) {
+    return {
+      image_url: raw.trim(),
+      date: approvedAt ?? '',
+    }
+  }
+
+  const signatureRaw = asRecord(raw)
+  if (!signatureRaw) return undefined
+
+  const imageUrl = coerceStr(
+    signatureRaw.image_url ??
+      signatureRaw.image ??
+      signatureRaw.url ??
+      signatureRaw.src ??
+      signatureRaw.path,
+  )
+  if (!imageUrl) return undefined
+
+  return {
+    image_url: imageUrl,
+    date:
+      coerceStr(
+        signatureRaw.date ??
+          signatureRaw.signed_at ??
+          signatureRaw.approved_at,
+      ) ??
+      approvedAt ??
+      '',
   }
 }
