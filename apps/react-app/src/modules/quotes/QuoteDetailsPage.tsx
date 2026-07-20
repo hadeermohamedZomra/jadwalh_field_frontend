@@ -139,6 +139,9 @@ export function QuoteDetailsPage() {
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<QuoteProductServiceItem | null>(null);
+  /** Hydrated from GET line-items/:id — not from quote view products. */
+  const [productModalInitial, setProductModalInitial] =
+    useState<AddServiceProductInitialData | null>(null);
   const [isTextOnlyModalOpen, setIsTextOnlyModalOpen] = useState(false);
   const [editingTextOnlyItem, setEditingTextOnlyItem] =
     useState<QuoteProductServiceItem | null>(null);
@@ -154,6 +157,7 @@ export function QuoteDetailsPage() {
     useState<Record<string, string[]> | null>(null);
   const createCatalogProductPayloadRef =
     useRef<ProductServiceSettingsPayload | null>(null);
+  /** Snapshot when opening edit — stable for `delete_image` even if `productModalInitial` is cleared before save resolves. */
   const lineModalSnapshotForDeleteImageRef =
     useRef<AddServiceProductInitialData | null>(null);
 
@@ -172,6 +176,7 @@ export function QuoteDetailsPage() {
   const closeServiceModal = useCallback(() => {
     setIsAddServiceModalOpen(false);
     setEditingServiceItem(null);
+    setProductModalInitial(null);
     setProductModalBackendError(null);
     lineModalSnapshotForDeleteImageRef.current = null;
   }, []);
@@ -263,34 +268,22 @@ export function QuoteDetailsPage() {
         lineIdOverride ??
         (editingServiceItem
           ? parseQuoteLineItemId(editingServiceItem.id)
+          : undefined) ??
+        (productModalInitial?.lineId
+          ? parseQuoteLineItemId(productModalInitial.lineId)
           : undefined);
       if (lineId == null || lineId <= 0) return;
       const formData = buildQuoteLineItemFormData(data, numericId, {
         editingLineId: lineId,
         modalInitial:
-          lineModalSnapshotForDeleteImageRef.current ??
-          (editingServiceItem
-            ? {
-                lineId: editingServiceItem.id,
-                productId: editingServiceItem.productId,
-                title: editingServiceItem.title,
-                description: editingServiceItem.description,
-                qty: editingServiceItem.qty,
-                unitPrice: editingServiceItem.unitPrice,
-                unitCost: editingServiceItem.unitCost,
-                markupPercent: editingServiceItem.markupPercent,
-                attachments: editingServiceItem.attachments,
-                is_optional: editingServiceItem.is_optional,
-                is_selected: editingServiceItem.is_selected,
-              }
-            : null),
+          lineModalSnapshotForDeleteImageRef.current ?? productModalInitial,
       });
       updateLineMutation.mutate({
         productId: lineId,
         payload: quoteLinePayloadAsFormData(formData),
       });
     },
-    [editingServiceItem, numericId, updateLineMutation],
+    [editingServiceItem, numericId, productModalInitial, updateLineMutation],
   );
 
   const createCatalogProductMutation = useCreateSettingsProductService(
@@ -370,6 +363,7 @@ export function QuoteDetailsPage() {
           ...productServiceShowToModalInitial(row),
           lineId: itemId,
         };
+        setProductModalInitial(initial);
         lineModalSnapshotForDeleteImageRef.current = {
           ...initial,
           attachments: (initial.attachments ?? []).map((a) => ({ ...a })),
@@ -756,6 +750,7 @@ export function QuoteDetailsPage() {
                 canUpdate={hasUpdate}
                 onAdd={() => {
                   setEditingServiceItem(null);
+                  setProductModalInitial(null);
                   setProductModalBackendError(null);
                   lineModalSnapshotForDeleteImageRef.current = null;
                   setIsAddServiceModalOpen(true);
@@ -872,39 +867,32 @@ export function QuoteDetailsPage() {
         backendError={productModalBackendError ?? undefined}
         onClearBackendError={() => setProductModalBackendError(null)}
         onClose={closeServiceModal}
-        initialData={
-          editingServiceItem
-            ? {
-                lineId: editingServiceItem.id,
-                productId: editingServiceItem.productId,
-                title: editingServiceItem.title,
-                description: editingServiceItem.description,
-                qty: editingServiceItem.qty,
-                unitPrice: editingServiceItem.unitPrice,
-                unitCost: editingServiceItem.unitCost,
-                markupPercent: editingServiceItem.markupPercent,
-                attachments: editingServiceItem.attachments,
-                is_optional: editingServiceItem.is_optional,
-                is_selected: editingServiceItem.is_selected,
-              }
-            : null
-        }
+        initialData={productModalInitial}
         onSave={(payload) => {
-          if (
-            editingServiceItem &&
-            parseQuoteLineItemId(editingServiceItem.id)
-          ) {
-            handleUpdateLine(payload);
+          const editingLineId =
+            (editingServiceItem
+              ? parseQuoteLineItemId(editingServiceItem.id)
+              : undefined) ??
+            (productModalInitial?.lineId
+              ? parseQuoteLineItemId(productModalInitial.lineId)
+              : undefined);
+          if (editingLineId != null && editingLineId > 0) {
+            handleUpdateLine(payload, editingLineId);
           } else {
             handleAddLine(payload);
           }
         }}
         onCreateNewProduct={(draft) => {
+          const editingLineId =
+            (editingServiceItem
+              ? parseQuoteLineItemId(editingServiceItem.id)
+              : undefined) ??
+            (productModalInitial?.lineId
+              ? parseQuoteLineItemId(productModalInitial.lineId)
+              : undefined);
           setPendingCreatedProductFlow({
             draft,
-            editingLineId: editingServiceItem
-              ? (parseQuoteLineItemId(editingServiceItem.id) ?? null)
-              : null,
+            editingLineId: editingLineId ?? null,
           });
           createCatalogProductPayloadRef.current =
             lineDraftToSettingsProductPayload(draft);
