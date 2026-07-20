@@ -155,7 +155,7 @@ export function QuoteDetailsPage() {
     if (!quote?.deposit || !computedFinancials) return undefined
     const d = quote.deposit
     const isPercent = d.value_type === '1'
-    if (isPercent && d.value != null && !(d.monetary_value != null && d.monetary_value > 0)) {
+    if (isPercent && d.value != null && Number.isFinite(d.value)) {
       return roundMoney2((computedFinancials.total * d.value) / 100)
     }
     return d.monetary_value
@@ -765,8 +765,7 @@ function QuotePaymentSchedule({
   const rows = deposit.schedule_rows ?? []
 
   const resolveMonetary = (value?: number, monetary?: number) => {
-    if (monetary != null && monetary > 0) return monetary
-    if (isPercent && value != null) {
+    if (isPercent && value != null && Number.isFinite(value)) {
       return roundMoney2((computedTotal * value) / 100)
     }
     return monetary ?? 0
