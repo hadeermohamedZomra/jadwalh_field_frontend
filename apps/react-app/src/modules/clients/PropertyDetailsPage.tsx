@@ -369,6 +369,7 @@ export function PropertyDetailsPage() {
           addContact.isPending ||
           editContact.isPending
         }
+        isPropertyBilling={true}
         initialValues={
           contactInAddressValues ? contactInAddressValues : undefined
         }

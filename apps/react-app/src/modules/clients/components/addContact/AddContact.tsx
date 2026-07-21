@@ -46,6 +46,7 @@ export interface AddContactModalProps {
   initialValues?: Contact;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
   externalErrors?: Record<string, string>;
+  isPropertyBilling?: boolean;
 }
 
 export function AddContactModal({
@@ -55,6 +56,7 @@ export function AddContactModal({
   isSubmitting = false,
   initialValues,
   externalErrors,
+  isPropertyBilling = false,
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const [isLocalSubmitting, setIsLocalSubmitting] = useState(false);
@@ -476,7 +478,9 @@ export function AddContactModal({
                   checked={field.value ?? false}
                   change={(checked) => field.onChange(checked)}
                   label={formatMessage({
-                    id: "clients.addContact.billingContact",
+                    id: isPropertyBilling
+                      ? "clients.addContact.billingProperty"
+                      : "clients.addContact.billingContact",
                   })}
                 />
               )}

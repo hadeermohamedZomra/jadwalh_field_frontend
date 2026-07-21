@@ -2275,6 +2275,7 @@
   "clients.addContact.lastName": "Last name",
   "clients.addContact.role": "Role",
   "clients.addContact.billingContact": "Mark as billing contact",
+  "clients.addContact.billingProperty": "Mark as billing property",
   "clients.addContact.communication": "Communication",
   "clients.addContact.countryCode": "Country code",
   "clients.addContact.phoneNumber": "Phone number",
@@ -2329,7 +2330,7 @@
   "addClient.selected": "selected",
   "addClient.billingSection": "Billing Details",
   "addClient.billingContact": "Billing contact",
-  "addClient.vatAccountNumber": "Vat account number (Optional)",
+  "addClient.vatAccountNumber": "Vat account number",
   "addClient.vatAccountNumberPlaceholder": "Enter vat account number",
   "common.goBackHome": "Go back to home",
 

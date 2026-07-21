@@ -1928,6 +1928,7 @@
   "clients.addContact.lastName": "اسم العائلة",
   "clients.addContact.role": "الدور",
   "clients.addContact.billingContact": "تعيين كجِهة اتصال الفوترة  ",
+  "clients.addContact.billingProperty": "تعيين كـ مقر الفوترة الرئيسي",
   "clients.addContact.communication": "التواصل",
   "clients.addContact.countryCode": "رمز الدولة",
   "clients.addContact.phoneNumber": "رقم الهاتف",
