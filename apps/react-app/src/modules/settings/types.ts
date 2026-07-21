@@ -62,6 +62,15 @@ export interface CompanyTaxGroup {
   member_tax_ids?: number[];
 }
 
+export interface FinanceAccount {
+  client_id: string;
+  id?: number;
+  title_en: string;
+  title_ar: string;
+  account_type: "bank" | "cash";
+  is_system?: boolean;
+}
+
 export interface CompanyFormData {
   company_name: string;
   phone_country_code: string;
@@ -74,6 +83,7 @@ export interface CompanyFormData {
   default_tax_id: number | null;
   tax_rates: CompanyTaxRate[];
   tax_groups: CompanyTaxGroup[];
+  finance_accounts: FinanceAccount[];
   address_title: string;
   street_1: string;
   city: string;

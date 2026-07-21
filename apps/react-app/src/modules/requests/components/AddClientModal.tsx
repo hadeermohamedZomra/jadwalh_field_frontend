@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import { Modal } from "@jadwalh-field/ui";
+import { Modal, SyncfusionCheckbox, SyncfusionInput } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import {
   useAddClient,
@@ -22,6 +22,7 @@ import {
 import {
   buildAddDto,
   getCustomLeadSources,
+  syncfusionChangeHandler,
 } from "@/modules/clients/components/clientForm/utils/form";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
 import {
@@ -45,11 +46,14 @@ const DEFAULT_CLIENT_VALUES: ClientFormData = {
   last_name: "",
   company_name: "",
   is_company: false,
+  language: 2,
   phone_country_code: getBrowserDialCode(),
   phone_national_number: "",
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+  billing_contact: false,
+  vat_account_number: "",
   custom_fields: {},
 };
 
@@ -69,7 +73,8 @@ export function AddClientModal({
   onClose,
   onSuccess,
 }: AddClientModalProps) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
+  const isRTL = locale === "ar";
 
   const hasStore = useHasPermission("clients.store");
   const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
@@ -182,6 +187,9 @@ export function AddClientModal({
       lead_source_id: data.lead_source_id,
       communication_settings: data.communication_settings,
       custom_fields: data.custom_fields,
+      language: data.language,
+      billing_contact: data.billing_contact,
+      vat_account_number: data.vat_account_number,
     };
     const dto = buildAddDto(clientFormData, [], [], {
       clientCustomFieldDefinitions,
@@ -276,6 +284,7 @@ export function AddClientModal({
         onClose={onClose}
         title={formatMessage({ id: "addClient.modalTitle" })}
         maxWidth="548px"
+        className="modal-scroll-layout "
         buttons={[
           {
             click: onClose,
@@ -294,14 +303,15 @@ export function AddClientModal({
           },
         ]}
       >
-        <FormProvider {...methods}>
-          <form
-            className="flex flex-col gap-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSubmit();
-            }}
-          >
+        <div className="modal-scroll-body p-6">
+          <FormProvider {...methods}>
+            <form
+              className="flex flex-col gap-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                onSubmit();
+              }}
+            >
             <PrimaryContactSection hideHeader />
 
             <CommunicationSection
@@ -320,6 +330,38 @@ export function AddClientModal({
                   : undefined
               }
             />
+            <div className="flex flex-col gap-4">
+              <h3 className="text-base font-semibold text-[#111827]">
+                {formatMessage({ id: "addClient.billingSection" })}
+              </h3>
+              <Controller
+                name="billing_contact"
+                control={methods.control}
+                render={({ field }) => (
+                  <SyncfusionCheckbox
+                    checked={field.value}
+                    change={(checked) => field.onChange(checked)}
+                    label={formatMessage({ id: "addClient.billingContact" })}
+                    enableRtl={isRTL}
+                  />
+                )}
+              />
+              <Controller
+                name="vat_account_number"
+                control={methods.control}
+                render={({ field }) => (
+                  <SyncfusionInput
+                    id="client-vat-account"
+                    label={formatMessage({ id: "addClient.vatAccountNumber" })}
+                    placeholder={formatMessage({ id: "addClient.vatAccountNumberPlaceholder" })}
+                    value={field.value}
+                    change={syncfusionChangeHandler(field.onChange)}
+                    error={!!methods.formState.errors.vat_account_number}
+                  />
+                )}
+              />
+            </div>
+
             {clientCustomFieldDefinitions.length > 0 && (
               <div className="flex flex-col gap-4">
                 <h3 className="text-base font-semibold text-[#111827]">
@@ -333,6 +375,7 @@ export function AddClientModal({
             )}
           </form>
         </FormProvider>
+        </div>
       </Modal>
 
       <CreateLeadSourcePopup

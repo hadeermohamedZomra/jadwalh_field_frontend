@@ -5,12 +5,14 @@ import { FormProvider, useForm } from "react-hook-form";
 import {
   useGetCompanyDetails,
   useSetCompanyDetails,
+  useGetFinanceAccounts,
 } from "@/services/settings-service";
 import { useGetTimezone } from "@/services/global-service";
 import { CompanyDetailsTab } from "./CompanyDetailsTab";
 import { CompanyDetailsSkeleton } from "./CompanyDetailsSkeleton";
 import { BusinessHoursTab } from "./BusinessHoursTab";
-import type { CompanyFormData, FormErrors } from "../../types";
+import FinanceAccountsSection from "./FinanceAccountsSection";
+import type { CompanyFormData, FinanceAccount, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
 import {
   TaxSettingsSection,
@@ -45,6 +47,7 @@ export default function CompanyProfile() {
   );
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
+  const { data: financeAccountsFromApi } = useGetFinanceAccounts();
   const { data: timezonesList } = useGetTimezone();
   const permissions = useSelector(getPermissions);
 
@@ -76,6 +79,26 @@ export default function CompanyProfile() {
   const defaultTaxIdFromSummary =
     taxSummary?.default_tax_id ?? defaultTaxIdFromTaxLists(taxRatesForForm, taxGroupsForForm);
 
+  const defaultFinanceAccounts: FinanceAccount[] =
+    financeAccountsFromApi?.length
+      ? financeAccountsFromApi
+      : (companyDetailsData?.finance_accounts ?? [
+          {
+            client_id: "sys-bank",
+            title_en: "Bank Account",
+            title_ar: "حساب بنكي",
+            account_type: "bank" as const,
+            is_system: true,
+          },
+          {
+            client_id: "sys-cash",
+            title_en: "Cash Account",
+            title_ar: "حساب نقدي",
+            account_type: "cash" as const,
+            is_system: true,
+          },
+        ]);
+
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
     phone_country_code: hasSavedPhoneCode
@@ -90,6 +113,7 @@ export default function CompanyProfile() {
     default_tax_id: defaultTaxIdFromSummary,
     tax_rates: taxRatesForForm,
     tax_groups: taxGroupsForForm,
+    finance_accounts: defaultFinanceAccounts,
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",
@@ -143,7 +167,7 @@ export default function CompanyProfile() {
     } else {
       setFormReady(false);
     }
-  }, [companyDetailsData, isCompanyDetailsLoading, reset, formState.isDirty]);
+  }, [companyDetailsData, isCompanyDetailsLoading, financeAccountsFromApi, reset, formState.isDirty]);
 
   // Auto-set timezone from browser only when backend sent no timezone (main-app parity)
   useEffect(() => {
@@ -339,6 +363,7 @@ export default function CompanyProfile() {
                 onShortAddressValidChange={setShortAddressValid}
               />
               <TaxSettingsSection />
+              <FinanceAccountsSection />
               <RegionalDetails formErrors={errors} />
             </div>
             <BusinessHoursTab />

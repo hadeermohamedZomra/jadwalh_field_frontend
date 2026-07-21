@@ -204,6 +204,8 @@ export function buildAddDto(
     last_name: formData.last_name,
     company_name: formData.company_name,
     is_company: formData.is_company,
+    billing_contact: formData.billing_contact,
+    vat_account_number: formData.vat_account_number,
     language:
       formData.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: formData.phone_country_code,

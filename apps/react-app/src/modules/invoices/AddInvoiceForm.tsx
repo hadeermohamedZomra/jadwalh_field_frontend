@@ -338,18 +338,22 @@ export function AddInvoiceForm() {
     getSuccessMessageId: () =>
       isInvoiceSendSavePending()
         ? "invoices.form.saveSuccess"
-        : saveIntentRef.current === "sent"
-          ? "invoices.form.sendSuccess"
-          : "invoices.form.saveSuccess",
+        : saveIntentRef.current === "verified"
+          ? "invoices.form.verifiedSuccess"
+          : saveIntentRef.current === "sent"
+            ? "invoices.form.sendSuccess"
+            : "invoices.form.saveSuccess",
   });
   const updateInvoiceMutation = useUpdateInvoice({
     ...invoiceMutationSharedOptions,
     getSuccessMessageId: () =>
       isInvoiceSendSavePending()
         ? "invoices.form.updateSuccess"
-        : saveIntentRef.current === "sent"
-          ? "invoices.form.sendSuccess"
-          : "invoices.form.updateSuccess",
+        : saveIntentRef.current === "verified"
+          ? "invoices.form.verifiedSuccess"
+          : saveIntentRef.current === "sent"
+            ? "invoices.form.sendSuccess"
+            : "invoices.form.updateSuccess",
   });
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -2064,6 +2068,7 @@ export function AddInvoiceForm() {
       customFieldValues:
         getValues("custom_fields") ?? formData.custom_fields ?? {},
       sendEmail: saveIntent === "sent" ? sendEmail : undefined,
+      verify: saveIntent === "verified",
     });
   };
 
@@ -2389,6 +2394,7 @@ export function AddInvoiceForm() {
           onBack={handleBack}
           onSaveDraft={() => attemptSave("draft")}
           onSend={() => void attemptOpenSendEmailModal()}
+          onVerify={() => attemptSave("verified")}
           isSaving={isSaving}
           isEditMode={isEditMode}
           titleKey={
