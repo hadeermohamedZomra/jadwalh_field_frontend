@@ -15,7 +15,6 @@ import type {
   ClientsListResponse,
   AllClientsListResponse,
   ClientDetailedListResponse,
-  ClientDetailedListItemApi,
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,

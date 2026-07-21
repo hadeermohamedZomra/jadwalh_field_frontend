@@ -11,7 +11,7 @@ import type {
   PropertyAddressApi,
   PropertyAddressViewApi,
 } from "@/services/types";
-import { DEFAULT_CLIENT_LANGUAGE_KEY, resolveClientLanguageKey } from "./clientLanguage";
+import {  resolveClientLanguageKey } from "./clientLanguage";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import type {
   Client,

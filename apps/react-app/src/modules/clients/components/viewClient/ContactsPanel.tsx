@@ -27,8 +27,6 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
       : contact.phone;
   const showActions = onEdit != null || onDelete != null;
 
-  console.log("contact", contact);
-
   return (
     <div className="flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex-1 flex flex-col gap-1 min-w-0">
