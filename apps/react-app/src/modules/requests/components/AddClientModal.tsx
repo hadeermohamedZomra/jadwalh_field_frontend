@@ -52,7 +52,7 @@ const DEFAULT_CLIENT_VALUES: ClientFormData = {
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
-  billing_contact: false,
+  is_billing: false,
   vat_account_number: "",
   custom_fields: {},
 };
@@ -188,7 +188,7 @@ export function AddClientModal({
       communication_settings: data.communication_settings,
       custom_fields: data.custom_fields,
       language: data.language,
-      billing_contact: data.billing_contact,
+      is_billing: data.is_billing,
       vat_account_number: data.vat_account_number,
     };
     const dto = buildAddDto(clientFormData, [], [], {
@@ -335,7 +335,7 @@ export function AddClientModal({
                 {formatMessage({ id: "addClient.billingSection" })}
               </h3>
               <Controller
-                name="billing_contact"
+                name="is_billing"
                 control={methods.control}
                 render={({ field }) => (
                   <SyncfusionCheckbox

@@ -2,10 +2,9 @@ import type {
   AddressFormData,
   ClientContact,
   ClientFormData,
-  CommunicationSettings,
   ContactFormData,
   PropertyAddress,
-} from '../../../types'
+} from "../../../types";
 import type {
   CustomFieldRenderDefinition,
   CustomFieldsFormMap,
@@ -13,72 +12,71 @@ import type {
 import { buildCustomFieldsJsonPayload } from "@/modules/customFields/form/customFieldFormValues";
 import type {
   AddClientDto,
-  ClientCommunicationSettingsDto,
   ClientContactDto,
   Contact,
   EditClientDto,
   LeadSourceApi,
   PropertyAddressDto,
-  type CustomFieldJsonDtoRow,
-} from '@/services/types'
-import { DEFAULT_CLIENT_LANGUAGE_KEY } from '../../../utils/clientLanguage'
+  CustomFieldJsonDtoRow,
+} from "@/services/types";
+import { DEFAULT_CLIENT_LANGUAGE_KEY } from "../../../utils/clientLanguage";
 
-export const MAX_NAME_LENGTH = 100
-export const MAX_COMPANY_NAME_LENGTH = 100
-export const MAX_ROLE_LENGTH = 100
-export const MAX_ADDRESS_LENGTH = 100
-export const MAX_LEAD_SOURCE_LENGTH = 50
+export const MAX_NAME_LENGTH = 100;
+export const MAX_COMPANY_NAME_LENGTH = 100;
+export const MAX_ROLE_LENGTH = 100;
+export const MAX_ADDRESS_LENGTH = 100;
+export const MAX_LEAD_SOURCE_LENGTH = 50;
 
 /** @deprecated Legacy fallback when the API omits `is_custom` on all items. */
-const BUILTIN_LEAD_SOURCE_COUNT = 5
+const BUILTIN_LEAD_SOURCE_COUNT = 5;
 
 export function leadSourcesDefineCustomViaApi(
   leadSources: LeadSourceApi[],
 ): boolean {
   return leadSources.some(
     (s) => s.is_custom !== undefined && s.is_custom !== null,
-  )
+  );
 }
 
 /** True when the API marks this row as a custom (user-created) lead source. */
 export function isCustomLeadSourceItem(source: LeadSourceApi): boolean {
-  return source.is_custom === true || source.is_custom === 1
+  return source.is_custom === true || source.is_custom === 1;
 }
 
 export function isCustomLeadSourceSelection(
   leadSources: LeadSourceApi[],
   selectedId: string | undefined,
 ): boolean {
-  if (!selectedId) return false
-  const item = leadSources.find((x) => String(x.id) === selectedId)
-  if (!item) return false
+  if (!selectedId) return false;
+  const item = leadSources.find((x) => String(x.id) === selectedId);
+  if (!item) return false;
   if (leadSourcesDefineCustomViaApi(leadSources)) {
-    return isCustomLeadSourceItem(item)
+    return isCustomLeadSourceItem(item);
   }
-  const idx = leadSources.findIndex((x) => String(x.id) === selectedId)
-  return idx >= BUILTIN_LEAD_SOURCE_COUNT
+  const idx = leadSources.findIndex((x) => String(x.id) === selectedId);
+  return idx >= BUILTIN_LEAD_SOURCE_COUNT;
 }
 
 export function getCustomLeadSources(
   leadSources: LeadSourceApi[],
 ): LeadSourceApi[] {
   if (leadSourcesDefineCustomViaApi(leadSources)) {
-    return leadSources.filter(isCustomLeadSourceItem)
+    return leadSources.filter(isCustomLeadSourceItem);
   }
-  return leadSources.slice(BUILTIN_LEAD_SOURCE_COUNT)
+  return leadSources.slice(BUILTIN_LEAD_SOURCE_COUNT);
 }
 
 export function hasAnyCustomLeadSource(leadSources: LeadSourceApi[]): boolean {
   if (leadSourcesDefineCustomViaApi(leadSources)) {
-    return leadSources.some(isCustomLeadSourceItem)
+    return leadSources.some(isCustomLeadSourceItem);
   }
-  return leadSources.length > BUILTIN_LEAD_SOURCE_COUNT
+  return leadSources.length > BUILTIN_LEAD_SOURCE_COUNT;
 }
 
 export function syncfusionChangeHandler(
   onChange: (value: string) => void,
 ): (e: { value?: string }) => void {
-  return (e) => onChange(e?.value ?? '')
+  return (e) => onChange(e?.value ?? "");
 }
 
 export function maxLengthChangeHandler(
@@ -86,38 +84,28 @@ export function maxLengthChangeHandler(
   maxLength: number,
 ): (e: { value?: string }) => void {
   return (e) => {
-    const val = e?.value ?? ''
-    if (val.length <= maxLength) onChange(val)
-  }
+    const val = e?.value ?? "";
+    if (val.length <= maxLength) onChange(val);
+  };
 }
 
-function normalizeTitleToNumber(value: string | number | null | undefined): number {
-  if (value == null) return 0
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : 0
+function normalizeTitleToNumber(
+  value: string | number | null | undefined,
+): number {
+  if (value == null) return 0;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function normalizeLeadSourceId(value: string): number {
-  if (!value) return 0
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : 0
-}
-
-function communicationToDto(
-  communication: CommunicationSettings,
-): ClientCommunicationSettingsDto {
-  return {
-    outstanding_quote_follow_ups: communication.outstanding_quote_follow_ups,
-    overdue_invoice_follow_ups: communication.overdue_invoice_follow_ups,
-    upcoming_assessment_or_visit_reminders:
-      communication.upcoming_assessment_or_visit_reminders,
-    job_closure_follow_ups: communication.job_closure_follow_ups,
-  }
+  if (!value) return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function mapContactsToDto(contacts: ClientContact[]): ClientContactDto[] {
-  return contacts.map((c) => mapContactToDto(c))
+  return contacts.map((c) => mapContactToDto(c));
 }
 
 /** Map a single contact for add/edit contact API (POST/PUT .../contacts). */
@@ -128,21 +116,21 @@ export function mapContactToContactApi(contact: ClientContact): Contact {
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
-    language:
-      contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
+    language: contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: contact.phone_country_code,
     phone_national_number: contact.phone_national_number,
     email: contact.email,
+    is_billing: contact.is_billing ?? false,
     job_closure_follow_ups: contact.job_closure_follow_ups,
     upcoming_assessment_or_visit_reminders:
       contact.upcoming_assessment_or_visit_reminders,
     outstanding_quote_follow_ups: contact.outstanding_quote_follow_ups,
     overdue_invoice_follow_ups: contact.overdue_invoice_follow_ups,
-  }
+  };
 }
 
 function mapContactToDto(contact: ClientContact): ClientContactDto {
-  return mapContactToContactApi(contact) as ClientContactDto
+  return mapContactToContactApi(contact) as ClientContactDto;
 }
 
 function mapAddressesToDto(
@@ -152,15 +140,12 @@ function mapAddressesToDto(
   const isAlreadySerializedCustomFields = (
     value: PropertyAddress["custom_fields"],
   ): value is CustomFieldJsonDtoRow[] => {
-    if (!Array.isArray(value)) return false
+    if (!Array.isArray(value)) return false;
     return value.every(
       (row) =>
-        row != null &&
-        typeof row === "object" &&
-        "id" in row &&
-        "value" in row,
-    )
-  }
+        row != null && typeof row === "object" && "id" in row && "value" in row,
+    );
+  };
 
   return addresses.map((address) => ({
     id: address.id,
@@ -175,7 +160,7 @@ function mapAddressesToDto(
           addressCustomFieldDefinitions,
           address.custom_fields,
         ),
-  }))
+  }));
 }
 
 export function buildAddDto(
@@ -188,7 +173,8 @@ export function buildAddDto(
     clientCustomFieldValues?: CustomFieldsFormMap;
   },
 ): AddClientDto {
-  const clientCustomFieldDefinitions = options?.clientCustomFieldDefinitions ?? [];
+  const clientCustomFieldDefinitions =
+    options?.clientCustomFieldDefinitions ?? [];
   const addressCustomFieldDefinitions =
     options?.addressCustomFieldDefinitions ?? [];
 
@@ -197,23 +183,23 @@ export function buildAddDto(
     overdue_invoice_follow_ups: true,
     upcoming_assessment_or_visit_reminders: true,
     job_closure_follow_ups: true,
-  }
+  };
   return {
     title: normalizeTitleToNumber(formData.title),
     first_name: formData.first_name,
     last_name: formData.last_name,
     company_name: formData.company_name,
     is_company: formData.is_company,
-    billing_contact: formData.billing_contact,
+    is_billing: formData.is_billing,
     vat_account_number: formData.vat_account_number,
-    language:
-      formData.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
+    language: formData.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: formData.phone_country_code,
     phone_national_number: formData.phone_national_number,
     email: formData.email,
     lead_source_id: normalizeLeadSourceId(formData.lead_source_id),
     job_closure_follow_ups: comm.job_closure_follow_ups,
-    upcoming_assessment_or_visit_reminders: comm.upcoming_assessment_or_visit_reminders,
+    upcoming_assessment_or_visit_reminders:
+      comm.upcoming_assessment_or_visit_reminders,
     outstanding_quote_follow_ups: comm.outstanding_quote_follow_ups,
     overdue_invoice_follow_ups: comm.overdue_invoice_follow_ups,
     contacts: mapContactsToDto(contacts),
@@ -222,7 +208,7 @@ export function buildAddDto(
       clientCustomFieldDefinitions,
       options?.clientCustomFieldValues ?? formData.custom_fields,
     ),
-  }
+  };
 }
 
 export function buildEditDto(
@@ -237,35 +223,39 @@ export function buildEditDto(
 ): EditClientDto {
   return {
     ...buildAddDto(formData, contacts, addresses, options),
-    _method: 'PUT',
-  }
+    _method: "PUT",
+  };
 }
 
-export function normalizeContactFormData(contact: ClientContact): ContactFormData {
+export function normalizeContactFormData(
+  contact: ClientContact,
+): ContactFormData {
   return {
     title: contact.title,
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
-    language:
-      contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
+    language: contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: contact.phone_country_code,
     phone_national_number: contact.phone_national_number,
     email: contact.email,
+    is_billing: contact.is_billing ?? false,
     job_closure_follow_ups: contact.job_closure_follow_ups,
     upcoming_assessment_or_visit_reminders:
       contact.upcoming_assessment_or_visit_reminders,
     outstanding_quote_follow_ups: contact.outstanding_quote_follow_ups,
     overdue_invoice_follow_ups: contact.overdue_invoice_follow_ups,
-  }
+  };
 }
 
-export function normalizeAddressFormData(address: PropertyAddress): AddressFormData {
+export function normalizeAddressFormData(
+  address: PropertyAddress,
+): AddressFormData {
   return {
     title: address.title,
     short_address: address.short_address,
     street: address.street,
     city: address.city,
     province: address.province,
-  }
+  };
 }

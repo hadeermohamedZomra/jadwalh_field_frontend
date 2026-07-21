@@ -90,7 +90,7 @@ export function AddContactModal({
       phone_country_code: "",
       phone_national_number: "",
       email: "",
-      billing_contact: false,
+      is_billing: false,
       outstanding_quote_follow_ups: true,
       overdue_invoice_follow_ups: true,
       upcoming_assessment_or_visit_reminders: true,
@@ -128,7 +128,7 @@ export function AddContactModal({
           phone_country_code: getBrowserDialCode(),
           phone_national_number: "",
           email: "",
-          billing_contact: false,
+          is_billing: false,
           outstanding_quote_follow_ups: true,
           overdue_invoice_follow_ups: true,
           upcoming_assessment_or_visit_reminders: true,
@@ -469,7 +469,7 @@ export function AddContactModal({
             />
 
             <Controller
-              name="billing_contact"
+              name="is_billing"
               control={control}
               render={({ field }) => (
                 <SyncfusionCheckbox

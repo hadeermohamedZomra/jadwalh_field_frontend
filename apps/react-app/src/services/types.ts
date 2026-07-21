@@ -688,6 +688,7 @@ export interface ClientContactApi {
   phone_country_code: string;
   phone_national_number: string;
   email?: string;
+  is_billing?: boolean | number;
   job_closure_follow_ups?: number;
   upcoming_assessment_or_visit_reminders?: number;
   outstanding_quote_follow_ups?: number;
@@ -867,6 +868,8 @@ export interface ClientDetailApi {
   created_at?: string;
   updated_at?: string;
   title_value?: string;
+  is_billing?: boolean | number;
+  vat_account_number?: string;
 }
 
 export type CustomFieldJsonValue =
@@ -950,6 +953,8 @@ export interface AddClientDto {
   contacts: ClientContactDto[];
   addresses: PropertyAddressDto[];
   custom_fields?: CustomFieldJsonDtoRow[];
+  is_billing?: boolean;
+  vat_account_number?: string;
 }
 
 export interface EditClientDto extends AddClientDto {
@@ -1035,7 +1040,7 @@ export interface Contact {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
-  billing_contact?: boolean;
+  is_billing?: boolean;
   outstanding_quote_follow_ups: boolean;
   overdue_invoice_follow_ups: boolean;
   upcoming_assessment_or_visit_reminders: boolean;

@@ -31,6 +31,7 @@ export interface ClientContact {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  is_billing?: boolean;
   job_closure_follow_ups: boolean;
   upcoming_assessment_or_visit_reminders: boolean;
   outstanding_quote_follow_ups: boolean;
@@ -61,7 +62,7 @@ export interface ClientFormData {
   email: string;
   lead_source_id: string;
   communication_settings: CommunicationSettings;
-  billing_contact: boolean;
+  is_billing: boolean;
   vat_account_number: string;
   custom_fields: CustomFieldsFormMap;
 }
@@ -75,6 +76,7 @@ export interface ContactFormData {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  is_billing: boolean;
   job_closure_follow_ups: boolean;
   upcoming_assessment_or_visit_reminders: boolean;
   outstanding_quote_follow_ups: boolean;

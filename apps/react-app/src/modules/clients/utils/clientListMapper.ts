@@ -97,6 +97,7 @@ export function mapAddressContactToFormValues(api: ClientContactApi): ContactDto
     first_name: api.first_name,
     last_name: api.last_name,
     role: api.role,
+    is_billing: Boolean(api.is_billing),
     language: resolveClientLanguageKey(api),
     phone_country_code: api.phone_country_code,
     phone_national_number: api.phone_national_number,
@@ -111,8 +112,8 @@ export function mapAddressContactToFormValues(api: ClientContactApi): ContactDto
 export function mapApiContactToUi(api: ClientContactApi): Contact {
   return {
     id: String(api.id),
-    name: `${api.first_name} ${api.last_name}`,
-    phone: `${api.phone_country_code}${api.phone_national_number}`,
+    name: `${api.first_name ? api.first_name : ''} ${api.last_name ? api.last_name : ''}`,
+    phone: `${api.phone_country_code ? api.phone_country_code : ''} ${api.phone_national_number ? api.phone_national_number : ''}`,
     title: api.title_key !== 0 ? api.title_value : undefined,
     email: api.email ?? '',
   };
@@ -360,6 +361,7 @@ export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayloa
     phone_country_code: c.phone_country_code,
     phone_national_number: c.phone_national_number,
     email: c.email ?? '',
+    is_billing: Boolean(c.is_billing),
     outstanding_quote_follow_ups: Boolean(c.outstanding_quote_follow_ups),
     overdue_invoice_follow_ups: Boolean(c.overdue_invoice_follow_ups),
     upcoming_assessment_or_visit_reminders: Boolean(c.upcoming_assessment_or_visit_reminders),

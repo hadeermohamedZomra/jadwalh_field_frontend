@@ -80,7 +80,7 @@ const DEFAULT_VALUES: ClientFormData = {
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
-  billing_contact: false,
+  is_billing: false,
   vat_account_number: "",
   custom_fields: {},
 };
@@ -141,8 +141,8 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     communication_settings: toCommunicationSettings(
       data.communication_settings ?? data,
     ),
-    billing_contact: mapBoolean((data as any).billing_contact),
-    vat_account_number: (data as any).vat_account_number ?? "",
+    is_billing: mapBoolean(data.is_billing),
+    vat_account_number: data.vat_account_number ?? "",
     custom_fields: {},
   };
 }
@@ -178,6 +178,7 @@ function mapContactResponse(contact: any): ClientContact {
     phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
+    is_billing: mapBoolean(contact.is_billing),
     job_closure_follow_ups: comm.job_closure_follow_ups,
     upcoming_assessment_or_visit_reminders:
       comm.upcoming_assessment_or_visit_reminders,
@@ -735,7 +736,7 @@ export function ClientForm() {
                   />
                   <div className="flex flex-col gap-4 p-6">
                     <Controller
-                      name="billing_contact"
+                      name="is_billing"
                       control={methods.control}
                       render={({ field }) => (
                         <SyncfusionCheckbox
@@ -938,6 +939,7 @@ export function ClientForm() {
                 phone_country_code: editingContact.phone_country_code,
                 phone_national_number: editingContact.phone_national_number,
                 email: editingContact.email,
+                is_billing: editingContact.is_billing ?? false,
                 outstanding_quote_follow_ups:
                   editingContact.outstanding_quote_follow_ups,
                 overdue_invoice_follow_ups:
@@ -963,6 +965,7 @@ export function ClientForm() {
             ),
             phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
+            is_billing: data.is_billing ?? false,
             job_closure_follow_ups: data.job_closure_follow_ups ?? true,
             upcoming_assessment_or_visit_reminders:
               data.upcoming_assessment_or_visit_reminders ?? true,
