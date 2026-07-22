@@ -13,9 +13,12 @@ import {
   getInvoiceDetailPrimaryAction,
   resolveInvoiceDetailActionGroup,
   shouldShowCloseInvoiceInMoreMenu,
+  shouldShowDeleteOrEditInMoreMenu,
   shouldShowSendInvoiceEmailInMoreMenu,
+  shouldShowCancelInvoiceInMoreMenu,
   type InvoiceDetailActionKeyValue,
   type InvoiceDetailPrimaryActionId,
+  InvoiceDetailActionKey,
 } from "../invoice-detail-actions";
 
 function MenuRow({
@@ -67,10 +70,7 @@ export function InvoiceDetailsHeaderActions({
 
   const actionGroup = useMemo(
     () =>
-      resolveInvoiceDetailActionGroup(
-        invoice.statusKey,
-        invoice.statusLabel,
-      ),
+      resolveInvoiceDetailActionGroup(invoice.statusKey, invoice.statusLabel),
     [invoice.statusKey, invoice.statusLabel],
   );
   const primaryAction = useMemo(
@@ -79,6 +79,9 @@ export function InvoiceDetailsHeaderActions({
   );
   const showSendEmailInMore = shouldShowSendInvoiceEmailInMoreMenu(actionGroup);
   const showCloseInvoiceInMore = shouldShowCloseInvoiceInMoreMenu(actionGroup);
+  const showEditDeleteInMore = shouldShowDeleteOrEditInMoreMenu(actionGroup);
+  const showCancelInvoiceInMore =
+    shouldShowCancelInvoiceInMoreMenu(actionGroup);
 
   const invoiceActionMutation = useInvoiceDetailAction(invoiceId, {
     onSuccess: () => setShowCloseInvoiceModal(false),
@@ -123,10 +126,15 @@ export function InvoiceDetailsHeaderActions({
   return (
     <>
       <div className="flex shrink-0 items-center gap-2">
-        <DropdownMenu isRTL={isRTL} width={220} align="right" trigger={moreTrigger}>
+        <DropdownMenu
+          isRTL={isRTL}
+          width={220}
+          align="right"
+          trigger={moreTrigger}
+        >
           {(close) => (
             <div className="py-1">
-              {canDelete ? (
+              {canDelete && showEditDeleteInMore ? (
                 <MenuRow
                   label={intl.formatMessage({ id: "invoices.detail.delete" })}
                   onClick={() => {
@@ -135,7 +143,7 @@ export function InvoiceDetailsHeaderActions({
                   }}
                 />
               ) : null}
-              {canUpdate ? (
+              {canUpdate && showEditDeleteInMore ? (
                 <MenuRow
                   label={intl.formatMessage({ id: "invoices.detail.edit" })}
                   onClick={() => {
@@ -158,10 +166,25 @@ export function InvoiceDetailsHeaderActions({
               ) : null}
               {canUpdate && showSendEmailInMore ? (
                 <MenuRow
-                  label={intl.formatMessage({ id: "invoices.detail.sendEmail" })}
+                  label={intl.formatMessage({
+                    id: "invoices.detail.sendEmail",
+                  })}
                   disabled={isActionPending}
                   onClick={() => {
                     onSendInvoice();
+                    close();
+                  }}
+                />
+              ) : null}
+
+              {canUpdate && showCancelInvoiceInMore ? (
+                <MenuRow
+                  label={intl.formatMessage({
+                    id: "invoices.detail.cancelInvoice",
+                  })}
+                  disabled={isActionPending}
+                  onClick={() => {
+                    runInvoiceAction(InvoiceDetailActionKey.CancelInvoice);
                     close();
                   }}
                 />

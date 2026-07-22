@@ -133,4 +133,7 @@ export interface InvoicesListOverviewStats {
   awaiting_all: number;
   paid: number;
   bad_debt: number;
+  verified: number;
+  partially_paid: number;
+  canceled: number;
 }

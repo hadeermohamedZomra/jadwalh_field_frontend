@@ -12,6 +12,7 @@ export const InvoiceDetailActionKey = {
   CloseWithoutPayment: 4,
   ReopenInvoice: 5,
   UnmarkBadDebt: 6,
+  CancelInvoice: 7,
 } as const;
 
 export type InvoiceDetailActionKeyValue =
@@ -30,6 +31,8 @@ export function getInvoiceActionSuccessMessageId(
     case InvoiceDetailActionKey.ReopenInvoice:
     case InvoiceDetailActionKey.UnmarkBadDebt:
       return "changedSuccessfully";
+    case InvoiceDetailActionKey.CancelInvoice:
+      return "invoices.detail.cancelInvoiceSuccess";
     default:
       return "changedSuccessfully";
   }
@@ -45,6 +48,8 @@ export function getInvoiceActionKeyForPrimaryAction(
       return InvoiceDetailActionKey.ReopenInvoice;
     case "unmark_bad_debt":
       return InvoiceDetailActionKey.UnmarkBadDebt;
+    case "cancel_invoice":
+      return InvoiceDetailActionKey.CancelInvoice;
     default:
       return null;
   }
@@ -56,13 +61,17 @@ export type InvoiceDetailActionGroup =
   | "awaiting_payment"
   | "paid"
   | "bad_debt"
+  | "verified"
+  | "canceled"
+  | "partially_paid"
   | "unknown";
 
 export type InvoiceDetailPrimaryActionId =
   | "send_invoice"
   | "collect_payment"
   | "reopen_invoice"
-  | "unmark_bad_debt";
+  | "unmark_bad_debt"
+  | "cancel_invoice";
 
 export interface InvoiceDetailPrimaryActionConfig {
   id: InvoiceDetailPrimaryActionId;
@@ -82,6 +91,12 @@ export function listFilterStatusKeyToDetailActionGroup(
       return "paid";
     case InvoiceListFilterStatusId.BadDebt:
       return "bad_debt";
+    case InvoiceListFilterStatusId.Canceled:
+      return "canceled";
+    case InvoiceListFilterStatusId.PartiallyPaid:
+      return "partially_paid";
+    case InvoiceListFilterStatusId.Verified:
+      return "verified";
     default:
       return "unknown";
   }
@@ -126,6 +141,16 @@ export function getInvoiceDetailPrimaryAction(
         id: "unmark_bad_debt",
         labelKey: "invoices.detail.unmarkBadDebt",
       };
+    case "verified":
+      return {
+        id: "cancel_invoice",
+        labelKey: "invoices.detail.cancelInvoice",
+      };
+    case "partially_paid":
+      return {
+        id: "cancel_invoice",
+        labelKey: "invoices.detail.cancelInvoice",
+      };
     default:
       return null;
   }
@@ -134,12 +159,38 @@ export function getInvoiceDetailPrimaryAction(
 export function shouldShowSendInvoiceEmailInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  return group === "awaiting_payment" || group === "paid" ;
+  return group === "awaiting_payment" || group === "paid" || group === "partially_paid" || group === "verified";
 }
 
 /** Close invoice appears in the more menu for every known invoice status. */
 export function shouldShowCloseInvoiceInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  return group !== "unknown" && group !== "bad_debt" && group !== "paid";
+  return (
+    group !== "unknown" &&
+    group !== "bad_debt" &&
+    group !== "paid" &&
+    group !== "partially_paid" &&
+    group !== "verified"
+  );
+}
+
+export function shouldShowDeleteOrEditInMoreMenu(
+  group: InvoiceDetailActionGroup,
+): boolean {
+  return (
+    group !== "unknown" &&
+    group !== "paid" &&
+    group !== "partially_paid" &&
+    group !== "verified"
+  );
+}
+
+export function shouldShowCancelInvoiceInMoreMenu(
+  group: InvoiceDetailActionGroup,
+): boolean {
+  return (
+    group !== "unknown" &&
+    (group === "paid" || group === "partially_paid" || group === "verified")
+  );
 }

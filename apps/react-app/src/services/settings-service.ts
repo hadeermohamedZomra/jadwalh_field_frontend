@@ -9,6 +9,8 @@ import type {
   CompanyDetailsApiResponse,
   BusinessProfileApiResponse,
   FinanceAccountApi,
+  AccountApiResponse,
+  AccountCreatePayload,
 } from "./types";
 import type { FinanceAccount } from "@/modules/settings/types";
 import type { CompanyTaxGroup, CompanyTaxRate } from "@/modules/settings/types";
@@ -56,10 +58,16 @@ const taxRateItemUrl = (id: string | number) =>
   `${taxRatesListUrl()}/${encodeURIComponent(String(id))}`;
 
 const financeAccountsListUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/finance-accounts`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/accounts`;
 
 const financeAccountItemUrl = (id: string | number) =>
   `${financeAccountsListUrl()}/${encodeURIComponent(String(id))}`;
+
+const accountsListUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/accounts`;
+
+const accountsItemUrl = (id: string | number) =>
+  `${accountsListUrl()}/${encodeURIComponent(String(id))}`;
 
 function taxAsRecord(v: unknown): Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v)
@@ -466,6 +474,37 @@ export const settingsService = {
   async deleteFinanceAccount(id: string | number): Promise<void> {
     await instance.delete(financeAccountItemUrl(id));
   },
+
+  async getAccounts(): Promise<AccountApiResponse[]> {
+    const { data } = await instance.get<{ data: unknown }>(accountsListUrl());
+    const raw = (data?.data ?? data) as unknown;
+    return Array.isArray(raw) ? (raw as AccountApiResponse[]) : [];
+  },
+
+  async createAccount(
+    input: AccountCreatePayload,
+  ): Promise<AccountApiResponse> {
+    const { data } = await instance.post<{ data: unknown }>(
+      accountsListUrl(),
+      input,
+    );
+    return (data?.data ?? data) as AccountApiResponse;
+  },
+
+  async updateAccount(
+    id: string | number,
+    input: AccountCreatePayload,
+  ): Promise<AccountApiResponse> {
+    const { data } = await instance.put<{ data: unknown }>(
+      accountsItemUrl(id),
+      input,
+    );
+    return (data?.data ?? data) as AccountApiResponse;
+  },
+
+  async deleteAccount(id: string | number): Promise<void> {
+    await instance.delete(accountsItemUrl(id));
+  },
 };
 
 export function useGetBusinessProfile() {
@@ -773,6 +812,72 @@ export function useDeleteFinanceAccount() {
   });
 }
 
+export function useGetAccounts() {
+  return useQuery({
+    queryKey: ["settings", "accounts"],
+    queryFn: () => settingsService.getAccounts(),
+  });
+}
+
+export function useCreateAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: AccountCreatePayload) =>
+      settingsService.createAccount(vars),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "accounts"] });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    },
+  });
+}
+
+export function useUpdateAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...input
+    }: { id: string | number } & AccountCreatePayload) =>
+      settingsService.updateAccount(id, input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "accounts"] });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    },
+  });
+}
+
+export function useDeleteAccount() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string | number) => settingsService.deleteAccount(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "accounts"] });
+      toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    },
+  });
+}
+
 export interface ClientHubSettingsData {
   show_quotes_invoices_menu: boolean;
   require_signature_on_approval: boolean;
@@ -830,7 +935,7 @@ export function useUpdateClientHubSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (values: ClientHubSettingsData) => {
-      const { client_hub_login_url, ...payload } = values;
+      const { ...payload } = values;
       await instance.put(clientHubSettingsUrl(), payload);
     },
     onSuccess: async () => {

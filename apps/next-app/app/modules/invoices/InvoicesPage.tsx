@@ -49,6 +49,8 @@ export function InvoicesPage() {
     [data],
   );
 
+  console.log(invoices);
+
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -172,24 +174,24 @@ export function InvoicesPage() {
             {invoices.map((inv: Invoice) => (
               <ListCard
                 key={inv.id}
-                href={path(`/clienthub/invoices/${inv.id}/pay`)}
-                refCode={inv.refCode}
+                href={path(`/clienthub/invoices/${inv.uuid}/pay`)}
+                refCode={inv.number}
                 status={{
-                  label: inv.statusLabel,
-                  variant: statusVariantMap[inv.statusValue] ?? "default",
+                  label: inv.status_value,
+                  variant: statusVariantMap[inv.status_value.toLowerCase()] ?? "default",
                 }}
-                title={inv.serviceName}
+                title={inv.title}
                 metaItems={[
                   {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
-                    text: inv.dueLabel,
+                    text: inv.due_date ?? t("common.noDueDate"),
                   },
                   {
                     icon: <MapPin size={12.5} strokeWidth={2} />,
                     text: inv.location,
                   },
                 ]}
-                amount={inv.amount}
+                amount={inv.total}
               />
             ))}
 

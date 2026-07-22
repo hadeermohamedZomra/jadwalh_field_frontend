@@ -10,34 +10,26 @@ import {
 /** Invoice record `status_key` from GET `…/member/invoices/:id` (and list rows). */
 export const InvoiceRecordStatusKey = {
   Draft: 1,
-  Sent: 2,
-  Viewed: 3,
-  PartiallyPaid: 4,
-  Paid: 5,
-  Overdue: 6,
-  Voided: 7,
-} as const;
-
-/** @deprecated Legacy 0-based keys — prefer `InvoiceRecordStatusKey`. */
-export const InvoiceStatusEnum = {
-  Draft: 0,
-  Sent: 1,
-  Partial: 2,
-  Paid: 3,
-  Overdue: 4,
-  Void: 5,
+  // Sent: 2,
+  Paid: 2,
+  BadDebt: 3,
+  Verified: 4,
+  PartiallyPaid: 5,
+  Canceled: 6,
 } as const;
 
 /** Backend `status` string values on invoice records. */
 export const INVOICE_STATUS_STRING_TO_KEY: Record<string, number> = {
   draft: InvoiceRecordStatusKey.Draft,
-  sent: InvoiceRecordStatusKey.Sent,
-  viewed: InvoiceRecordStatusKey.Viewed,
-  partiallypaid: InvoiceRecordStatusKey.PartiallyPaid,
-  partially_paid: InvoiceRecordStatusKey.PartiallyPaid,
+  // sent: InvoiceRecordStatusKey.Sent,
   paid: InvoiceRecordStatusKey.Paid,
-  overdue: InvoiceRecordStatusKey.Overdue,
-  voided: InvoiceRecordStatusKey.Voided,
+  bad_debt: InvoiceRecordStatusKey.BadDebt,
+  baddebt: InvoiceRecordStatusKey.BadDebt,
+  verified: InvoiceRecordStatusKey.Verified,
+  partially_paid: InvoiceRecordStatusKey.PartiallyPaid,
+  partiallypaid: InvoiceRecordStatusKey.PartiallyPaid,
+  canceled: InvoiceRecordStatusKey.Canceled,
+  cancelled: InvoiceRecordStatusKey.Canceled,
 };
 
 export type InvoiceStatusKey =
@@ -45,39 +37,28 @@ export type InvoiceStatusKey =
 
 const LABEL_BY_RECORD_KEY: Record<number, string> = {
   [InvoiceRecordStatusKey.Draft]: "Draft",
-  [InvoiceRecordStatusKey.Sent]: "Sent",
-  [InvoiceRecordStatusKey.Viewed]: "Viewed",
-  [InvoiceRecordStatusKey.PartiallyPaid]: "Partially paid",
+  // [InvoiceRecordStatusKey.Sent]: "Sent",
   [InvoiceRecordStatusKey.Paid]: "Paid",
-  [InvoiceRecordStatusKey.Overdue]: "Overdue",
-  [InvoiceRecordStatusKey.Voided]: "Voided",
+  [InvoiceRecordStatusKey.BadDebt]: "Bad Debt",
+  [InvoiceRecordStatusKey.Verified]: "Verified",
+  [InvoiceRecordStatusKey.PartiallyPaid]: "Partially Paid",
+  [InvoiceRecordStatusKey.Canceled]: "Canceled",
 };
 
-const BADGE_BY_RECORD_KEY: Record<number, StatusBadgeStatus> = {
-  [InvoiceRecordStatusKey.Draft]: "pending",
-  [InvoiceRecordStatusKey.Sent]: "new",
-  [InvoiceRecordStatusKey.Viewed]: "new",
-  [InvoiceRecordStatusKey.PartiallyPaid]: "assessment_complete",
-  [InvoiceRecordStatusKey.Paid]: "converted",
-  [InvoiceRecordStatusKey.Overdue]: "overdue",
-  [InvoiceRecordStatusKey.Voided]: "archived",
-};
-
-export const INVOICE_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] =
-  (
-    [
-      InvoiceRecordStatusKey.Draft,
-      InvoiceRecordStatusKey.Sent,
-      InvoiceRecordStatusKey.Viewed,
-      InvoiceRecordStatusKey.PartiallyPaid,
-      InvoiceRecordStatusKey.Paid,
-      InvoiceRecordStatusKey.Overdue,
-      InvoiceRecordStatusKey.Voided,
-    ] as const
-  ).map((key) => ({
-    value: String(key),
-    label: LABEL_BY_RECORD_KEY[key],
-  }));
+export const INVOICE_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] = (
+  [
+    InvoiceRecordStatusKey.Draft,
+    // InvoiceRecordStatusKey.Sent,
+    InvoiceRecordStatusKey.Paid,
+    InvoiceRecordStatusKey.BadDebt,
+    InvoiceRecordStatusKey.Verified,
+    InvoiceRecordStatusKey.PartiallyPaid,
+    InvoiceRecordStatusKey.Canceled,
+  ] as const
+).map((key) => ({
+  value: String(key),
+  label: LABEL_BY_RECORD_KEY[key],
+}));
 
 type ApiEnumRow = {
   value?: string | number;
@@ -107,7 +88,8 @@ export function getInvoiceStatusFilterOptionsFromEnums(
       })
       .filter((o) => o.value !== "");
     return opts.sort(
-      (a, b) => Number(a.value) - Number(b.value) || a.label.localeCompare(b.label),
+      (a, b) =>
+        Number(a.value) - Number(b.value) || a.label.localeCompare(b.label),
     );
   }
 
@@ -165,9 +147,7 @@ export function resolveInvoiceStatus(input: {
   const rawLabel =
     input.status_value != null && String(input.status_value).trim() !== ""
       ? String(input.status_value).trim()
-      : LABEL_BY_RECORD_KEY[listStatusKey] ??
-        LABEL_BY_RECORD_KEY[resolveStatusKeyFromApi(input)] ??
-        "—";
+      : (LABEL_BY_RECORD_KEY[resolveStatusKeyFromApi(input)] ?? "—");
 
   const badge = badgeForInvoiceListFilterStatusKey(listStatusKey);
 

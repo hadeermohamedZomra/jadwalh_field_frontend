@@ -1,4 +1,7 @@
-import type { FilterMultiselectOption, FilterSelectOption } from "@jadwalh-field/ui";
+import type {
+  FilterMultiselectOption,
+  FilterSelectOption,
+} from "@jadwalh-field/ui";
 import type { IntlShape } from "react-intl";
 import type { InvoicesListOverviewStats } from "./types";
 
@@ -19,11 +22,14 @@ export const InvoiceDatePeriodPreset = {
 
 /** Status filter values for the invoices list (URL + UI; mapped to API `status[n]`). */
 export const InvoiceListStatusFilter = {
-  AwaitingPastDue: "awaiting_past_due",
-  AwaitingNotDue: "awaiting_not_due",
+  PastDue: "past_due",
+  NotYetDue: "not_yet_due",
   Draft: "draft",
   Paid: "paid",
   BadDebt: "bad_debt",
+  Verified: "verified",
+  PartiallyPaid: "partially_paid",
+  Canceled: "canceled",
 } as const;
 
 /**
@@ -36,17 +42,22 @@ export const InvoiceListFilterStatusId = {
   Draft: 3,
   Paid: 4,
   BadDebt: 5,
+  Verified: 6,
+  PartiallyPaid: 7,
+  Canceled: 8
 } as const;
 
 /** Overview / toolbar slugs → backend list-filter status id. */
 const INVOICE_LIST_STATUS_TO_API_ID: Record<string, number> = {
-  [InvoiceListStatusFilter.AwaitingPastDue]:
-    InvoiceListFilterStatusId.AwaitingPastDue,
-  [InvoiceListStatusFilter.AwaitingNotDue]:
-    InvoiceListFilterStatusId.AwaitingNotDue,
+  [InvoiceListStatusFilter.PastDue]: InvoiceListFilterStatusId.AwaitingPastDue,
+  [InvoiceListStatusFilter.NotYetDue]: InvoiceListFilterStatusId.AwaitingNotDue,
   [InvoiceListStatusFilter.Draft]: InvoiceListFilterStatusId.Draft,
   [InvoiceListStatusFilter.Paid]: InvoiceListFilterStatusId.Paid,
   [InvoiceListStatusFilter.BadDebt]: InvoiceListFilterStatusId.BadDebt,
+  [InvoiceListStatusFilter.Verified]: InvoiceListFilterStatusId.Verified,
+  [InvoiceListStatusFilter.PartiallyPaid]:
+    InvoiceListFilterStatusId.PartiallyPaid,
+  [InvoiceListStatusFilter.Canceled]: InvoiceListFilterStatusId.Canceled,
 };
 
 export function resolveInvoiceListStatusApiIds(
@@ -182,13 +193,13 @@ export interface InvoiceOverviewStatusConfig {
 
 const OVERVIEW_STATUS_CONFIG: InvoiceOverviewStatusConfig[] = [
   {
-    filterValue: InvoiceListStatusFilter.AwaitingPastDue,
+    filterValue: InvoiceListStatusFilter.PastDue,
     labelKey: "invoices.filter.status.awaitingPastDue",
     dotColor: "#EF4444",
     countFromStats: (s) => s.past_due,
   },
   {
-    filterValue: InvoiceListStatusFilter.AwaitingNotDue,
+    filterValue: InvoiceListStatusFilter.NotYetDue,
     labelKey: "invoices.filter.status.awaitingNotDue",
     dotColor: "#EAB308",
     countFromStats: (s) => s.sent_not_due,
@@ -210,6 +221,24 @@ const OVERVIEW_STATUS_CONFIG: InvoiceOverviewStatusConfig[] = [
     labelKey: "invoices.filter.status.badDebt",
     dotColor: "#6B7280",
     countFromStats: (s) => s.bad_debt,
+  },
+  {
+    filterValue: InvoiceListStatusFilter.Verified,
+    labelKey: "invoices.filter.status.verified",
+    dotColor: "#15803D",
+    countFromStats: (s) => s.verified,
+  },
+  {
+    filterValue: InvoiceListStatusFilter.PartiallyPaid,
+    labelKey: "invoices.filter.status.partiallyPaid",
+    dotColor: "#15803D",
+    countFromStats: (s) => s.partially_paid,
+  },
+  {
+    filterValue: InvoiceListStatusFilter.Canceled,
+    labelKey: "invoices.filter.status.canceled",
+    dotColor: "#6B7280",
+    countFromStats: (s) => s.canceled,
   },
 ];
 
@@ -270,7 +299,9 @@ export function writeDatePeriodToSearchParams(
   }
 }
 
-export function datePeriodFilterIsActive(filter: InvoiceDatePeriodFilter): boolean {
+export function datePeriodFilterIsActive(
+  filter: InvoiceDatePeriodFilter,
+): boolean {
   if (!filter.period) return false;
   if (filter.period === InvoiceDatePeriodPreset.Custom) {
     return !!(filter.from?.trim() || filter.to?.trim());

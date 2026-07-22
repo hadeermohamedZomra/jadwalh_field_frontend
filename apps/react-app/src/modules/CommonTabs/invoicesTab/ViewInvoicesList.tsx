@@ -15,7 +15,6 @@ import {
   deleteInvoice,
   purgeInvoiceDeleteCheckQuery,
   purgeInvoiceQueriesAfterDelete,
-  sendInvoiceById,
   useInfiniteInvoices,
 } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -23,14 +22,12 @@ import { getProfileData } from "@/store/profile.slice";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import {
   apiDateStringToIsoDate,
-  formatDateWithRegionalPattern,
 } from "@/utils/date";
 import { formatInvoiceListTotalAmount } from "@/modules/invoices/invoice-list-card-display";
 import {
   getInvoiceListStatusFilterOptions,
   resolveInvoiceListStatusApiIds,
 } from "@/modules/invoices/invoice-list-filters";
-import { InvoiceListCardMenu } from "@/modules/invoices/components/InvoiceListCardMenu";
 import { InvoiceDeleteConfirmationModal } from "@/modules/invoices/components/InvoiceDeleteConfirmationModal";
 import { ClientTabListCard } from "../../clients/components/ClientTabListCard";
 import { ViewInvoicesListSkeleton } from "./invoiceCardSkeleton";
@@ -50,6 +47,7 @@ export interface ViewInvoicesListProps {
   scope?: ViewInvoicesListScope;
 }
 
+
 function parseCreatedAtMs(value: string | undefined): number {
   const raw = value?.trim();
   if (!raw) return 0;
@@ -58,33 +56,7 @@ function parseCreatedAtMs(value: string | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function resolveInvoiceTabCardTitle(
-  inv: InvoiceListItem,
-  dateFormat: string | undefined,
-  locale: "en" | "ar",
-): string {
-  const subject = inv.subject?.trim();
-  if (subject) return subject;
 
-  const raw =
-    inv.issue_date?.trim() ??
-    inv.issueDate?.trim() ??
-    inv.createdAt?.trim() ??
-    "";
-  if (raw) {
-    const iso = apiDateStringToIsoDate(raw);
-    if (iso) {
-      return formatDateWithRegionalPattern(
-        new Date(`${iso}T12:00:00`),
-        dateFormat,
-        locale,
-      );
-    }
-    return raw;
-  }
-
-  return inv.invoiceNumberDisplay?.trim() || "—";
-}
 
 function formatInvoiceNumberLine(display: string): string {
   const trimmed = display.trim();
@@ -100,13 +72,10 @@ export function ViewInvoicesList({
   scope: scopeProp,
 }: ViewInvoicesListProps = {}) {
   const intl = useIntl();
-  const isRTL = intl.locale.startsWith("ar");
-  const locale = isRTL ? "ar" : "en";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
-  const dateFormat = profileData?.regional_settings?.date_format;
 
   const { clientId, propertyId } = useParams<{
     clientId: string;
@@ -128,7 +97,6 @@ export function ViewInvoicesList({
   const [deleteConfirmInvoiceId, setDeleteConfirmInvoiceId] = useState<
     number | null
   >(null);
-  const [sendingInvoiceId, setSendingInvoiceId] = useState<number | null>(null);
 
   const hasShow = useHasPermission("invoices.show");
   const hasView = useHasPermission("invoices.view");
@@ -283,45 +251,9 @@ export function ViewInvoicesList({
     },
   });
 
-  const sendInvoiceMutation = useMutation({
-    mutationFn: (invoiceId: number) => sendInvoiceById(invoiceId),
-    onMutate: (invoiceId) => {
-      setSendingInvoiceId(invoiceId);
-    },
-    onSuccess: (_data, invoiceId) => {
-      toast.success(formatMessage({ id: "invoices.form.sendSuccess" }));
-      void queryClient.invalidateQueries({
-        queryKey: ["invoices", "view", invoiceId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
-    },
-    onError: (mutationError: unknown) => {
-      const msg = getBackendErrorMessage(mutationError);
-      if (msg) toast.error(msg);
-    },
-    onSettled: () => {
-      setSendingInvoiceId(null);
-    },
-  });
 
-  const handleSendInvoice = useCallback(
-    (inv: InvoiceListItem) => {
-      sendInvoiceMutation.mutate(inv.id);
-    },
-    [sendInvoiceMutation],
-  );
 
-  const handleDeleteInvoice = useCallback((inv: InvoiceListItem) => {
-    setDeleteConfirmInvoiceId(inv.id);
-  }, []);
 
-  const handleOpenInNewTab = useCallback((inv: InvoiceListItem) => {
-    window.open(
-      `${window.location.origin}/invoices/${inv.id}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
-  }, []);
 
   const handleDeleteConfirm = useCallback(() => {
     if (deleteConfirmInvoiceId == null) return;
@@ -331,7 +263,6 @@ export function ViewInvoicesList({
     deleteInvoiceMutation.mutate(id);
   }, [deleteConfirmInvoiceId, deleteInvoiceMutation]);
 
-  const showCardMenu = hasStore || canOpenInvoice;
 
   if (
     scope === "client" &&

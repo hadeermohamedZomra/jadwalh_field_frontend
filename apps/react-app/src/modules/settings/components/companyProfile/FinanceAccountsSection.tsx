@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { useFormContext } from "react-hook-form";
 import {
   DeleteConfirmationModal,
   FieldErrorMessage,
@@ -11,16 +10,37 @@ import {
   type SelectOption,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import type { CompanyFormData, FinanceAccount } from "../../types";
+import type { AccountApiResponse } from "@/services/types";
 import {
-  useCreateFinanceAccount,
-  useUpdateFinanceAccount,
-  useDeleteFinanceAccount,
+  useGetAccounts,
+  useCreateAccount,
+  useUpdateAccount,
+  useDeleteAccount,
 } from "@/services/settings-service";
 
-type CompanyProfileFormData = CompanyFormData;
+const ACCOUNT_TYPE_MAP: Record<number, "bank" | "cash"> = {
+  1: "bank",
+  2: "cash",
+};
 
-const EMPTY_ACCOUNTS: FinanceAccount[] = [];
+function accountTypeToLabel(
+  type: number,
+  formatMessage: ReturnType<typeof useIntl>["formatMessage"],
+): string {
+  const key =
+    type === 1
+      ? "financeAccounts.accountType.bank"
+      : "financeAccounts.accountType.cash";
+  return formatMessage({ id: key });
+}
+
+function typeToSelectValue(type: number): "bank" | "cash" {
+  return ACCOUNT_TYPE_MAP[type] ?? "bank";
+}
+
+function selectValueToType(value: string): number {
+  return value === "cash" ? 2 : 1;
+}
 
 function getAccountTypeOptions(
   formatMessage: ReturnType<typeof useIntl>["formatMessage"],
@@ -39,22 +59,22 @@ function getAccountTypeOptions(
 
 export default function FinanceAccountsSection() {
   const { formatMessage } = useIntl();
-  const { getValues } = useFormContext<CompanyProfileFormData>();
   const isMobile = useMediaQuery("(max-width: 1000px)");
 
-  const accounts = getValues("finance_accounts") ?? EMPTY_ACCOUNTS;
-
-  const createAccount = useCreateFinanceAccount();
-  const updateAccount = useUpdateFinanceAccount();
-  const deleteAccount = useDeleteFinanceAccount();
+  const { data: accounts = [], isLoading } = useGetAccounts();
+  const createAccount = useCreateAccount();
+  const updateAccount = useUpdateAccount();
+  const deleteAccount = useDeleteAccount();
 
   const isMutating =
-    createAccount.isPending || updateAccount.isPending || deleteAccount.isPending;
+    createAccount.isPending ||
+    updateAccount.isPending ||
+    deleteAccount.isPending;
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
+  const [editingAccountId, setEditingAccountId] = useState<number | null>(null);
   const [deleteModalAccountId, setDeleteModalAccountId] = useState<
-    string | null
+    number | null
   >(null);
 
   const modalTitle = editingAccountId
@@ -66,8 +86,8 @@ export default function FinanceAccountsSection() {
     setModalOpen(true);
   }
 
-  function handleOpenEdit(clientId: string) {
-    setEditingAccountId(clientId);
+  function handleOpenEdit(accountId: number) {
+    setEditingAccountId(accountId);
     setModalOpen(true);
   }
 
@@ -77,44 +97,30 @@ export default function FinanceAccountsSection() {
   }
 
   async function handleAdd(data: {
-    title_en: string;
-    title_ar: string;
-    account_type: "bank" | "cash";
+    name_en: string;
+    name_ar: string;
+    type: number;
   }) {
     await createAccount.mutateAsync(data);
     handleCloseModal();
   }
 
   async function handleEdit(
-    clientId: string,
+    accountId: number,
     data: {
-      title_en: string;
-      title_ar: string;
-      account_type: "bank" | "cash";
+      name_en: string;
+      name_ar: string;
+      type: number;
     },
   ) {
-    const account = accounts.find((a) => a.client_id === clientId);
-    if (!account?.id) return;
-    await updateAccount.mutateAsync({ id: account.id, ...data });
+    await updateAccount.mutateAsync({ id: accountId, ...data });
     handleCloseModal();
   }
 
   async function handleDeleteConfirm() {
-    if (!deleteModalAccountId) return;
-    const account = accounts.find(
-      (a) => a.client_id === deleteModalAccountId,
-    );
-    if (account?.id) {
-      await deleteAccount.mutateAsync(account.id);
-    }
+    if (deleteModalAccountId == null) return;
+    await deleteAccount.mutateAsync(deleteModalAccountId);
     setDeleteModalAccountId(null);
-  }
-
-  function getAccountTypeLabel(type: "bank" | "cash") {
-    const option = getAccountTypeOptions(formatMessage).find(
-      (o) => o.value === type,
-    );
-    return option?.text ?? type;
   }
 
   return (
@@ -138,7 +144,11 @@ export default function FinanceAccountsSection() {
         </div>
 
         <div className="p-4">
-          {accounts.length === 0 ? (
+          {isLoading ? (
+            <p className="text-[#6B7280] py-6 text-center text-sm">
+              {formatMessage({ id: "common.loading" })}
+            </p>
+          ) : accounts.length === 0 ? (
             <p className="text-[#6B7280] py-6 text-center text-sm">
               {formatMessage({ id: "financeAccounts.noAccounts" })}
             </p>
@@ -166,32 +176,32 @@ export default function FinanceAccountsSection() {
                 <tbody>
                   {accounts.map((account) => (
                     <tr
-                      key={account.client_id}
+                      key={account.id}
                       className="border-b border-[#E5E7EB] last:border-0"
                     >
                       <td className="py-3 pr-4 font-medium text-[#111827]">
-                        {account.title_en || "—"}
+                        {account.name_en || "—"}
                       </td>
                       <td className="py-3 pr-4 text-[#111827]" dir="rtl">
-                        {account.title_ar || "—"}
+                        {account.name_ar || "—"}
                       </td>
                       <td className="py-3 pr-4 text-[#111827]">
-                        {getAccountTypeLabel(account.account_type)}
+                        {accountTypeToLabel(account.type, formatMessage)}
                       </td>
                       <td className="py-3 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
-                            onClick={() => handleOpenEdit(account.client_id)}
-                            className="text-primary hover:text-primary/80 p-1"
+                            onClick={() => handleOpenEdit(account.id)}
+                            className="text-sm font-medium text-[#111827] hover:underline p-1"
                             disabled={isMutating}
                             title={formatMessage({ id: "edit" })}
                           >
                             {formatMessage({ id: "edit" })}
                           </button>
-                          {account.is_system ? (
+                          {account.is_system_defined ? (
                             <span
-                              className="cursor-not-allowed p-1 text-gray-400 opacity-40"
+                              className="cursor-not-allowed p-1 text-sm font-medium text-[#111827] hover:underline"
                               title={formatMessage({
                                 id: "financeAccounts.cannotDelete",
                               })}
@@ -202,9 +212,9 @@ export default function FinanceAccountsSection() {
                             <button
                               type="button"
                               onClick={() =>
-                                setDeleteModalAccountId(account.client_id)
+                                setDeleteModalAccountId(account.id)
                               }
-                              className="text-red-500 hover:text-red-700 p-1"
+                              className="text-sm font-medium text-[#111827] hover:underline cursor-pointer p-1"
                               disabled={isMutating}
                               title={formatMessage({ id: "remove" })}
                             >
@@ -226,16 +236,20 @@ export default function FinanceAccountsSection() {
         <FinanceAccountModal
           title={modalTitle}
           accounts={accounts}
-          editingClientId={editingAccountId}
+          editingAccountId={editingAccountId}
           onAdd={handleAdd}
           onEdit={handleEdit}
           onClose={handleCloseModal}
           formatMessage={formatMessage}
+          isSystem={
+            editingAccountId != null &&
+            accounts.find((a) => a.id === editingAccountId)?.is_system_defined
+          }
           isPending={isMutating}
         />
       )}
 
-      {deleteModalAccountId && (
+      {deleteModalAccountId != null && (
         <DeleteConfirmationModal
           isOpen
           title={formatMessage({ id: "common.delete" })}
@@ -252,57 +266,60 @@ export default function FinanceAccountsSection() {
 
 interface FinanceAccountModalProps {
   title: string;
-  accounts: FinanceAccount[];
-  editingClientId: string | null;
+  accounts: AccountApiResponse[];
+  editingAccountId: number | null;
   onAdd: (data: {
-    title_en: string;
-    title_ar: string;
-    account_type: "bank" | "cash";
+    name_en: string;
+    name_ar: string;
+    type: number;
   }) => Promise<void>;
   onEdit: (
-    clientId: string,
+    accountId: number,
     data: {
-      title_en: string;
-      title_ar: string;
-      account_type: "bank" | "cash";
+      name_en: string;
+      name_ar: string;
+      type: number;
     },
   ) => Promise<void>;
   onClose: () => void;
   formatMessage: ReturnType<typeof useIntl>["formatMessage"];
+  isSystem?: boolean;
   isPending?: boolean;
 }
 
 function FinanceAccountModal({
   title,
   accounts,
-  editingClientId,
+  editingAccountId,
   onAdd,
   onEdit,
   onClose,
   formatMessage,
+  isSystem,
   isPending,
 }: FinanceAccountModalProps) {
-  const editingAccount = editingClientId
-    ? accounts.find((a) => a.client_id === editingClientId)
-    : undefined;
+  const editingAccount =
+    editingAccountId != null
+      ? accounts.find((a) => a.id === editingAccountId)
+      : undefined;
 
-  const [titleEn, setTitleEn] = useState(editingAccount?.title_en ?? "");
-  const [titleAr, setTitleAr] = useState(editingAccount?.title_ar ?? "");
+  const [nameEn, setNameEn] = useState(editingAccount?.name_en ?? "");
+  const [nameAr, setNameAr] = useState(editingAccount?.name_ar ?? "");
   const [accountType, setAccountType] = useState<"bank" | "cash">(
-    editingAccount?.account_type ?? "bank",
+    editingAccount ? typeToSelectValue(editingAccount.type) : "bank",
   );
 
   const [errors, setErrors] = useState<{
-    title_en?: string;
-    title_ar?: string;
+    name_en?: string;
+    name_ar?: string;
   }>({});
 
   function validate(): boolean {
     const next: typeof errors = {};
-    if (!titleEn.trim())
-      next.title_en = formatMessage({ id: "validation.required" });
-    if (!titleAr.trim())
-      next.title_ar = formatMessage({ id: "validation.required" });
+    if (!nameEn.trim())
+      next.name_en = formatMessage({ id: "validation.required" });
+    if (!nameAr.trim())
+      next.name_ar = formatMessage({ id: "validation.required" });
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -311,12 +328,12 @@ function FinanceAccountModal({
     e.preventDefault();
     if (!validate()) return;
     const data = {
-      title_en: titleEn.trim(),
-      title_ar: titleAr.trim(),
-      account_type: accountType,
+      name_en: nameEn.trim(),
+      name_ar: nameAr.trim(),
+      type: selectValueToType(accountType),
     };
-    if (editingClientId) {
-      await onEdit(editingClientId, data);
+    if (editingAccountId != null) {
+      await onEdit(editingAccountId, data);
     } else {
       await onAdd(data);
     }
@@ -326,35 +343,35 @@ function FinanceAccountModal({
     <Modal title={title} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <SyncfusionInput
-          id="finance-account-title-en"
+          id="finance-account-name-en"
           label={formatMessage({ id: "financeAccounts.accountNameEn" })}
-          value={titleEn}
+          value={nameEn}
           floatLabelType="Never"
           change={(e: { value?: string }) => {
-            setTitleEn(e?.value ?? "");
-            if (errors.title_en)
-              setErrors((prev) => ({ ...prev, title_en: undefined }));
+            setNameEn(e?.value ?? "");
+            if (errors.name_en)
+              setErrors((prev) => ({ ...prev, name_en: undefined }));
           }}
-          error={Boolean(errors.title_en)}
+          error={Boolean(errors.name_en)}
         />
-        {errors.title_en && (
-          <FieldErrorMessage message={errors.title_en} className="mt-0.5" />
+        {errors.name_en && (
+          <FieldErrorMessage message={errors.name_en} className="mt-0.5" />
         )}
 
         <SyncfusionInput
-          id="finance-account-title-ar"
+          id="finance-account-name-ar"
           label={formatMessage({ id: "financeAccounts.accountNameAr" })}
-          value={titleAr}
+          value={nameAr}
           floatLabelType="Never"
           change={(e: { value?: string }) => {
-            setTitleAr(e?.value ?? "");
-            if (errors.title_ar)
-              setErrors((prev) => ({ ...prev, title_ar: undefined }));
+            setNameAr(e?.value ?? "");
+            if (errors.name_ar)
+              setErrors((prev) => ({ ...prev, name_ar: undefined }));
           }}
-          error={Boolean(errors.title_ar)}
+          error={Boolean(errors.name_ar)}
         />
-        {errors.title_ar && (
-          <FieldErrorMessage message={errors.title_ar} className="mt-0.5" />
+        {errors.name_ar && (
+          <FieldErrorMessage message={errors.name_ar} className="mt-0.5" />
         )}
 
         <SyncfusionSelect
@@ -364,6 +381,7 @@ function FinanceAccountModal({
           fields={{ text: "text", value: "value" }}
           value={accountType}
           floatLabelType="Never"
+          enabled={!isSystem}
           change={(e: { value?: string }) => {
             setAccountType((e?.value as "bank" | "cash") ?? "bank");
           }}

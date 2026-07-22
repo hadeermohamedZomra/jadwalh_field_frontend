@@ -101,7 +101,10 @@ import {
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
-import { isProfileEmailVerificationPending, resolveProfileEmailAddress } from "@/utils/profile-email-verification";
+import {
+  isProfileEmailVerificationPending,
+  resolveProfileEmailAddress,
+} from "@/utils/profile-email-verification";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
   readInvoiceContractBlockFromShowRaw,
@@ -309,7 +312,9 @@ export function AddInvoiceForm() {
       if (id == null) return;
 
       markOpenSendInvoiceEmailAfterSave(id);
-      void queryClient.invalidateQueries({ queryKey: ["invoices", "view", id] });
+      void queryClient.invalidateQueries({
+        queryKey: ["invoices", "view", id],
+      });
       navigate(buildInvoiceDetailsOpenSendEmailPath(id), {
         state: { openSendEmail: true as const },
       });
@@ -325,7 +330,8 @@ export function AddInvoiceForm() {
     skipNavigationOnSuccess: () =>
       isInvoiceSendSavePending() || skipListNavigationAfterSendSaveRef.current,
     navigateToListByDefault: () =>
-      !isInvoiceSendSavePending() && !skipListNavigationAfterSendSaveRef.current,
+      !isInvoiceSendSavePending() &&
+      !skipListNavigationAfterSendSaveRef.current,
     getSuccessNavigation: (invoice: InvoiceCreatedRecord) => {
       const id = resolveInvoiceIdAfterSave(invoice, numericIdRef.current);
       if (id == null) return undefined;
@@ -1231,14 +1237,20 @@ export function AddInvoiceForm() {
 
       return (
         resolvePaymentTermNameForClientChange({
-          clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
+          clientDefaultPaymentTermId: forClientId
+            ? clientDefaultFromList
+            : null,
           invoicesSettings: workSettings?.invoices,
           isCommercialClient: commercial,
           catalog: mergedPaymentTermCatalog,
         }) ?? ""
       );
     },
-    [mergedPaymentTermCatalog, clientsResponse?.clients, workSettings?.invoices],
+    [
+      mergedPaymentTermCatalog,
+      clientsResponse?.clients,
+      workSettings?.invoices,
+    ],
   );
 
   useEffect(() => {
@@ -1270,7 +1282,8 @@ export function AddInvoiceForm() {
     if (clientDefaultFromList == null && !workSettings?.invoices) return;
 
     const expectedName = resolveExpectedPaymentTermNameForClient(forClientId);
-    const clientChanged = lastAutoPaymentTermClientIdRef.current !== forClientId;
+    const clientChanged =
+      lastAutoPaymentTermClientIdRef.current !== forClientId;
     const shouldApply =
       paymentTermAwaitingDefaultRef.current ||
       !current ||
@@ -1394,7 +1407,6 @@ export function AddInvoiceForm() {
     propertyPages,
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
-
 
   const serviceSubtotal = useMemo(
     () => computeInvoiceProductsSubtotal(serviceItems),
@@ -1724,11 +1736,7 @@ export function AddInvoiceForm() {
     const selectedTaxId = Math.trunc(Number(taxAmount)) || 0;
     if (
       isTaxSectionOpen &&
-      isValidInvoiceTaxSelection(
-        selectedTaxId,
-        taxCatalog,
-        staleTaxSnapshot,
-      )
+      isValidInvoiceTaxSelection(selectedTaxId, taxCatalog, staleTaxSnapshot)
     ) {
       clearTaxSectionError();
     }
@@ -2068,7 +2076,7 @@ export function AddInvoiceForm() {
       customFieldValues:
         getValues("custom_fields") ?? formData.custom_fields ?? {},
       sendEmail: saveIntent === "sent" ? sendEmail : undefined,
-      verify: saveIntent === "verified",
+      is_verified: saveIntent === "verified",
     });
   };
 
@@ -2082,7 +2090,6 @@ export function AddInvoiceForm() {
     }
     submitInvoiceCore(formData, saveIntent, sendEmail);
   };
-
 
   const saveInvoiceAndNavigateToDetailsForSendEmail = async (
     formData: AddInvoiceFormData,
@@ -2161,7 +2168,6 @@ export function AddInvoiceForm() {
       handleSaveFormFieldErrors,
     )();
   };
-
 
   const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
     setPendingSaveIntent(saveIntent);
@@ -2490,7 +2496,7 @@ export function AddInvoiceForm() {
               showServiceDatePerLine
               onServiceDateChange={handleServiceDateChange}
               profileDateFormat={profileDateFormat}
-               onRemoveServiceItem={(item) => {
+              onRemoveServiceItem={(item) => {
                 setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
                 removeJobSelection(item.id);
                 setProductModalFieldErrorsByItemId((prev) => {
@@ -2637,7 +2643,6 @@ export function AddInvoiceForm() {
         }
       />
 
-
       <VerifyEmailPromptModal
         isOpen={verifyEmailModalOpen}
         email={resolveProfileEmailAddress(profileData)}
@@ -2649,7 +2654,9 @@ export function AddInvoiceForm() {
 
           void refetchProfileData().then((result) => {
             if (isProfileEmailVerificationPending(result.data)) return;
-            void saveInvoiceAndNavigateToDetailsForSendEmailRef.current(savedForm);
+            void saveInvoiceAndNavigateToDetailsForSendEmailRef.current(
+              savedForm,
+            );
           });
         }}
       />

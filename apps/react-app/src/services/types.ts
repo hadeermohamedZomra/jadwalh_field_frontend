@@ -354,6 +354,21 @@ export interface FinanceAccountApi {
   is_system?: boolean | number;
 }
 
+/** Finance account item from the /settings/accounts endpoint. */
+export interface AccountApiResponse {
+  id: number;
+  name_en: string;
+  name_ar: string;
+  type: number;
+  is_system_defined: boolean;
+}
+
+export interface AccountCreatePayload {
+  name_en: string;
+  name_ar: string;
+  type: number;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;

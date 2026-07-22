@@ -1,16 +1,24 @@
 export interface Invoice {
   id: string;
-  refCode: string;
-  statusValue: string;
-  statusLabel: string;
-  serviceName: string;
-  dueLabel: string;
+  number: string;
+  status_value: string;
+  status_label: string;
+  title: string;
+  due_date: string;
   location: string;
-  amount: string;
-  totalAmount: string;
+  total: string;
+  uuid: string;
+  address: Address;
 }
 
 export interface InvoicesFilters {
   search?: string;
   status?: string;
+}
+
+export interface Address {
+  title: string;
+  city: string;
+  street: string;
+  province: string;
 }
