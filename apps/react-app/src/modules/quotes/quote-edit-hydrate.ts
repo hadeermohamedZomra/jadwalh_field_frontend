@@ -7,6 +7,7 @@ import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuo
 import type { DepositPaymentConfig } from "@/modules/quotes/deposit-payment-schedule/types";
 import { readDepositConfigFromQuoteShow } from "@/modules/quotes/deposit-payment-schedule/api-mapper";
 import type { ProductAttachment } from "@/modules/requests/components/types";
+import { mapProductLineImageAttachments } from "@/modules/requests/components/productService/productLineSerialization";
 import type { Note } from "@/modules/requests/components/note/types";
 import {
   formatServiceRequestClientDisplayName,
@@ -501,23 +502,45 @@ export function readQuoteServiceItemsFromShowRaw(
         markupRaw != null && String(markupRaw).trim() !== ""
           ? Number(markupRaw) || 0
           : undefined;
+      const lineId =
+        serverId != null ? String(serverId) : `quote-prod-${index}`;
       const attachmentsRaw = row.product_attachments ?? row.attachments;
-      const attachments: ProductAttachment[] | undefined = Array.isArray(attachmentsRaw)
+      const attachmentsFromArray: ProductAttachment[] = Array.isArray(
+        attachmentsRaw,
+      )
         ? attachmentsRaw
-            .map((a: unknown) => {
+            .map((a: unknown, attIndex: number) => {
+              if (typeof a === "string") {
+                const url = a.trim();
+                if (!url) return null;
+                return {
+                  id: `${lineId}-att-${attIndex}`,
+                  url,
+                  name: url.split("/").filter(Boolean).pop() ?? "image",
+                };
+              }
               const att = asRecord(a);
               if (!att) return null;
               const url = String(att.url ?? "").trim();
               if (!url) return null;
               return {
-                id: att.id != null ? String(att.id) : undefined,
+                id:
+                  att.id != null && String(att.id).trim() !== ""
+                    ? String(att.id)
+                    : `${lineId}-att-${attIndex}`,
                 url,
-                name: String(att.name ?? ""),
+                name: String(att.name ?? "").trim() ||
+                  url.split("/").filter(Boolean).pop() ||
+                  "image",
                 size: att.size as string | number | undefined,
               };
             })
             .filter((v): v is NonNullable<typeof v> => v != null)
-        : undefined;
+        : [];
+      const attachments =
+        attachmentsFromArray.length > 0
+          ? attachmentsFromArray
+          : mapProductLineImageAttachments(row, lineId);
       const isOptional =
         row.is_optional === true ||
         row.is_optional === 1 ||
@@ -542,7 +565,7 @@ export function readQuoteServiceItemsFromShowRaw(
       return {
         sortOrder,
         item: {
-          id: serverId != null ? String(serverId) : `quote-prod-${index}`,
+          id: lineId,
           productId: catalogId ?? undefined,
           title: name,
           name,
@@ -561,9 +584,7 @@ export function readQuoteServiceItemsFromShowRaw(
                 ),
               }
             : {}),
-          ...(attachments != null && attachments.length > 0
-            ? { attachments }
-            : {}),
+          ...(attachments.length > 0 ? { attachments } : {}),
           // Text-only lines are never optional.
           ...(isText
             ? { is_selected: true }

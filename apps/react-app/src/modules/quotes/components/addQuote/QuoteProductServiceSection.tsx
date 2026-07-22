@@ -134,7 +134,7 @@ function SortableQuoteLine({
             onEdit={onEdit}
             onDelete={onDelete}
             hidePricing={hidePricing}
-            showImage={false}
+            showImage
             showAttachments={false}
           />
         </div>

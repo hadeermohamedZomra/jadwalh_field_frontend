@@ -7,6 +7,7 @@ import { DropdownMenu } from '@jadwalh-field/ui'
 import { useTranslation } from 'react-i18next'
 import { useLang } from '@/app/contexts/LangContext'
 import { AuthRoute } from '@/app/components/AuthRoute'
+import { useClientHubTenant } from '@/app/services/tenant-service'
 
 interface ClientHubAuthLayoutProps {
   children: ReactNode
@@ -18,6 +19,8 @@ export function ClientHubAuthLayout({ children }: ClientHubAuthLayoutProps) {
   const { lang, setLang, isRTL } = useLang()
   const queryClient = useQueryClient()
   const { t } = useTranslation()
+  const { data: tenantInfo } = useClientHubTenant(tenant)
+  const tenantName = tenantInfo?.name || tenant
 
   const currentLabel = lang === 'en' ? 'English' : 'العربية'
 
@@ -35,7 +38,7 @@ export function ClientHubAuthLayout({ children }: ClientHubAuthLayoutProps) {
       >
         <header className="flex items-start justify-between gap-4">
           <h1 className="text-lg font-bold text-[#1B4332] md:text-xl">
-            {tenant}
+            {tenantName}
           </h1>
 
           <DropdownMenu

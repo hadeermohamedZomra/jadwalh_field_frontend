@@ -21,6 +21,8 @@ import {
 } from "@/modules/customFields/form/customFieldFormValues";
 import type { QuoteClientViewVisibility } from "@/modules/quotes/quoteClientViewVisibility";
 import { quoteClientViewVisibilityToApiPayload } from "@/modules/quotes/quoteClientViewVisibility";
+import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import { appendProductLineImageToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 
 function appendIfPresent(
   formData: FormData,
@@ -148,6 +150,11 @@ export interface BuildQuoteFormDataOptions {
   removeIntroductionImage?: boolean;
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
+  /**
+   * Full product line state (includes File attachments / removeProductImage).
+   * Indexed in the same order as `payload.products` for image multipart fields.
+   */
+  productLines?: QuoteProductServiceItem[];
   /** When creating a quote from a template (`POST …/quotes`). */
   quoteTemplateId?: number;
   /** Source quote id when creating a similar quote (`POST …/quotes` → `source_id`). */
@@ -281,6 +288,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     keepTemplateImageIds,
     keepIntroductionImage,
     clientView,
+    productLines,
   } = options;
   const formData = new FormData();
 
@@ -397,6 +405,10 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
 
   payload.products.forEach((product, i) => {
     appendQuoteProductToFormData(formData, i, product);
+    const line = productLines?.[i];
+    if (line != null && !line.is_text) {
+      appendProductLineImageToFormData(formData, `products[${i}]`, line);
+    }
   });
 
   if (isEdit && deletedProductLineIds.length > 0) {

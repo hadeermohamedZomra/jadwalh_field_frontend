@@ -1239,6 +1239,7 @@ export function AddQuoteForm() {
         imageFiles: imageUploads,
         isEdit: isEditMode,
         clientView,
+        productLines: serviceItems,
         deletedProductLineIds,
         deletedImageIds,
         deletedAttachmentIds,
