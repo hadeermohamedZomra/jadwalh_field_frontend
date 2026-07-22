@@ -4,6 +4,7 @@ import {
   isCreateQuoteTextItemPayload,
   mapQuoteServiceItemToPayload,
 } from "@/modules/quotes/quote-create-payload";
+import { appendProductLineImageToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 
 function appendIfPresent(
   formData: FormData,
@@ -57,6 +58,7 @@ function appendTemplateProductToFormData(
     `${base}[is_selected]`,
     product.is_selected === true ? "1" : "0",
   );
+  appendProductLineImageToFormData(formData, base, item);
 }
 
 export interface BuildQuoteTemplateFormDataOptions {

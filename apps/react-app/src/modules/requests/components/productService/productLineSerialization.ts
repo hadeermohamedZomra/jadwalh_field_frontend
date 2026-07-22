@@ -78,6 +78,71 @@ function appendFile(
   formData.append(key, file, filename);
 }
 
+function pickAttachmentSize(value: unknown): string | number | undefined {
+  if (typeof value === "number")
+    return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string") return value.trim() !== "" ? value : undefined;
+  return undefined;
+}
+
+function productImageAttachmentFromSource(
+  urlRaw: unknown,
+  nameRaw?: unknown,
+  sizeRaw?: unknown,
+): ProductAttachment | null {
+  if (typeof urlRaw !== "string" || !urlRaw.trim()) return null;
+  const url = urlRaw.trim();
+  const explicitName =
+    typeof nameRaw === "string" && nameRaw.trim() ? nameRaw.trim() : undefined;
+  const size = pickAttachmentSize(sizeRaw);
+  return {
+    url,
+    name: explicitName ?? url.split("/").filter(Boolean).pop() ?? "image",
+    ...(size !== undefined ? { size } : {}),
+  };
+}
+
+/**
+ * Map product-line image from common API shapes (`image_url`, `image_file`,
+ * `image` string/object). Used by request/job/quote edit hydrate.
+ */
+export function mapProductLineImageAttachments(
+  raw: Record<string, unknown>,
+  lineId: string,
+): ProductAttachment[] {
+  const fromImageUrl = productImageAttachmentFromSource(
+    raw.image_url,
+    raw.image_name,
+    raw.image_size,
+  );
+  if (fromImageUrl) return [{ ...fromImageUrl, id: `${lineId}-image` }];
+
+  const imageFile = asApiRecord(raw.image_file);
+  if (imageFile) {
+    const fromImageFile = productImageAttachmentFromSource(
+      imageFile.url ?? imageFile.image_url,
+      imageFile.name ?? imageFile.image_name,
+      imageFile.size ?? imageFile.image_size,
+    );
+    if (fromImageFile) return [{ ...fromImageFile, id: `${lineId}-image` }];
+  }
+
+  const fromImageString = productImageAttachmentFromSource(raw.image);
+  if (fromImageString) return [{ ...fromImageString, id: `${lineId}-image` }];
+
+  const imageObj = asApiRecord(raw.image);
+  if (imageObj) {
+    const fromImageObject = productImageAttachmentFromSource(
+      imageObj.url ?? imageObj.image_url,
+      imageObj.name ?? imageObj.image_name,
+      imageObj.size ?? imageObj.image_size,
+    );
+    if (fromImageObject) return [{ ...fromImageObject, id: `${lineId}-image` }];
+  }
+
+  return [];
+}
+
 function getImageAttachment(
   source: ProductLineSource,
 ): (ProductAttachment & { file: File }) | undefined {
@@ -94,6 +159,43 @@ function getImageAttachment(
     (attachment): attachment is ProductAttachment & { file: File } =>
       attachment.file instanceof File,
   );
+}
+
+/** Append only the product-line image / remove-image fields under `keyPath`. */
+export function appendProductLineImageToFormData(
+  formData: FormData,
+  keyPath: string,
+  source: ProductLineSource,
+  options: Pick<
+    AppendProductLineToFormDataOptions,
+    "flat" | "imageFieldName" | "removeImageFieldName"
+  > = {},
+): void {
+  const {
+    flat = false,
+    imageFieldName = "image",
+    removeImageFieldName = "remove_image",
+  } = options;
+
+  const imageAttachment = getImageAttachment(source);
+  const shouldRemove =
+    (source.remove_image === true || source.removeProductImage === true) &&
+    !imageAttachment?.file;
+
+  if (shouldRemove) {
+    appendField(formData, keyPath, removeImageFieldName, "1", flat);
+  }
+
+  if (imageAttachment?.file) {
+    appendFile(
+      formData,
+      keyPath,
+      imageFieldName,
+      imageAttachment.file,
+      imageAttachment.name || imageAttachment.file.name,
+      flat,
+    );
+  }
 }
 
 export function resolveCatalogProductId(source: ProductLineSource): number | null {
@@ -180,21 +282,11 @@ export function appendProductLineToFormData(
     appendField(formData, keyPath, field, value, flat);
   });
 
-  const imageAttachment = getImageAttachment(source);
-  if (source.remove_image && !imageAttachment?.file) {
-    appendField(formData, keyPath, removeImageFieldName, "1", flat);
-  }
-
-  if (imageAttachment?.file) {
-    appendFile(
-      formData,
-      keyPath,
-      imageFieldName,
-      imageAttachment.file,
-      imageAttachment.name || imageAttachment.file.name,
-      flat,
-    );
-  }
+  appendProductLineImageToFormData(formData, keyPath, source, {
+    flat,
+    imageFieldName,
+    removeImageFieldName,
+  });
 }
 
 export function applyProductLinePayload(
