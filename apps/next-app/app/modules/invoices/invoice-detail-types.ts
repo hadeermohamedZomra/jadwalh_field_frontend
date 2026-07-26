@@ -513,7 +513,11 @@ export function mapInvoiceDetail(raw: Record<string, unknown>): InvoiceDetail {
       raw.client_message ?? raw.clientMessage ?? raw.message,
     ),
     contract_disclaimer: coerceStr(
-      raw.contract_disclaimer ?? raw.disclaimer ?? raw.terms,
+      raw.client_disclaimer ??
+        raw.clientDisclaimer ??
+        raw.contract_disclaimer ??
+        raw.disclaimer ??
+        raw.terms,
     ),
   }
 }

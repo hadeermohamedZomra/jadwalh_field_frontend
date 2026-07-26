@@ -42,14 +42,14 @@ const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
 
 const EMPTY_PROPERTY_FORM: Pick<
   PropertyAddress,
-  "title" | "short_address" | "street" | "city" | "province" | "is_billing_property"
+  "title" | "short_address" | "street" | "city" | "province" | "is_billing"
 > = {
   title: "",
   short_address: "",
   street: "",
   city: "",
   province: "",
-  is_billing_property: false,
+  is_billing: false,
 };
 
 export interface AddPropertyModalProps {
@@ -240,6 +240,26 @@ export function AddPropertyModal({
   ]);
 
   useEffect(() => {
+    if (!isOpen || !isEditMode) return;
+    const billingFromShow = editAddressDetails?.is_billing;
+    const billingFromView = editAddressViewDetails?.is_billing;
+    if (billingFromShow === undefined && billingFromView === undefined) return;
+    setValue(
+      "is_billing",
+      Boolean(
+        billingFromShow !== undefined ? billingFromShow : billingFromView,
+      ),
+      { shouldDirty: false },
+    );
+  }, [
+    isOpen,
+    isEditMode,
+    editAddressDetails?.is_billing,
+    editAddressViewDetails?.is_billing,
+    setValue,
+  ]);
+
+  useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
       reset({
         title: initialValues?.title ?? "",
@@ -247,6 +267,7 @@ export function AddPropertyModal({
         street: initialValues?.street ?? "",
         city: initialValues?.city ?? "",
         province: initialValues?.province ?? "",
+        is_billing: initialValues?.is_billing ?? false,
         custom_fields: initialAddressCustomFields,
       });
     }
@@ -568,7 +589,7 @@ export function AddPropertyModal({
         </div>
 
         <Controller
-          name="is_billing_property"
+          name="is_billing"
           control={control}
           render={({ field }) => (
             <SyncfusionCheckbox

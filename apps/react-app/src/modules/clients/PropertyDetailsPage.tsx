@@ -392,6 +392,7 @@ export function PropertyDetailsPage() {
           street: property.street_1,
           city: property.city,
           province: property.province,
+          is_billing: property.is_billing ?? false,
         }}
       />
     </div>

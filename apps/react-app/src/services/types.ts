@@ -702,6 +702,7 @@ export interface PropertyAddressApi {
   street: string;
   city: string;
   province: string;
+  is_billing?: boolean | number;
   client?: ClientDetailApi;
 }
 
@@ -932,6 +933,7 @@ export interface PropertyAddressDto {
   street: string;
   city: string;
   province: string;
+  is_billing?: boolean;
   custom_fields?: CustomFieldJsonDtoRow[];
 }
 

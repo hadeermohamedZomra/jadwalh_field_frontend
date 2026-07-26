@@ -2,12 +2,10 @@
 
 import { useCallback, useEffect, useMemo } from 'react'
 import { useRouter, useParams } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Phone, User } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FileText, SearchX } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSelector } from 'react-redux'
 import { StatusPill } from '@/app/components/StatusPill'
-import { DetailsSurface } from '@/app/components/DetailsSurface'
-import { SummaryCard } from '@/app/components/SummaryCard'
 import { useLayout } from '@/app/contexts/LayoutContext'
 import { useLang } from '@/app/contexts/LangContext'
 import { useTenant } from '@/app/hooks/useTenant'
@@ -27,12 +25,10 @@ import {
   validateInvoiceTotals,
 } from './invoice-detail-types'
 import type {
-  InvoiceClientView,
   InvoiceDetail,
   InvoiceDetailLineItem,
 } from './invoice-detail-types'
 
-const SECTION_LABEL_CLASS = 'm-0 text-[12px] font-normal text-[var(--gray-500)]'
 const EM_DASH = '—'
 
 function displayMoney(
@@ -91,18 +87,27 @@ export function InvoiceDetailsPage() {
     ? invoice.status_value?.trim() ||
       t(invoiceStatusI18nKey(invoice.status_key))
     : ''
-  const showLateStamp =
-    !!invoice?.is_past_due && !!invoice.client_view.late_stamp
+  const invoiceNumberLabel = invoice
+    ? t('invoices.details.invoiceNumber', {
+        number: invoice.invoice_number ? String(invoice.invoice_number) : '',
+      })
+    : t('invoices.details.title')
 
   return (
-    <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
+    <div
+      className={`mx-auto w-full max-w-[860px] ${
+        showChrome
+          ? 'p-4 md:px-0 md:pb-8 md:pt-0'
+          : 'px-4 py-6 sm:px-6 sm:py-10 md:px-8 md:py-12'
+      }`}
+    >
       {showChrome ? (
         <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-[#EEEEEE] px-4 py-3 md:mx-0 md:px-0">
           <button
             type="button"
             onClick={handleBack}
             aria-label={t('invoices.details.back')}
-            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-gray-700 hover:bg-gray-100"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-gray-700 transition-colors hover:bg-gray-100"
           >
             {isRTL ? (
               <ArrowRight size={20} strokeWidth={1.8} />
@@ -113,240 +118,186 @@ export function InvoiceDetailsPage() {
           <h1 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-gray-900 sm:text-[20px]">
             {isPending ? (
               <span className="inline-block h-5 w-32 max-w-full animate-pulse rounded bg-gray-200 sm:w-48" />
-            ) : invoice ? (
-              <>
-                {t('invoices.details.invoiceNumber', {
-                  number: invoice.invoice_number
-                    ? String(invoice.invoice_number)
-                    : '',
-                })}
-                {invoice.title ? (
-                  <span className="font-normal text-gray-600">
-                    {' · '}
-                    {invoice.title}
-                  </span>
-                ) : null}
-              </>
             ) : (
-              t('invoices.details.title')
+              invoiceNumberLabel
             )}
           </h1>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-6">
-        {isPending ? (
-          <InvoiceDetailSkeleton />
-        ) : errorKind === 'notFound' ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-20 text-center">
-            <p className="text-base font-medium text-gray-900">
-              {t('invoices.details.notFound')}
-            </p>
-          </div>
-        ) : isError || !invoice ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-20 text-center">
-            <p className="text-base font-medium text-gray-900">
-              {t('invoices.details.loadError')}
-            </p>
-          </div>
-        ) : (
-          <>
-            <SummaryCard
-              title={invoice.client.full_name || EM_DASH}
-              lines={[invoice.client.address, invoice.client.phone]}
-              icon={
-                invoice.client.phone ? (
-                  <Phone size={18} color="#4f46e5" strokeWidth={1.6} />
-                ) : (
-                  <User size={18} color="#4f46e5" strokeWidth={1.6} />
-                )
-              }
-            />
-
-            <DetailsSurface
-              title={t('invoices.details.invoiceNumber', {
-                number: invoice.invoice_number
-                  ? String(invoice.invoice_number)
-                  : '',
-              })}
-              headerEnd={
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  {showLateStamp ? (
-                    <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700">
-                      {t('invoices.details.lateStamp')}
-                    </span>
-                  ) : null}
-                  <StatusPill
-                    label={statusLabel}
-                    variant={
-                      invoiceStatusVariantMap[statusKey ?? 0] ?? 'default'
-                    }
-                  />
+      {isPending ? (
+        <InvoiceDetailSkeleton />
+      ) : errorKind === 'notFound' ? (
+        <CenteredMessage
+          icon={<SearchX size={26} strokeWidth={1.6} className="text-gray-400" />}
+          text={t('invoices.details.notFound')}
+        />
+      ) : isError || !invoice ? (
+        <CenteredMessage
+          icon={
+            <FileText size={26} strokeWidth={1.6} className="text-gray-400" />
+          }
+          text={t('invoices.details.loadError')}
+        />
+      ) : (
+        <article className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          {/* Header: invoice identity + status / dates */}
+          <header className="p-5 sm:p-6 md:p-8 md:pb-7">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+                  {invoiceNumberLabel}
                 </div>
-              }
-            >
-              {(invoice.issued_at || invoice.due_at) && (
-                <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-                  {invoice.issued_at ? (
-                    <div className="min-w-0">
-                      <div className={SECTION_LABEL_CLASS}>
-                        {t('invoices.details.issued')}
-                      </div>
-                      <div className="mt-1.5 break-words text-sm font-semibold text-gray-900">
-                        {invoice.issued_at}
-                      </div>
-                    </div>
-                  ) : null}
-                  {invoice.due_at ? (
-                    <div className="min-w-0">
-                      <div className={SECTION_LABEL_CLASS}>
-                        {t('invoices.details.due')}
-                      </div>
-                      <div className="mt-1.5 break-words text-sm font-semibold text-gray-900">
-                        {invoice.due_at}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              )}
-
-              {invoice.title ? (
-                <div className="border-t border-gray-100 pt-5">
-                  <div className={SECTION_LABEL_CLASS}>
-                    {t('invoices.details.invoiceTitle')}
-                  </div>
-                  <div className="mt-1.5 text-sm font-semibold text-gray-900">
+                {invoice.title ? (
+                  <h2 className="mt-1.5 text-[22px] font-bold leading-tight tracking-tight text-gray-900 sm:text-[26px]">
                     {invoice.title}
-                  </div>
-                </div>
-              ) : null}
+                  </h2>
+                ) : null}
 
-              <div className="border-t border-gray-100 pt-5">
-                <h4 className="mb-3 m-0 text-[15px] font-normal text-[#111827]">
-                  {t('invoices.details.productService')}
-                </h4>
-                <div className="flex flex-col gap-3">
-                  {invoice.line_items.length > 0 ? (
-                    invoice.line_items.map((item) => (
-                      <LineItemCard
-                        key={item.id || item.name}
-                        item={item}
-                        clientView={invoice.client_view}
-                      />
-                    ))
-                  ) : (
-                    <p className="m-0 text-sm text-gray-500">
-                      {t('invoices.details.noLineItems')}
-                    </p>
-                  )}
-                </div>
-
-                {totalsValid ? (
-                  <InvoiceFinancialSummary invoice={invoice} />
-                ) : (
-                  <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-800">
-                    {t('invoices.details.totalsMismatch')}
+                {(invoice.client.full_name ||
+                  invoice.client.address ||
+                  invoice.client.phone) && (
+                  <div className="mt-6">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
+                      {t('invoices.details.billedTo')}
+                    </div>
+                    <div className="mt-1.5 space-y-0.5">
+                      {invoice.client.full_name ? (
+                        <div className="text-[15px] font-semibold text-gray-900">
+                          {invoice.client.full_name}
+                        </div>
+                      ) : null}
+                      {invoice.client.address ? (
+                        <div className="text-sm leading-relaxed text-gray-500">
+                          {invoice.client.address}
+                        </div>
+                      ) : null}
+                      {invoice.client.phone ? (
+                        <div className="text-sm text-gray-500" dir="ltr">
+                          {invoice.client.phone}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                 )}
               </div>
 
-              {invoice.client_message ? (
-                <div className="border-t border-gray-100 pt-5">
-                  <div className={SECTION_LABEL_CLASS}>
-                    {t('invoices.details.clientMessage')}
-                  </div>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-gray-700">
-                    {invoice.client_message}
-                  </p>
-                </div>
-              ) : null}
+              <div className="flex w-full shrink-0 flex-col items-start gap-3 sm:w-auto sm:items-end">
+                <StatusPill
+                  label={statusLabel}
+                  variant={invoiceStatusVariantMap[statusKey ?? 0] ?? 'default'}
+                />
 
-              {invoice.contract_disclaimer ? (
-                <div className="border-t border-gray-100 pt-5">
-                  <div className={SECTION_LABEL_CLASS}>
-                    {t('invoices.details.disclaimer')}
+                {(invoice.issued_at || invoice.due_at) && (
+                  <div className="w-full rounded-lg bg-gray-50 px-4 py-3 sm:w-auto sm:min-w-[220px]">
+                    {invoice.issued_at ? (
+                      <DateRow
+                        label={t('invoices.details.issued')}
+                        value={invoice.issued_at}
+                      />
+                    ) : null}
+                    {invoice.issued_at && invoice.due_at ? (
+                      <div className="my-2.5 border-t border-gray-200/70" />
+                    ) : null}
+                    {invoice.due_at ? (
+                      <DateRow
+                        label={t('invoices.details.due')}
+                        value={invoice.due_at}
+                      />
+                    ) : null}
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-gray-700">
-                    {invoice.contract_disclaimer}
-                  </p>
-                </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* Line items + totals (same table so amounts align) */}
+          <section className="px-5 pb-6 sm:px-6 md:px-8 md:pb-8">
+            <LineItemsTable
+              invoice={invoice}
+              totalsValid={totalsValid}
+            />
+          </section>
+
+          {/* Footer: client message + disclaimer */}
+          {(invoice.client_message || invoice.contract_disclaimer) && (
+            <footer className="border-t border-gray-100 bg-gray-50/60 p-5 sm:p-6 md:px-8 md:py-6">
+              {invoice.client_message ? (
+                <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
+                  {invoice.client_message}
+                </p>
               ) : null}
-            </DetailsSurface>
-          </>
-        )}
-      </div>
+              {invoice.contract_disclaimer ? (
+                <p
+                  className={`m-0 whitespace-pre-wrap text-[13px] leading-relaxed text-gray-500 ${
+                    invoice.client_message ? 'mt-4' : ''
+                  }`}
+                >
+                  {invoice.contract_disclaimer}
+                </p>
+              ) : null}
+            </footer>
+          )}
+        </article>
+      )}
     </div>
   )
 }
 
-function LineItemCard({
-  item,
-  clientView,
+function CenteredMessage({
+  icon,
+  text,
 }: {
-  item: InvoiceDetailLineItem
-  clientView: InvoiceClientView
+  icon: React.ReactNode
+  text: string
 }) {
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-20 text-center">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-gray-50">
+        {icon}
+      </div>
+      <p className="m-0 text-base font-medium text-gray-900">{text}</p>
+    </div>
+  )
+}
+
+function DateRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-8 text-sm">
+      <span className="text-gray-500">{label}</span>
+      <span className="font-semibold tabular-nums text-gray-900">{value}</span>
+    </div>
+  )
+}
+
+function LineItemsTable({
+  invoice,
+  totalsValid,
+}: {
+  invoice: InvoiceDetail
+  totalsValid: boolean
+}) {
+  const { t } = useTranslation()
+  const { line_items: items, client_view: clientView, financial } = invoice
   const showQuantities = clientView.quantities
   const showUnitPrices = clientView.unit_prices
   const showLineTotals = clientView.line_item_totals
-  const showPricingRow = showQuantities || showUnitPrices || showLineTotals
 
-  const qtyDisplay =
-    item.qty_formatted?.trim() ||
-    (Number.isFinite(item.qty) ? item.qty.toLocaleString() : EM_DASH)
-  const unitPriceDisplay = displayMoney(
-    item.unit_price_formatted,
-    item.unit_price,
-  )
-  const lineTotalDisplay = displayMoney(
-    item.line_total_formatted,
-    item.line_total > 0 ? item.line_total : item.qty * item.unit_price,
-  )
+  // Span all columns before the trailing amount column so values sit under TOTAL.
+  const labelColSpan = (() => {
+    if (showLineTotals) {
+      return 1 + (showQuantities ? 1 : 0) + (showUnitPrices ? 1 : 0)
+    }
+    if (showUnitPrices) {
+      return 1 + (showQuantities ? 1 : 0)
+    }
+    if (showQuantities) {
+      return 1
+    }
+    return 0
+  })()
 
-  return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          {item.service_date ? (
-            <div className="mb-1 text-xs text-gray-500">{item.service_date}</div>
-          ) : null}
-          <span className="text-sm font-medium text-gray-900">{item.name}</span>
-          {item.description ? (
-            <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-gray-500">
-              {item.description}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
-      {showPricingRow ? (
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-gray-700">
-          {showQuantities ? <span>{qtyDisplay}</span> : null}
-          {showQuantities && showUnitPrices ? (
-            <span className="text-gray-400" aria-hidden>
-              x
-            </span>
-          ) : null}
-          {showUnitPrices ? <span>{unitPriceDisplay}</span> : null}
-          {(showQuantities || showUnitPrices) && showLineTotals ? (
-            <span className="text-gray-400" aria-hidden>
-              =
-            </span>
-          ) : null}
-          {showLineTotals ? (
-            <span className="font-semibold text-gray-900">
-              {lineTotalDisplay}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-function InvoiceFinancialSummary({ invoice }: { invoice: InvoiceDetail }) {
-  const { t } = useTranslation()
-  const { financial, client_view: clientView } = invoice
+  const colCount = 1 + (showQuantities ? 1 : 0) + (showUnitPrices ? 1 : 0) + (showLineTotals ? 1 : 0)
 
   const taxLabel = (() => {
     if (!financial.tax) return t('invoices.details.tax')
@@ -362,83 +313,253 @@ function InvoiceFinancialSummary({ invoice }: { invoice: InvoiceDetail }) {
     financial.account_balance != null &&
     Number.isFinite(financial.account_balance)
 
+  const summaryRows: { label: string; value: string; emphasize?: boolean }[] =
+    []
+  if (totalsValid) {
+    summaryRows.push({
+      label: t('invoices.details.subtotal'),
+      value: displayMoney(financial.subtotal_formatted, financial.subtotal),
+    })
+    if (financial.discount != null && financial.discount > 0) {
+      summaryRows.push({
+        label: t('invoices.details.discount'),
+        value: `- ${displayMoney(
+          financial.discount_formatted,
+          financial.discount,
+        )}`,
+      })
+    }
+    if (financial.tax && financial.tax.amount > 0) {
+      summaryRows.push({
+        label: taxLabel,
+        value: displayMoney(
+          financial.tax.amount_formatted ?? financial.tax_formatted,
+          financial.tax.amount,
+        ),
+      })
+    }
+    for (const [index, fee] of (financial.fees ?? []).entries()) {
+      summaryRows.push({
+        label: fee.label || `fee-${index}`,
+        value: displayMoney(fee.amount_formatted, fee.amount),
+      })
+    }
+    summaryRows.push({
+      label: t('invoices.details.total'),
+      value: displayMoney(financial.total_formatted, financial.total),
+      emphasize: true,
+    })
+    if (showAccountBalance) {
+      summaryRows.push({
+        label: t('invoices.details.accountBalance'),
+        value: displayMoney(
+          financial.account_balance_formatted,
+          financial.account_balance,
+        ),
+      })
+    }
+  }
+
   return (
-    <div className="mt-6 overflow-hidden rounded-xl border border-gray-200 bg-white px-4 py-4 sm:px-6 sm:py-5">
-      <div className="flex w-full flex-col gap-3">
-        <SummaryRow
-          label={t('invoices.details.subtotal')}
-          value={displayMoney(
-            financial.subtotal_formatted,
-            financial.subtotal,
+    <div className="max-sm:overflow-x-auto">
+      <table className="w-full border-collapse text-sm max-sm:min-w-[480px]">
+        <thead>
+          <tr className="border-b-2 border-gray-200">
+            <th className="py-3 pe-4 text-start text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
+              {t('invoices.details.productService')}
+            </th>
+            {showQuantities ? (
+              <th className="w-16 px-2 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
+                {t('invoices.details.qty')}
+              </th>
+            ) : null}
+            {showUnitPrices ? (
+              <th className="w-32 px-2 py-3 text-end text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
+                {t('invoices.details.unitPrice')}
+              </th>
+            ) : null}
+            {showLineTotals ? (
+              <th className="w-32 ps-2 py-3 text-end text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
+                {t('invoices.details.lineTotal')}
+              </th>
+            ) : null}
+          </tr>
+        </thead>
+        <tbody>
+          {items.length === 0 ? (
+            <tr>
+              <td colSpan={colCount} className="py-6 text-sm text-gray-500">
+                {t('invoices.details.noLineItems')}
+              </td>
+            </tr>
+          ) : (
+            items.map((item) => (
+              <LineItemRow
+                key={item.id || item.name}
+                item={item}
+                showQuantities={showQuantities}
+                showUnitPrices={showUnitPrices}
+                showLineTotals={showLineTotals}
+              />
+            ))
           )}
-        />
-
-        {financial.discount != null && financial.discount > 0 ? (
-          <SummaryRow
-            label={t('invoices.details.discount')}
-            value={`- ${displayMoney(
-              financial.discount_formatted,
-              financial.discount,
-            )}`}
-          />
-        ) : null}
-
-        {financial.tax && financial.tax.amount > 0 ? (
-          <SummaryRow
-            label={taxLabel}
-            value={displayMoney(
-              financial.tax.amount_formatted ?? financial.tax_formatted,
-              financial.tax.amount,
-            )}
-          />
-        ) : null}
-
-        {(financial.fees ?? []).map((fee, index) => (
-          <SummaryRow
-            key={`${fee.label}-${index}`}
-            label={fee.label}
-            value={displayMoney(fee.amount_formatted, fee.amount)}
-          />
-        ))}
-
-        <div className="border-t border-gray-200" />
-
-        <SummaryRow
-          label={t('invoices.details.total')}
-          value={displayMoney(financial.total_formatted, financial.total)}
-          labelClassName="text-sm font-bold text-gray-900 sm:text-base"
-          valueClassName="shrink-0 text-end text-sm font-bold tabular-nums tracking-tight text-gray-900 sm:text-base"
-        />
-
-        {showAccountBalance ? (
-          <SummaryRow
-            label={t('invoices.details.accountBalance')}
-            value={displayMoney(
-              financial.account_balance_formatted,
-              financial.account_balance,
-            )}
-          />
-        ) : null}
-      </div>
+        </tbody>
+        <tfoot>
+          {!totalsValid ? (
+            <tr>
+              <td colSpan={colCount} className="pt-5">
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-800">
+                  {t('invoices.details.totalsMismatch')}
+                </div>
+              </td>
+            </tr>
+          ) : labelColSpan === 0 ? (
+            summaryRows.map((row, i) => (
+              <tr key={`${row.label}-${i}`}>
+                <td
+                  className={`${i === 0 ? 'pt-5' : 'pt-2'} ${
+                    row.emphasize ? 'border-t border-gray-200 pt-3' : ''
+                  }`}
+                >
+                  <div className="flex items-baseline justify-end gap-8">
+                    <span
+                      className={`text-sm ${
+                        row.emphasize
+                          ? 'font-bold text-gray-900'
+                          : 'font-normal text-gray-500'
+                      }`}
+                    >
+                      {row.label}
+                    </span>
+                    <span
+                      className={`text-sm tabular-nums ${
+                        row.emphasize
+                          ? 'font-bold text-gray-900'
+                          : 'font-medium text-gray-900'
+                      }`}
+                    >
+                      {row.value}
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            ))
+          ) : (
+            summaryRows.map((row, i) => (
+              <SummaryTableRow
+                key={`${row.label}-${i}`}
+                label={row.label}
+                value={row.value}
+                labelColSpan={labelColSpan}
+                emphasize={row.emphasize}
+                isFirst={i === 0}
+              />
+            ))
+          )}
+        </tfoot>
+      </table>
     </div>
   )
 }
 
-function SummaryRow({
+function SummaryTableRow({
   label,
   value,
-  labelClassName = 'min-w-0 shrink text-sm font-normal text-[var(--gray-500)]',
-  valueClassName = 'shrink-0 text-end text-sm font-normal tabular-nums tracking-tight text-gray-900',
+  labelColSpan,
+  emphasize = false,
+  isFirst = false,
 }: {
   label: string
   value: string
-  valueClassName?: string
-  labelClassName?: string
+  labelColSpan: number
+  emphasize?: boolean
+  isFirst?: boolean
 }) {
   return (
-    <div className="flex w-full items-baseline justify-between gap-4 sm:gap-8">
-      <span className={labelClassName}>{label}</span>
-      <span className={valueClassName}>{value}</span>
-    </div>
+    <tr>
+      <td
+        colSpan={labelColSpan}
+        className={`pe-4 text-end text-sm ${
+          emphasize
+            ? 'border-t border-gray-200 pt-3 font-bold text-gray-900'
+            : isFirst
+              ? 'pt-5 font-normal text-gray-500'
+              : 'pt-2 font-normal text-gray-500'
+        }`}
+      >
+        {label}
+      </td>
+      <td
+        className={`ps-2 text-end text-sm tabular-nums ${
+          emphasize
+            ? 'border-t border-gray-200 pt-3 font-bold text-gray-900'
+            : isFirst
+              ? 'pt-5 font-medium text-gray-900'
+              : 'pt-2 font-medium text-gray-900'
+        }`}
+      >
+        {value}
+      </td>
+    </tr>
   )
 }
+
+function LineItemRow({
+  item,
+  showQuantities,
+  showUnitPrices,
+  showLineTotals,
+}: {
+  item: InvoiceDetailLineItem
+  showQuantities: boolean
+  showUnitPrices: boolean
+  showLineTotals: boolean
+}) {
+  const qtyDisplay =
+    item.qty_formatted?.trim() ||
+    (Number.isFinite(item.qty) ? item.qty.toLocaleString() : EM_DASH)
+  const unitPriceDisplay = displayMoney(
+    item.unit_price_formatted,
+    item.unit_price,
+  )
+  const lineTotalDisplay = displayMoney(
+    item.line_total_formatted,
+    item.line_total > 0 ? item.line_total : item.qty * item.unit_price,
+  )
+
+  return (
+    <tr className="border-b border-gray-100 align-top transition-colors last:border-b-0 hover:bg-gray-50/50">
+      <td className="py-4 pe-4">
+        {item.service_date ? (
+          <div className="mb-1 text-xs tabular-nums text-gray-400">
+            {item.service_date}
+          </div>
+        ) : null}
+        <div className="text-[15px] font-semibold text-gray-900">
+          {item.name}
+        </div>
+        {item.description ? (
+          <p className="m-0 mt-1 max-w-[52ch] whitespace-pre-wrap text-[13px] leading-relaxed text-gray-500">
+            {item.description}
+          </p>
+        ) : null}
+      </td>
+      {showQuantities ? (
+        <td className="px-2 py-4 text-center tabular-nums text-gray-700">
+          {qtyDisplay}
+        </td>
+      ) : null}
+      {showUnitPrices ? (
+        <td className="px-2 py-4 text-end tabular-nums text-gray-700">
+          {unitPriceDisplay}
+        </td>
+      ) : null}
+      {showLineTotals ? (
+        <td className="ps-2 py-4 text-end font-semibold tabular-nums text-gray-900">
+          {lineTotalDisplay}
+        </td>
+      ) : null}
+    </tr>
+  )
+}
+

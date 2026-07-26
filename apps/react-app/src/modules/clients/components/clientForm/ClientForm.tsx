@@ -200,6 +200,7 @@ function mapAddressResponse(
     street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
+    is_billing: Boolean(address.is_billing),
     ...(hasCustomFields
       ? {
           custom_fields: buildInitialCustomFieldFormValues(

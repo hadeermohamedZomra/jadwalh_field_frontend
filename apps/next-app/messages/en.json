@@ -271,6 +271,7 @@
       "back": "Back",
       "invoiceNumber": "Invoice #{{number}}",
       "invoiceTitle": "Title",
+      "billedTo": "Billed to",
       "accessDenied": "You do not have permission to access this page.",
       "loadError": "Failed to load invoice details.",
       "notFound": "Invoice not found.",
