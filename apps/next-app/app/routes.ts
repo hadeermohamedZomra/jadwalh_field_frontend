@@ -17,6 +17,10 @@ export function tenantQuoteDetailRoute(tenant: string, quoteId: string) {
   return tenantPath(tenant, `/clienthub/quotes/${quoteId}`)
 }
 
+export function tenantInvoiceDetailRoute(tenant: string, invoiceUuid: string) {
+  return tenantPath(tenant, `/clienthub/invoices/${invoiceUuid}`)
+}
+
 export const routes = {
   home: '/',
   unauthorized: '/unauthorized',

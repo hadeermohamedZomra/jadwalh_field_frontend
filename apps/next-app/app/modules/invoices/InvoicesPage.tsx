@@ -172,7 +172,7 @@ export function InvoicesPage() {
             {invoices.map((inv: Invoice) => (
               <ListCard
                 key={inv.id}
-                href={path(`/clienthub/invoices/${inv.id}/pay`)}
+                href={path(`/clienthub/invoices/${inv.uuid || inv.id}`)}
                 refCode={inv.refCode}
                 status={{
                   label: inv.statusLabel,

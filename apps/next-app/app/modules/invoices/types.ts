@@ -1,5 +1,7 @@
 export interface Invoice {
   id: string;
+  /** Public share / detail route identifier (preferred over sequential id). */
+  uuid?: string;
   refCode: string;
   statusValue: string;
   statusLabel: string;
