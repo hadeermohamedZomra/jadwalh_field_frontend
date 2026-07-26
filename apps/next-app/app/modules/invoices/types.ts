@@ -8,7 +8,7 @@ export interface Invoice {
   location: string;
   total: string;
   uuid: string;
-  address: Address;
+  billing_address: Address;
 }
 
 export interface InvoicesFilters {

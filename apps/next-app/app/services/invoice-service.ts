@@ -1,9 +1,14 @@
 'use client'
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import axios from 'axios'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Invoice } from '../modules/invoices/types'
+import {
+  mapInvoiceDetail,
+  type InvoiceDetail,
+} from '../modules/invoices/invoice-detail-types'
 
 export interface GetInvoicesParams {
   search?: string
@@ -17,12 +22,97 @@ export interface InvoicesPageMeta {
   total: number
 }
 
+export type InvoiceDetailErrorKind = 'forbidden' | 'notFound' | 'error'
+
+export class InvoiceDetailError extends Error {
+  kind: InvoiceDetailErrorKind
+  status: number
+
+  constructor(kind: InvoiceDetailErrorKind, status: number, message?: string) {
+    super(message ?? `Invoice detail fetch failed (${status})`)
+    this.name = 'InvoiceDetailError'
+    this.kind = kind
+    this.status = status
+  }
+}
+
 function getAuthApiBase(): string {
   const base =
     (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) ||
     (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_BASE_URL) ||
     ''
   return base.replace(/\/$/, '')
+}
+
+function classifyInvoiceDetailError(err: unknown): InvoiceDetailError {
+  if (err instanceof InvoiceDetailError) return err
+
+  const status = axios.isAxiosError(err)
+    ? Number(err.response?.status ?? 0)
+    : 0
+  const message =
+    axios.isAxiosError(err) &&
+    typeof err.response?.data === 'object' &&
+    err.response.data != null &&
+    'message' in err.response.data &&
+    typeof (err.response.data as { message?: unknown }).message === 'string'
+      ? (err.response.data as { message: string }).message
+      : undefined
+
+  if (status === 403 || status === 401) {
+    return new InvoiceDetailError('forbidden', status || 403, message)
+  }
+  if (status === 404) {
+    return new InvoiceDetailError('notFound', 404, message)
+  }
+  return new InvoiceDetailError('error', status || 0, message)
+}
+
+async function fetchInvoiceDetail(
+  tenant: string,
+  uuid: string,
+): Promise<InvoiceDetail> {
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/invoices/${encodeURIComponent(uuid)}`
+
+  try {
+    const { data: body } = await instance.get(url, {
+      skipGlobalErrorToast: true,
+    })
+    const payload = (body ?? {}) as Record<string, unknown>
+    let nested =
+      payload.data &&
+      typeof payload.data === 'object' &&
+      !Array.isArray(payload.data)
+        ? (payload.data as Record<string, unknown>)
+        : payload
+    // Some client-hub responses nest the invoice under a second `data` key
+    if (
+      nested.data &&
+      typeof nested.data === 'object' &&
+      !Array.isArray(nested.data) &&
+      nested.uuid == null &&
+      nested.status == null &&
+      nested.invoice_number == null
+    ) {
+      nested = nested.data as Record<string, unknown>
+    }
+    return mapInvoiceDetail(nested)
+  } catch (err: unknown) {
+    throw classifyInvoiceDetailError(err)
+  }
+}
+
+export function useInvoiceDetail(
+  tenant: string,
+  uuid: string | undefined,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: ['invoices', 'detail', tenant, uuid],
+    queryFn: () => fetchInvoiceDetail(tenant, uuid!),
+    enabled: !!tenant && !!uuid && options?.enabled !== false,
+    retry: false,
+  })
 }
 
 async function fetchInvoicesPage(

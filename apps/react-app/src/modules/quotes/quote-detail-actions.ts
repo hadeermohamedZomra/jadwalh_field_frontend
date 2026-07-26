@@ -21,7 +21,8 @@ export type QuoteDetailMoreActionId =
   | "mark_approved"
   | "mark_archived"
   | "preview_as_client"
-  | "print_or_save_pdf";
+  | "print_or_save_pdf"
+  | "collect_signature";
 
 export interface QuoteDetailMoreActionConfig {
   id: QuoteDetailMoreActionId;
@@ -57,6 +58,10 @@ const PREVIEW = action(
 const PRINT = action("print_or_save_pdf", "quotes.detail.printOrSavePdf");
 const DELETE_ITEM = action("delete", "quotes.detail.delete");
 const EDIT = action("edit", "quotes.detail.edit");
+const COLLECT_SIGNATURE = action(
+  "collect_signature",
+  "quotes.detail.collectSignature",
+);
 
 const COMMON_MORE: QuoteDetailMoreActionConfig[] = [
   PREVIEW,
@@ -104,6 +109,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
       CREATE_SIMILAR,
       MARK_APPROVED,
       MARK_ARCHIVED,
+      COLLECT_SIGNATURE,
       ...COMMON_MORE,
     ],
   },
@@ -116,6 +122,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
       MARK_AWAITING,
       MARK_APPROVED,
       MARK_ARCHIVED,
+      COLLECT_SIGNATURE,
       ...COMMON_MORE,
     ],
   },
@@ -127,6 +134,7 @@ const ACTION_GROUPS: Record<number, QuoteDetailActionGroup> = {
       CREATE_SIMILAR,
       MARK_AWAITING,
       MARK_ARCHIVED,
+      COLLECT_SIGNATURE,
       ...COMMON_MORE,
     ],
   },

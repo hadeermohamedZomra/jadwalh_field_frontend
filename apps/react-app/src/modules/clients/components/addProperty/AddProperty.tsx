@@ -292,6 +292,26 @@ export function AddPropertyModal({
   ]);
 
   useEffect(() => {
+    if (!isOpen || !isEditMode) return;
+    const billingFromShow = editAddressDetails?.is_billing;
+    const billingFromView = editAddressViewDetails?.is_billing;
+    if (billingFromShow === undefined && billingFromView === undefined) return;
+    setValue(
+      "is_billing",
+      Boolean(
+        billingFromShow !== undefined ? billingFromShow : billingFromView,
+      ),
+      { shouldDirty: false },
+    );
+  }, [
+    isOpen,
+    isEditMode,
+    editAddressDetails?.is_billing,
+    editAddressViewDetails?.is_billing,
+    setValue,
+  ]);
+
+  useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
       reset({
         ...EMPTY_PROPERTY_FORM,

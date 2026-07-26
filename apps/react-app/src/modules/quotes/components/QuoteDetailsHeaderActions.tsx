@@ -47,6 +47,7 @@ export interface QuoteDetailsHeaderActionsProps {
   onChangeStatus: (statusKey: number) => void;
   onPreview: () => void;
   onPrint: () => void;
+  onCollectSignature?: () => void;
   isSendPending?: boolean;
   isConvertPending?: boolean;
   isStatusChangePending?: boolean;
@@ -66,6 +67,7 @@ export function QuoteDetailsHeaderActions({
   onChangeStatus,
   onPreview,
   onPrint,
+  onCollectSignature,
   isSendPending = false,
   isConvertPending = false,
   isStatusChangePending = false,
@@ -136,6 +138,9 @@ export function QuoteDetailsHeaderActions({
         case "mark_archived":
           onChangeStatus(2);
           break;
+        case "collect_signature":
+          onCollectSignature?.();
+          break;
       }
     },
     [
@@ -147,6 +152,7 @@ export function QuoteDetailsHeaderActions({
       onPreview,
       onPrint,
       onChangeStatus,
+      onCollectSignature,
     ],
   );
 
@@ -169,17 +175,24 @@ export function QuoteDetailsHeaderActions({
       <DropdownMenu isRTL={isRTL} width={220} align="right" trigger={moreTrigger}>
         {(close) => (
           <div className="py-1">
-            {actionGroup.moreActions.map((action) => (
-              <MenuRow
-                key={action.id}
-                label={intl.formatMessage({ id: action.labelKey })}
-                disabled={isActionPending}
-                onClick={() => {
-                  handleMoreAction(action.id);
-                  close();
-                }}
-              />
-            ))}
+            {actionGroup.moreActions
+              .filter((action) => {
+                if (action.id === "collect_signature") {
+                  return Boolean(canUpdate && onCollectSignature);
+                }
+                return true;
+              })
+              .map((action) => (
+                <MenuRow
+                  key={action.id}
+                  label={intl.formatMessage({ id: action.labelKey })}
+                  disabled={isActionPending}
+                  onClick={() => {
+                    handleMoreAction(action.id);
+                    close();
+                  }}
+                />
+              ))}
           </div>
         )}
       </DropdownMenu>
