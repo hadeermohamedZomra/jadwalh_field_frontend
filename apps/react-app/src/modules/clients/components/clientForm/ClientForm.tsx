@@ -200,6 +200,7 @@ function mapAddressResponse(
     street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
+    is_billing: mapBoolean(address.is_billing),
     ...(hasCustomFields
       ? {
           custom_fields: buildInitialCustomFieldFormValues(
@@ -1015,6 +1016,7 @@ export function ClientForm() {
             street: data.street ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
+            is_billing: data.is_billing ?? false,
             custom_fields: data.custom_fields ?? {},
           };
           if (editingAddress) {

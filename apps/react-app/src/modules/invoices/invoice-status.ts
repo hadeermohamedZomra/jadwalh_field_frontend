@@ -143,7 +143,6 @@ export function resolveInvoiceStatus(input: {
   status?: unknown;
 }): { status: StatusBadgeStatus; statusKey: number; statusLabel: string } {
   const listStatusKey = resolveInvoiceListFilterStatusKey(input);
-
   const rawLabel =
     input.status_value != null && String(input.status_value).trim() !== ""
       ? String(input.status_value).trim()

@@ -33,18 +33,19 @@ export const InvoiceListStatusFilter = {
 } as const;
 
 /**
- * Backend list-filter status ids for `status[n]` query params.
- * بانتظار الدفع: متأخرة → 1, لم تستحق بعد → 2, مسودة → 3, مدفوعة → 4, ديون معدومة → 5
+ * Backend `invoice_filter_enum` ids for `status[n]` query params.
+ * Draft → 1, Paid → 2, Bad Debt → 3, Verified → 4, Partially Paid → 5,
+ * Canceled → 6, Past Due → 7, Not Yet Due → 8
  */
 export const InvoiceListFilterStatusId = {
-  AwaitingPastDue: 1,
-  AwaitingNotDue: 2,
-  Draft: 3,
-  Paid: 4,
-  BadDebt: 5,
-  Verified: 6,
-  PartiallyPaid: 7,
-  Canceled: 8
+  Draft: 1,
+  Paid: 2,
+  BadDebt: 3,
+  Verified: 4,
+  PartiallyPaid: 5,
+  Canceled: 6,
+  AwaitingPastDue: 7,
+  AwaitingNotDue: 8,
 } as const;
 
 /** Overview / toolbar slugs → backend list-filter status id. */

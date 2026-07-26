@@ -154,6 +154,7 @@ function mapAddressesToDto(
     street: address.street,
     city: address.city,
     province: address.province,
+    is_billing: address.is_billing ?? false,
     custom_fields: isAlreadySerializedCustomFields(address.custom_fields)
       ? address.custom_fields
       : buildCustomFieldsJsonPayload(

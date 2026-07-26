@@ -20,7 +20,8 @@ export type StatusBadgeStatus =
   | "awaiting_response"
   | "changes_requested"
   | "approved"
-  | "draft";
+  | "draft"
+  | "canceled";
 
 export interface StatusBadgeProps {
   /** The status of the badge. */
@@ -111,6 +112,10 @@ const statusConfig: Record<
     backgroundColor: "#F3F4F6",
     color: "#6B7280",
   },
+  canceled: {
+    backgroundColor: "#FEE2E2",
+    color: "#DC2626",
+  },
   upcoming: {
     backgroundColor: "#EEF2FF",
     color: "#4338CA",
@@ -136,6 +141,7 @@ const defaultLabels: Record<StatusBadgeStatus, string> = {
   changes_requested: "Changes Requested",
   approved: "Approved",
   draft: "Draft",
+  canceled: "Canceled",
 };
 
 const FALLBACK_STATUS: StatusBadgeStatus = "new";

@@ -1,4 +1,4 @@
-'use client'
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,7 +19,10 @@ const STATUS_FILTER_OPTIONS = [
   { value: "paid", label: "Paid" },
 ] as const;
 
-const statusVariantMap: Record<string, "warning" | "success" | "info" | "danger" | "neutral" | "default"> = {
+const statusVariantMap: Record<
+  string,
+  "warning" | "success" | "info" | "danger" | "neutral" | "default"
+> = {
   past_due: "warning",
   sent: "info",
   paid: "success",
@@ -42,7 +45,8 @@ export function InvoicesPage() {
 
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
-  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } = useInvoices(filters);
+  const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
+    useInvoices(filters);
 
   const invoices = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
@@ -73,7 +77,10 @@ export function InvoicesPage() {
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+      if (
+        statusDropdownRef.current &&
+        !statusDropdownRef.current.contains(e.target as Node)
+      ) {
         setStatusDropdownOpen(false);
       }
     }
@@ -91,7 +98,7 @@ export function InvoicesPage() {
       } else {
         p.set(SEARCH_PARAM_STATUS, value);
       }
-      router.replace(`${path('/clienthub/invoices')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
@@ -101,11 +108,12 @@ export function InvoicesPage() {
       const p = new URLSearchParams(searchParams.toString());
       if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
       else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`${path('/clienthub/invoices')}?${p.toString()}`);
+      router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
     },
     [searchParams, router, path],
   );
 
+  console.log(invoices);
   return (
     <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
       <div className="mb-6 flex items-start justify-between gap-4">
@@ -113,14 +121,12 @@ export function InvoicesPage() {
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
             {t("invoices.title")}
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {t("invoices.subtitle")}
-          </p>
+          <p className="mt-1 text-sm text-gray-500">{t("invoices.subtitle")}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-          <span className="w-[15px] h-[15px]">  
-            <Search size={15} strokeWidth={2} />
+            <span className="w-[15px] h-[15px]">
+              <Search size={15} strokeWidth={2} />
             </span>
             <input
               placeholder={t("listPage.searchPlaceholder")}
@@ -141,7 +147,10 @@ export function InvoicesPage() {
               <ListFilter size={16} strokeWidth={2} />
               {t("listPage.filterButton")}
               {filters.status && (
-                <span className="rounded-full bg-[#4f46e5]" style={{ width: 6, height: 6 }} />
+                <span
+                  className="rounded-full bg-[#4f46e5]"
+                  style={{ width: 6, height: 6 }}
+                />
               )}
             </button>
             {statusDropdownOpen && (
@@ -153,7 +162,9 @@ export function InvoicesPage() {
                       key={opt.value}
                       onClick={() => handleStatusToggle(opt.value)}
                       className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                        selected ? "font-semibold text-[#4f46e5] bg-indigo-50" : "text-gray-700 hover:bg-gray-100"
+                        selected
+                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
                       }`}
                     >
                       {opt.label}
@@ -178,7 +189,9 @@ export function InvoicesPage() {
                 refCode={inv.number}
                 status={{
                   label: inv.status_value,
-                  variant: statusVariantMap[inv.status_value.toLowerCase()] ?? "default",
+                  variant:
+                    statusVariantMap[inv.status_value.toLowerCase()] ??
+                    "default",
                 }}
                 title={inv.title}
                 metaItems={[
@@ -186,11 +199,13 @@ export function InvoicesPage() {
                     icon: <Calendar size={12.5} strokeWidth={2} />,
                     text: inv.due_date ?? t("common.noDueDate"),
                   },
-                  {
-                    icon: <MapPin size={12.5} strokeWidth={2} />,
-                    text: inv.location,
-                  },
-                ]}
+                  inv.billing_address
+                    ? {
+                        icon: <MapPin size={12.5} strokeWidth={2} />,
+                        text: `${inv.billing_address.street}, ${inv.billing_address.city}, ${inv.billing_address.province}`,
+                      }
+                    : undefined,
+                ].filter(Boolean)}
                 amount={inv.total}
               />
             ))}

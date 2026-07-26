@@ -193,7 +193,7 @@ export default function FinanceAccountsSection() {
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(account.id)}
-                            className="text-sm font-medium text-[#111827] hover:underline p-1"
+                            className="cursor-pointer text-sm font-medium text-[#111827] hover:underline p-1"
                             disabled={isMutating}
                             title={formatMessage({ id: "edit" })}
                           >
@@ -201,7 +201,7 @@ export default function FinanceAccountsSection() {
                           </button>
                           {account.is_system_defined ? (
                             <span
-                              className="cursor-not-allowed p-1 text-sm font-medium text-[#111827] hover:underline"
+                              className="cursor-not-allowed p-1 text-sm font-medium text-[#111827]/50"
                               title={formatMessage({
                                 id: "financeAccounts.cannotDelete",
                               })}
@@ -252,12 +252,12 @@ export default function FinanceAccountsSection() {
       {deleteModalAccountId != null && (
         <DeleteConfirmationModal
           isOpen
-          title={formatMessage({ id: "common.delete" })}
+          title={formatMessage({ id: "financeAccounts.removeAccount" })}
           onConfirm={handleDeleteConfirm}
           onClose={() => setDeleteModalAccountId(null)}
-          message={formatMessage({ id: "financeAccounts.deleteConfirm" })}
+          message={formatMessage({ id: "financeAccounts.removeAccountConfirm" })}
           cancelLabel={formatMessage({ id: "common.cancel" })}
-          confirmLabel={formatMessage({ id: "common.delete" })}
+          confirmLabel={formatMessage({ id: "remove" })}
         />
       )}
     </>

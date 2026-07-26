@@ -364,6 +364,7 @@ export function PropertiesTabContent() {
             street: editProperty.street_1,
             city: editProperty.city,
             province: editProperty.province,
+            is_billing: editProperty.is_billing ?? false,
           }}
         />
       )}

@@ -55,7 +55,7 @@ export function getInvoiceActionKeyForPrimaryAction(
   }
 }
 
-/** Detail header action groups (list-filter status ids 1–5). */
+/** Detail header action groups (`invoice_filter_enum` ids 1–8). */
 export type InvoiceDetailActionGroup =
   | "draft"
   | "awaiting_payment"
@@ -102,10 +102,7 @@ export function listFilterStatusKeyToDetailActionGroup(
   }
 }
 
-/**
- * Maps invoice status (list-filter ids 1–5) to header action group.
- * Status key 5 is always bad debt (not legacy record "paid").
- */
+/** Maps invoice status (`invoice_filter_enum` ids) to header action group. */
 export function resolveInvoiceDetailActionGroup(
   statusKey: number,
   statusLabel?: string,

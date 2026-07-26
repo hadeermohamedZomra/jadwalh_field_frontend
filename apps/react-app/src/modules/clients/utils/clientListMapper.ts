@@ -165,6 +165,7 @@ export function mapApiPropertyToUi(
     street_1: api.street,
     city: api.city,
     province: api.province,
+    is_billing: Boolean(api.is_billing),
     tags: [],
     createdAt: (api as any).created_at ?? '',
     client,

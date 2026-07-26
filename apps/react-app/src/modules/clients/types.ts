@@ -46,7 +46,7 @@ export interface PropertyAddress {
   street: string;
   city: string;
   province: string;
-  is_billing_property?: boolean;
+  is_billing?: boolean;
   custom_fields?: CustomFieldsFormMap | CustomFieldJsonDtoRow[];
 }
 
@@ -170,6 +170,7 @@ export interface PropertyDetail {
   street_1: string;
   city: string;
   province: string;
+  is_billing?: boolean;
   tags: ClientTag[];
   createdAt: string;
   client?: ClientDetail;

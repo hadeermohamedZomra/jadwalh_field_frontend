@@ -137,6 +137,23 @@ export function extractInvoicesListStats(
       "bad_debt_count",
       InvoiceListFilterStatusId.BadDebt,
     ),
+    verified: pick(
+      "verified",
+      "verified_count",
+      InvoiceListFilterStatusId.Verified,
+    ),
+    partially_paid: pick(
+      "partially_paid",
+      "partiallyPaid",
+      "partially_paid_count",
+      InvoiceListFilterStatusId.PartiallyPaid,
+    ),
+    canceled: pick(
+      "canceled",
+      "cancelled",
+      "canceled_count",
+      InvoiceListFilterStatusId.Canceled,
+    ),
   };
 }
 
@@ -147,6 +164,9 @@ const ZERO_INVOICE_STATS: InvoicesListOverviewStats = {
   awaiting_all: 0,
   paid: 0,
   bad_debt: 0,
+  verified: 0,
+  partially_paid: 0,
+  canceled: 0,
 };
 
 export function mergeInvoiceListStats(
@@ -160,6 +180,9 @@ export function mergeInvoiceListStats(
     awaiting_all: extracted.awaiting_all,
     paid: extracted.paid,
     bad_debt: extracted.bad_debt,
+    verified: extracted.verified,
+    partially_paid: extracted.partially_paid,
+    canceled: extracted.canceled,
   };
 }
 
@@ -495,7 +518,11 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const invStatus = resolveInvoiceStatus({
     status_key: flat.status_key ?? flat.invoice_status_key,
     status_value: flat.status_value ?? flat.invoice_status_value,
-    status: flat.status,
+    status:
+      flat.status ??
+      flat.invoice_status ??
+      flat.status_value ??
+      flat.invoice_status_value,
   });
 
   const client = resolveInvoiceNestedClient(flat);

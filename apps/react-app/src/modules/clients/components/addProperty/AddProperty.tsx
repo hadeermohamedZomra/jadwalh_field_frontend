@@ -42,15 +42,49 @@ const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
 
 const EMPTY_PROPERTY_FORM: Pick<
   PropertyAddress,
-  "title" | "short_address" | "street" | "city" | "province" | "is_billing_property"
+  "title" | "short_address" | "street" | "city" | "province" | "is_billing"
 > = {
   title: "",
   short_address: "",
   street: "",
   city: "",
   province: "",
-  is_billing_property: false,
+  is_billing: false,
 };
+
+function mapApiIsBilling(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (value === 1 || value === "1") return true;
+  return false;
+}
+
+function propertyAddressFormFromApi(
+  api: {
+    id?: number;
+    title?: string;
+    short_address?: string;
+    street?: string;
+    city?: string;
+    province?: string;
+    is_billing?: boolean | number;
+  },
+  fallback?: Partial<PropertyAddress>,
+): Pick<
+  PropertyAddress,
+  "id" | "title" | "short_address" | "street" | "city" | "province" | "is_billing"
+> {
+  return {
+    id: api.id ?? fallback?.id,
+    title: api.title ?? fallback?.title ?? "",
+    short_address: api.short_address ?? fallback?.short_address ?? "",
+    street: api.street ?? fallback?.street ?? "",
+    city: api.city ?? fallback?.city ?? "",
+    province: api.province ?? fallback?.province ?? "",
+    is_billing: mapApiIsBilling(
+      api.is_billing !== undefined ? api.is_billing : fallback?.is_billing,
+    ),
+  };
+}
 
 export interface AddPropertyModalProps {
   isOpen: boolean;
@@ -108,6 +142,7 @@ export function AddPropertyModal({
     () => buildCustomFieldRenderDefinitions(addressCustomFieldsData),
     [addressCustomFieldsData],
   );
+  const editAddressFromApi = editAddressDetails ?? editAddressViewDetails;
   const editCustomFieldsRaw =
     editAddressDetails?.custom_fields ??
     editAddressViewDetails?.custom_fields ??
@@ -196,6 +231,7 @@ export function AddPropertyModal({
           visibleAddressCustomFieldDefinitions,
           data.custom_fields as CustomFieldsFormMap,
         ),
+        is_billing: Boolean(data.is_billing),
       };
       await onSave(payload);
     } finally {
@@ -212,7 +248,8 @@ export function AddPropertyModal({
       setIsSaving(false);
       if (initialValues) {
         reset({
-          ...initialValues,
+          ...EMPTY_PROPERTY_FORM,
+          ...propertyAddressFormFromApi(initialValues, initialValues),
           custom_fields: initialAddressCustomFields,
         });
       } else {
@@ -223,6 +260,21 @@ export function AddPropertyModal({
       }
     }
   }, [isOpen, initialValues, reset, initialAddressCustomFields]);
+
+  useEffect(() => {
+    if (!isOpen || !isEditMode || !editAddressFromApi) return;
+    reset({
+      ...propertyAddressFormFromApi(editAddressFromApi, initialValues),
+      custom_fields: initialAddressCustomFields,
+    });
+  }, [
+    isOpen,
+    isEditMode,
+    editAddressFromApi,
+    initialValues,
+    reset,
+    initialAddressCustomFields,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -242,11 +294,8 @@ export function AddPropertyModal({
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
       reset({
-        title: initialValues?.title ?? "",
-        short_address: initialValues?.short_address ?? "",
-        street: initialValues?.street ?? "",
-        city: initialValues?.city ?? "",
-        province: initialValues?.province ?? "",
+        ...EMPTY_PROPERTY_FORM,
+        ...propertyAddressFormFromApi(initialValues ?? {}, initialValues),
         custom_fields: initialAddressCustomFields,
       });
     }
@@ -568,7 +617,7 @@ export function AddPropertyModal({
         </div>
 
         <Controller
-          name="is_billing_property"
+          name="is_billing"
           control={control}
           render={({ field }) => (
             <SyncfusionCheckbox
