@@ -144,7 +144,7 @@ export function InvoiceDetailsPage() {
           {/* Header: invoice identity + status / dates */}
           <header className="p-5 sm:p-6 md:p-8 md:pb-7">
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 text-start">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-gray-400">
                   {invoiceNumberLabel}
                 </div>
@@ -173,8 +173,10 @@ export function InvoiceDetailsPage() {
                         </div>
                       ) : null}
                       {invoice.client.phone ? (
-                        <div className="text-sm text-gray-500" dir="ltr">
-                          {invoice.client.phone}
+                        <div className="text-sm text-gray-500">
+                          <span dir="ltr" className="inline-block">
+                            {invoice.client.phone}
+                          </span>
                         </div>
                       ) : null}
                     </div>
@@ -182,11 +184,15 @@ export function InvoiceDetailsPage() {
                 )}
               </div>
 
-              <div className="flex w-full shrink-0 flex-col items-start gap-3 sm:w-auto sm:items-end">
-                <StatusPill
-                  label={statusLabel}
-                  variant={invoiceStatusVariantMap[statusKey ?? 0] ?? 'default'}
-                />
+              <div className="flex w-full shrink-0 flex-col items-stretch gap-3 sm:w-auto sm:items-end">
+                <div className="self-start sm:self-end">
+                  <StatusPill
+                    label={statusLabel}
+                    variant={
+                      invoiceStatusVariantMap[statusKey ?? 0] ?? 'default'
+                    }
+                  />
+                </div>
 
                 {(invoice.issued_at || invoice.due_at) && (
                   <div className="w-full rounded-lg bg-gray-50 px-4 py-3 sm:w-auto sm:min-w-[220px]">
@@ -221,15 +227,15 @@ export function InvoiceDetailsPage() {
 
           {/* Footer: client message + disclaimer */}
           {(invoice.client_message || invoice.contract_disclaimer) && (
-            <footer className="border-t border-gray-100 bg-gray-50/60 p-5 sm:p-6 md:px-8 md:py-6">
+            <footer className="border-t border-gray-100 bg-gray-50/60 p-5 text-start sm:p-6 md:px-8 md:py-6">
               {invoice.client_message ? (
-                <p className="m-0 whitespace-pre-wrap text-sm leading-relaxed text-gray-700">
+                <p className="m-0 whitespace-pre-wrap text-start text-sm leading-relaxed text-gray-700">
                   {invoice.client_message}
                 </p>
               ) : null}
               {invoice.contract_disclaimer ? (
                 <p
-                  className={`m-0 whitespace-pre-wrap text-[13px] leading-relaxed text-gray-500 ${
+                  className={`m-0 whitespace-pre-wrap text-start text-[13px] leading-relaxed text-gray-500 ${
                     invoice.client_message ? 'mt-4' : ''
                   }`}
                 >
@@ -263,9 +269,13 @@ function CenteredMessage({
 
 function DateRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-8 text-sm">
-      <span className="text-gray-500">{label}</span>
-      <span className="font-semibold tabular-nums text-gray-900">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 text-sm sm:gap-8">
+      <span className="shrink-0 text-start text-gray-500">{label}</span>
+      <span className="min-w-0 text-end font-semibold tabular-nums text-gray-900">
+        <span dir="ltr" className="inline-block">
+          {value}
+        </span>
+      </span>
     </div>
   )
 }
@@ -421,7 +431,7 @@ function LineItemsTable({
                     row.emphasize ? 'border-t border-gray-200 pt-3' : ''
                   }`}
                 >
-                  <div className="flex items-baseline justify-end gap-8">
+                  <div className="ms-auto flex w-full max-w-[280px] items-baseline justify-between gap-6">
                     <span
                       className={`text-sm ${
                         row.emphasize
@@ -432,6 +442,7 @@ function LineItemsTable({
                       {row.label}
                     </span>
                     <span
+                      dir="ltr"
                       className={`text-sm tabular-nums ${
                         row.emphasize
                           ? 'font-bold text-gray-900'
@@ -498,7 +509,9 @@ function SummaryTableRow({
               : 'pt-2 font-medium text-gray-900'
         }`}
       >
-        {value}
+        <span dir="ltr" className="inline-block">
+          {value}
+        </span>
       </td>
     </tr>
   )
@@ -551,12 +564,16 @@ function LineItemRow({
       ) : null}
       {showUnitPrices ? (
         <td className="px-2 py-4 text-end tabular-nums text-gray-700">
-          {unitPriceDisplay}
+          <span dir="ltr" className="inline-block">
+            {unitPriceDisplay}
+          </span>
         </td>
       ) : null}
       {showLineTotals ? (
         <td className="ps-2 py-4 text-end font-semibold tabular-nums text-gray-900">
-          {lineTotalDisplay}
+          <span dir="ltr" className="inline-block">
+            {lineTotalDisplay}
+          </span>
         </td>
       ) : null}
     </tr>
