@@ -197,6 +197,18 @@ export const clientService = {
   },
 
   /**
+   * Update only a client's VAT account number.
+   * Endpoint: POST {{url}}/:tenant/member/clients/:client/vat-account-number
+   */
+  async updateClientVatAccountNumber(id: number, vatAccountNumber: string) {
+    const { data } = await instance.post(
+      `${clientsUrl()}/${id}/vat-account-number`,
+      { vat_account_number: vatAccountNumber },
+    );
+    return data;
+  },
+
+  /**
    * Delete client. Endpoint: DELETE {{url}}/:tenant/client/clients/:id
    */
   async deleteClient(id: number) {
@@ -793,6 +805,28 @@ export function useEditClient(
       clientService.editClient(id, dto),
     onSuccess: (response) => {
       toast.success(formatMessage({ id: "editClient.clientUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.(response);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useUpdateClientVatAccountNumber(
+  onSuccess?: (response: any) => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      vatAccountNumber,
+    }: {
+      id: number;
+      vatAccountNumber: string;
+    }) => clientService.updateClientVatAccountNumber(id, vatAccountNumber),
+    onSuccess: (response) => {
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.(response);
     },

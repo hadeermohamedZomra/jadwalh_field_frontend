@@ -112,6 +112,7 @@ import {
   readInvoiceDiscountTypeFromShowRaw,
   readInvoiceDueDateFromShowRaw,
   readInvoiceIssueDateFromShowRaw,
+  readInvoiceTypeFromShowRaw,
   resolveInvoiceDueDateForForm,
   readInvoiceServiceItemsFromShowRaw,
   readInvoiceShowDiscountFromShowRaw,
@@ -141,6 +142,7 @@ import {
 import {
   clientService,
   useAddPropertyAddress,
+  useUpdateClientVatAccountNumber,
   useGetAllClients,
   useGetAllPropertyAddresses,
   useGetProfileData,
@@ -164,8 +166,13 @@ import {
   parseClientHubVisibilityFromRaw,
   type ClientViewVisibility,
 } from "./clientHubVisibility";
-import type { AddInvoiceFormData } from "./components/addInvoice/constants";
+import type {
+  AddInvoiceFormData,
+  InvoiceType,
+} from "./components/addInvoice/constants";
+import { InvoiceTypeEnum } from "./components/addInvoice/constants";
 import { InvoiceFormDetailsCard } from "./components/addInvoice/InvoiceFormDetailsCard";
+import { InvoiceVatNumberModal } from "./components/addInvoice/InvoiceVatNumberModal";
 import { SelectJobsToInvoiceModal } from "./components/addInvoice/SelectJobsToInvoiceModal";
 import { useInvoiceJobSelectionFlow } from "./hooks/useInvoiceJobSelectionFlow";
 import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFormExtraSectionsCard";
@@ -235,6 +242,7 @@ function buildEmptyDefaults(): AddInvoiceFormData {
     show_client_message_block: false,
     client_message: "",
     show_contract_block: false,
+    type: InvoiceTypeEnum.SimplifiedVatInvoice,
   };
 }
 
@@ -412,6 +420,11 @@ export function AddInvoiceForm() {
   const [productSectionError, setProductSectionError] = useState<
     string | undefined
   >();
+  const [isVatModalOpen, setIsVatModalOpen] = useState(false);
+  const [pendingVatClientId, setPendingVatClientId] = useState<number | null>(
+    null,
+  );
+  const updateVatMutation = useUpdateClientVatAccountNumber();
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [isSendSaving, setIsSendSaving] = useState(false);
   const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
@@ -977,6 +990,7 @@ export function AddInvoiceForm() {
       show_client_message_block: readInvoiceClientMessageBlockFromShowRaw(raw),
       client_message: String(raw.client_message ?? ""),
       show_contract_block: readInvoiceContractBlockFromShowRaw(raw),
+      type: readInvoiceTypeFromShowRaw(raw),
     });
     setIsTaxSectionOpen(readInvoiceShowTaxFromShowRaw(raw) || taxSelectId > 0);
     setTaxSectionOptedOut(
@@ -1431,7 +1445,10 @@ export function AddInvoiceForm() {
     paymentTermAwaitingDefaultRef.current = true;
     resetFormForClientChange();
     resetTaxAndDiscountFields();
-  }, [resetFormForClientChange, resetTaxAndDiscountFields]);
+    setValue("type", InvoiceTypeEnum.SimplifiedVatInvoice, {
+      shouldDirty: true,
+    });
+  }, [resetFormForClientChange, resetTaxAndDiscountFields, setValue]);
 
   const handleJobsModalCancel = useCallback(() => {
     cancelJobsModal();
@@ -1445,6 +1462,50 @@ export function AddInvoiceForm() {
     clearErrors("client_id");
     clearErrors("address_ids");
   }, [clearErrors, resetClientPropertyForEdit, resetTaxAndDiscountFields]);
+
+  const handleInvoiceTypeChange = useCallback(
+    (type: InvoiceType) => {
+      if (type !== InvoiceTypeEnum.VatInvoice) return;
+      // The VAT number is validated by the backend on invoice submit; here we
+      // only set the selection (client presence is gated in the details card).
+      setValue("type", InvoiceTypeEnum.VatInvoice, { shouldDirty: true });
+    },
+    [setValue],
+  );
+
+  const handleVatModalConfirm = useCallback(
+    (vatNumber: string) => {
+      const clientIdNum = pendingVatClientId;
+      if (clientIdNum == null) {
+        setIsVatModalOpen(false);
+        return;
+      }
+
+      updateVatMutation.mutate(
+        { id: clientIdNum, vatAccountNumber: vatNumber },
+        {
+          onSuccess: () => {
+            setIsVatModalOpen(false);
+            setPendingVatClientId(null);
+            void queryClient.invalidateQueries({
+              queryKey: ["client", "detail", clientIdNum],
+            });
+          },
+          onError: () => {
+            toast.error(
+              formatMessage({ id: "editClient.clientUpdatedFailed" }),
+            );
+          },
+        },
+      );
+    },
+    [pendingVatClientId, updateVatMutation, queryClient, formatMessage],
+  );
+
+  const handleVatModalDecline = useCallback(() => {
+    setIsVatModalOpen(false);
+    setPendingVatClientId(null);
+  }, []);
 
   const resolvedJobsModalClientName = useMemo(() => {
     if (jobsModalClientName.trim()) return jobsModalClientName.trim();
@@ -1959,6 +2020,27 @@ export function AddInvoiceForm() {
     }
   };
 
+  /**
+   * When a Vat Invoice submit fails because the client has no VAT number,
+   * open the VAT-entry modal instead of showing a generic field error.
+   * Returns true when the VAT flow was triggered.
+   */
+  const maybeHandleMissingClientVatError = (
+    error: unknown,
+    clientId: number | null,
+  ): boolean => {
+    if (clientId == null) return false;
+    const apiErrors = getBackendValidationErrors(error);
+    if (!apiErrors) return false;
+    const hasVatError = Object.keys(apiErrors).some(
+      (key) => key === "client_vat_number",
+    );
+    if (!hasVatError) return false;
+    setPendingVatClientId(clientId);
+    setIsVatModalOpen(true);
+    return true;
+  };
+
   const submitInvoiceCore = (
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
@@ -1981,6 +2063,15 @@ export function AddInvoiceForm() {
     const mutationErrorHandler = {
       onError: (error: unknown) => {
         clearInvoiceSendSavePending();
+        const rawClientId = formData.client_id?.trim();
+        const clientIdNum =
+          rawClientId && /^\d+$/.test(rawClientId) ? Number(rawClientId) : null;
+        if (
+          formData.type === InvoiceTypeEnum.VatInvoice &&
+          maybeHandleMissingClientVatError(error, clientIdNum)
+        ) {
+          return;
+        }
         handleInvoiceApiErrors(error);
       },
     };
@@ -2469,6 +2560,7 @@ export function AddInvoiceForm() {
               clientJobsCatalog={clientJobsCatalog}
               onClientChangeReset={handleClientChangeReset}
               onEditClientProperty={handleEditClientProperty}
+              onInvoiceTypeChange={handleInvoiceTypeChange}
             />
 
             <InvoiceExtraFieldsSection
@@ -2551,6 +2643,17 @@ export function AddInvoiceForm() {
         isOpen={isAddClientModalOpen}
         onClose={() => setIsAddClientModalOpen(false)}
         onSuccess={handleAddClientSuccess}
+      />
+
+      <InvoiceVatNumberModal
+        isOpen={isVatModalOpen}
+        isPending={updateVatMutation.isPending}
+        onConfirm={handleVatModalConfirm}
+        onDecline={handleVatModalDecline}
+        onClose={() => {
+          setIsVatModalOpen(false);
+          setPendingVatClientId(null);
+        }}
       />
 
       {selectedClientIdNum != null && (

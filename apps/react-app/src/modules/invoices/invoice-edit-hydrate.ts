@@ -1,4 +1,8 @@
-import type { AddInvoiceFormData } from "@/modules/invoices/components/addInvoice/constants";
+import type {
+  AddInvoiceFormData,
+  InvoiceType,
+} from "@/modules/invoices/components/addInvoice/constants";
+import { InvoiceTypeEnum } from "@/modules/invoices/components/addInvoice/constants";
 import type { InvoiceTaxJson } from "@/modules/invoices/invoice-create-payload";
 import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financial-summary";
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
@@ -59,6 +63,17 @@ export function readInvoiceUserIdFromShowRaw(
     if (id != null) return String(id);
   }
   return "";
+}
+
+/** Mirrors backend `invoice_type_enum`; defaults to Simplified Vat Invoice when absent. */
+export function readInvoiceTypeFromShowRaw(
+  raw: Record<string, unknown>,
+): InvoiceType {
+  const t = raw.type_key ?? raw.type;
+  if (t === InvoiceTypeEnum.VatInvoice || t === "2") {
+    return InvoiceTypeEnum.VatInvoice;
+  }
+  return InvoiceTypeEnum.SimplifiedVatInvoice;
 }
 
 /** Reads saved invoice `title` / `subject`. */

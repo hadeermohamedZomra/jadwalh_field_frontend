@@ -169,6 +169,7 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   const formData = new FormData();
 
   formData.append("client_id", String(payload.client_id));
+  appendIfPresent(formData, "type", payload.type);
   payload.address_ids.forEach((id, index) => {
     formData.append(`address_ids[${index}]`, String(id));
   });

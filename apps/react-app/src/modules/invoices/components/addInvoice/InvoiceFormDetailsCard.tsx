@@ -17,8 +17,11 @@ import {
   SyncfusionInput,
   type SearchableSelectOption,
 } from "@jadwalh-field/ui";
-import type { AddInvoiceFormData } from "./constants";
-import { SUBJECT_MAX_LENGTH } from "./constants";
+import type { AddInvoiceFormData, InvoiceType } from "./constants";
+import {
+  InvoiceTypeEnum,
+  SUBJECT_MAX_LENGTH,
+} from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
 import type { WorkApiPaymentTerm } from "@/modules/settings/components/workSettings/paymentTermModel";
 import {
@@ -97,8 +100,10 @@ export interface InvoiceFormDetailsCardProps {
   clientJobsCatalog?: InvoiceClientJob[];
   /** Clears job-linked state and line items when the user picks a different client. */
   onClientChangeReset?: () => void;
-  /** Card “Edit” — reset client/property, jobs, and products. */
+  /** Card "Edit" — reset client/property, jobs, and products. */
   onEditClientProperty?: () => void;
+  /** User attempts to switch invoice type (client presence is gated in this card). */
+  onInvoiceTypeChange?: (type: InvoiceType) => void;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -146,6 +151,7 @@ export function InvoiceFormDetailsCard({
   clientJobsCatalog = [],
   onClientChangeReset,
   onEditClientProperty,
+  onInvoiceTypeChange,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -153,6 +159,7 @@ export function InvoiceFormDetailsCard({
   const issuedDateAutoOpenedRef = useRef(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
+  const [vatClientRequiredError, setVatClientRequiredError] = useState(false);
 
   const showCustomDueDate = useMemo(
     () =>
@@ -364,6 +371,73 @@ export function InvoiceFormDetailsCard({
               className="mt-1"
               fieldName="subject"
             />
+          )}
+        />
+
+        <Controller
+          name="type"
+          control={control}
+          render={({ field }) => (
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-medium text-[#374151]">
+                {formatMessage({ id: "invoices.form.invoiceType.label" })}
+              </span>
+              <div className="flex gap-6" dir={isRtl ? "rtl" : "ltr"}>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-[#374151]">
+                  <input
+                    type="radio"
+                    name={field.name}
+                    checked={field.value === InvoiceTypeEnum.SimplifiedVatInvoice}
+                    onChange={() => {
+                      setVatClientRequiredError(false);
+                      field.onChange(InvoiceTypeEnum.SimplifiedVatInvoice);
+                    }}
+                    className="size-4 accent-[#4F46E5]"
+                  />
+                  {formatMessage({ id: "invoices.form.invoiceType.simplified" })}
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm text-[#374151]">
+                  <input
+                    type="radio"
+                    name={field.name}
+                    checked={field.value === InvoiceTypeEnum.VatInvoice}
+                    onChange={() => {
+                      setVatClientRequiredError(false);
+                      const hasClient = Boolean(clientId?.trim());
+                      if (!hasClient) {
+                        setVatClientRequiredError(true);
+                        return;
+                      }
+                      onInvoiceTypeChange?.(InvoiceTypeEnum.VatInvoice);
+                    }}
+                    className="size-4 accent-[#4F46E5]"
+                  />
+                  {formatMessage({ id: "invoices.form.invoiceType.vat" })}
+                </label>
+              </div>
+              {vatClientRequiredError ? (
+                <FieldErrorMessage
+                  message={formatMessage({
+                    id: "invoices.form.invoiceType.selectClientFirst",
+                  })}
+                  className="mt-1"
+                  fieldName="type"
+                />
+              ) : null}
+              {errors.type ? (
+                <ErrorMessage
+                  errors={errors}
+                  name="type"
+                  render={({ message }) => (
+                    <FieldErrorMessage
+                      message={message}
+                      className="mt-1"
+                      fieldName="type"
+                    />
+                  )}
+                />
+              ) : null}
+            </div>
           )}
         />
 

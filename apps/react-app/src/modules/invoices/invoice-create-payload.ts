@@ -1,4 +1,7 @@
-import type { AddInvoiceFormData } from "@/modules/invoices/components/addInvoice/constants";
+import type {
+  AddInvoiceFormData,
+  InvoiceType,
+} from "@/modules/invoices/components/addInvoice/constants";
 import {
   clientViewVisibilityToApiPayload,
   DEFAULT_CLIENT_VIEW_VISIBILITY,
@@ -96,6 +99,7 @@ export interface CreateInvoicePayload {
   number?: number;
   client_id: number;
   address_ids: number[];
+  type?: InvoiceType;
   /** Linked jobs / visits from the jobs selection modal; `null` when none selected. */
   jobs_with_visits?: InvoiceJobsWithVisitsPayload[] | null;
   user_id?: number;
@@ -877,6 +881,7 @@ export function buildCreateInvoicePayload(
     client_view: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
     ),
+    type: input.form.type > 0 ? input.form.type : undefined,
   };
 
   if (includeDiscount) {

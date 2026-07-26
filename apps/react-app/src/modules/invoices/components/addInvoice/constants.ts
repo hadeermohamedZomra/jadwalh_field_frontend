@@ -3,9 +3,20 @@ import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFiel
 /** `0` = none (omit from API); `1` = percent; `2` = fixed amount. */
 export type InvoiceDiscountType = "0" | "1" | "2";
 
+/** Mirrors backend `invoice_type_enum` (integer values). */
+export const InvoiceTypeEnum = {
+  SimplifiedVatInvoice: 1,
+  VatInvoice: 2,
+} as const;
+
+export type InvoiceType =
+  (typeof InvoiceTypeEnum)[keyof typeof InvoiceTypeEnum];
+
 export interface AddInvoiceFormData {
   subject: string;
   client_id: string;
+  /** Backend `invoice_type_enum`: `1` Simplified Vat Invoice, `2` Vat Invoice. */
+  type: InvoiceType;
   /** Client property ids — one when picked from dropdown; unique ids from linked jobs. */
   address_ids: string[];
   /** Linked jobs from the jobs popup (form-only; sent as `jobs_with_visits`). */
