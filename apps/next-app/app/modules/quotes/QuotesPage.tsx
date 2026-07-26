@@ -150,9 +150,7 @@ export function QuotesPage() {
     }
   }, [clientHubSettings, router]);
 
-  // if (clientHubSettings && clientHubSettings?.show_quotes_invoices_menu === false) {
-  //   return null;
-  // }
+
 
   const hasData = quotes.length > 0;
 

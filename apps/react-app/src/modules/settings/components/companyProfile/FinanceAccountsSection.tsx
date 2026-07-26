@@ -255,7 +255,9 @@ export default function FinanceAccountsSection() {
           title={formatMessage({ id: "financeAccounts.removeAccount" })}
           onConfirm={handleDeleteConfirm}
           onClose={() => setDeleteModalAccountId(null)}
-          message={formatMessage({ id: "financeAccounts.removeAccountConfirm" })}
+          message={formatMessage({
+            id: "financeAccounts.removeAccountConfirm",
+          })}
           cancelLabel={formatMessage({ id: "common.cancel" })}
           confirmLabel={formatMessage({ id: "remove" })}
         />
@@ -326,6 +328,7 @@ function FinanceAccountModal({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    e.stopPropagation();
     if (!validate()) return;
     const data = {
       name_en: nameEn.trim(),
@@ -391,7 +394,12 @@ function FinanceAccountModal({
           <SyncfusionButton onClick={onClose} disabled={isPending}>
             {formatMessage({ id: "common.cancel" })}
           </SyncfusionButton>
-          <SyncfusionButton isPrimary type="submit" disabled={isPending}>
+          <SyncfusionButton
+            isPrimary
+            onClick={() => handleSubmit(new Event("submit") as unknown as React.FormEvent)}
+            type="button"
+            disabled={isPending}
+          >
             {formatMessage({ id: "common.save" })}
           </SyncfusionButton>
         </div>

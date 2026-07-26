@@ -16,6 +16,7 @@
       "new": "جديد",
       "assessment_complete": "تم التقييم",
       "overdue": "متأخر",
+      "noDueYet": "لم يتم تحديد تاريخ الاستحقاق",
       "unscheduled": "غير مجدول",
       "converted": "تم التحويل",
       "approved": "موافق عليه",

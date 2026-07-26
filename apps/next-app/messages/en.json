@@ -16,6 +16,7 @@
       "new": "New",
       "assessment_complete": "Assessment complete",
       "overdue": "Overdue",
+      "noDueYet": "No due yet",
       "unscheduled": "Unscheduled",
       "converted": "Converted",
       "approved": "Approved",
