@@ -721,6 +721,43 @@ export function useChangeQuoteStatusMutation() {
   });
 }
 
+/** POST `…/member/quotes/:id/signature` — multipart PNG upload. */
+export async function collectQuoteSignature(
+  quoteId: number,
+  signatureFile: File,
+): Promise<void> {
+  const formData = new FormData();
+  formData.append("signature", signatureFile, signatureFile.name);
+  await instance.post(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/signature`,
+    formData,
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+}
+
+export function useCollectQuoteSignatureMutation() {
+  return useMutation({
+    mutationFn: ({
+      quoteId,
+      signatureFile,
+    }: {
+      quoteId: number;
+      signatureFile: File;
+    }) => collectQuoteSignature(quoteId, signatureFile),
+    onSuccess: (_data, { quoteId }) => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "show", quoteId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "view", quoteId],
+      });
+    },
+  });
+}
+
 function unwrapCreatedQuoteId(body: unknown): number {
   if (body == null || typeof body !== "object") return 0;
   const o = body as Record<string, unknown>;

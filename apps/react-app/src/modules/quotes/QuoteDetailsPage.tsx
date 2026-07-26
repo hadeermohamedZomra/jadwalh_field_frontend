@@ -81,6 +81,7 @@ import {
   type SendQuoteEmailDefaultsBundle,
   type SendQuoteEmailPayload,
 } from "./send-quote-email";
+import { CollectQuoteSignatureModal } from "./CollectQuoteSignatureModal";
 
 type QuoteLocationState = {
   quote?: QuoteListItem;
@@ -135,6 +136,8 @@ export function QuoteDetailsPage() {
   const hasStore = useHasPermission("quotes.store");
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showCollectSignatureModal, setShowCollectSignatureModal] =
+    useState(false);
 
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
@@ -555,6 +558,11 @@ export function QuoteDetailsPage() {
 
   const handlePrint = openQuotePdfInNewTab;
 
+  const handleCollectSignature = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    setShowCollectSignatureModal(true);
+  }, [numericId]);
+
   useEffect(() => {
     if (!locationState?.openSendEmail) return;
     navigate(location.pathname, {
@@ -689,6 +697,9 @@ export function QuoteDetailsPage() {
               onChangeStatus={handleChangeStatus}
               onPreview={handlePreview}
               onPrint={handlePrint}
+              onCollectSignature={
+                hasUpdate ? handleCollectSignature : undefined
+              }
               isSendPending={
                 sendMutation.isPending || sendEmailMutation.isPending
               }
@@ -847,6 +858,14 @@ export function QuoteDetailsPage() {
           confirmDisabled={deleteMutation.isPending}
         />
       )}
+
+      {Number.isFinite(numericId) && numericId > 0 ? (
+        <CollectQuoteSignatureModal
+          isOpen={showCollectSignatureModal}
+          quoteId={numericId}
+          onClose={() => setShowCollectSignatureModal(false)}
+        />
+      ) : null}
 
       <AddTextOnlyLineModal
         isOpen={isTextOnlyModalOpen}
