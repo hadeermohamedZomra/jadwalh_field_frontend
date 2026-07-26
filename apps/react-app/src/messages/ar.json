@@ -2095,6 +2095,8 @@
   "client.card.jobsCount": "{count, plural, one {# أمر عمل} other {# أوامر عمل}}",
   "client.details.title": "تفاصيل العميل",
   "client.details.customFieldsTitle": "بيانات اضافية",
+  "client.details.financeAccount": "الحساب المالي",
+  "client.details.financeAccount.balance": "الرصيد: {amount}",
   "client.details.back": "العودة إلى العملاء",
   "client.details.placeholder": "صفحة تفاصيل العميل: {id}",
   "client.details.edit": "تعديل",

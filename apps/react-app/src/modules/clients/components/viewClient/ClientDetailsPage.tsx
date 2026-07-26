@@ -48,6 +48,7 @@ import { ViewCustomFields } from "@/modules/customFields/ViewCustomFields";
 import { ClientInfoCard } from "./ClientInfoCard";
 import { ClientTabs } from "./ClientTabs";
 import { ContactsPanel } from "./ContactsPanel";
+import { FinanceAccountPanel } from "./FinanceAccountPanel";
 import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
@@ -522,6 +523,7 @@ export function ClientDetailsPage() {
                 }
                 onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
               />
+              <FinanceAccountPanel balance={client?.balance} />
               {client?.custom_fields?.length ? (
                 <ViewCustomFields fields={client.custom_fields} />
               ) : null}

@@ -11,8 +11,9 @@ import type {
   PropertyAddressApi,
   PropertyAddressViewApi,
 } from "@/services/types";
-import {  resolveClientLanguageKey } from "./clientLanguage";
+import { resolveClientLanguageKey } from "./clientLanguage";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
+import { parseInvoiceAmount } from "@/services/invoice-service";
 import type {
   Client,
   ClientDetail,
@@ -338,6 +339,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     phone_national_number: api.phone_national_number,
     email: api.email ?? '',
     custom_fields: parseClientCustomFieldViewRows(api.custom_fields),
+    balance: parseInvoiceAmount(api.balance),
   };
 }
 

@@ -1995,6 +1995,8 @@
   "client.card.jobsCount": "{count, plural, one {# job} other {# jobs}}",
   "client.details.title": "Client details",
   "client.details.customFieldsTitle": "Extra data",
+  "client.details.financeAccount": "Finance Account",
+  "client.details.financeAccount.balance": "Balance: {amount}",
   "client.details.back": "Back to clients",
   "client.details.placeholder": "Client details page for ID: {id}",
   "client.details.edit": "Edit",

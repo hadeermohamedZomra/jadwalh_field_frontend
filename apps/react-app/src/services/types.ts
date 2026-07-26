@@ -840,6 +840,7 @@ export interface ClientViewApi {
   jobs_and_visits?: string;
   requests?: string;
   custom_fields?: ClientCustomFieldViewRow[] | unknown;
+  balance?: number | string | null;
 }
 
 export interface ClientDetailApi {

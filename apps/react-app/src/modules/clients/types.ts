@@ -147,6 +147,7 @@ export interface ClientDetail {
   email: string;
   /** Serialized custom fields from the view API (question + value rows). */
   custom_fields?: ClientCustomFieldViewRow[];
+  balance?: number | null;
 }
 
 export interface Contact {
