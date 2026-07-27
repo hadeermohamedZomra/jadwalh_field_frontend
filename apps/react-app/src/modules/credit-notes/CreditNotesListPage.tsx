@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { EmptyState, DeleteConfirmationModal, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
+import {
+  EmptyState,
+  DeleteConfirmationModal,
+  ListPagePrimaryActionButton,
+} from "@jadwalh-field/ui";
 import { CreditNotesFilterToolbar } from "./CreditNotesFilterToolbar";
 import type { CreditNoteListItem } from "./types";
 import { useCreditNotesList } from "@/services/credit-notes-service";
@@ -81,7 +85,8 @@ export function CreditNotesListPage() {
     }
   }, [filtersKey]);
 
-  const { data, isPending, isError, error, isFetching } = useCreditNotesList(apiParams);
+  const { data, isPending, isError, error, isFetching } =
+    useCreditNotesList(apiParams);
 
   useEffect(() => {
     if (!data?.data) return;
@@ -105,9 +110,7 @@ export function CreditNotesListPage() {
 
   const hasActiveFilters = useMemo(
     () =>
-      !!search.trim() ||
-      !!clientFilter ||
-      datePeriodFilterIsActive(issueDate),
+      !!search.trim() || !!clientFilter || datePeriodFilterIsActive(issueDate),
     [search, clientFilter, issueDate],
   );
 
@@ -301,16 +304,61 @@ export function CreditNotesListPage() {
           {allCreditNotes.map((item) => (
             <article
               key={item.id}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 shadow-sm"
+              className=" flex items-center justify-between w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 shadow-sm"
             >
+              <div className={`mt-1.5 flex flex-col items-start gap-3`}>
+                <button
+                  type="button"
+                  onClick={() => handleCreditNoteClick(item)}
+                  className={`text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
+                >
+                  {item.creditNoteNumber}
+                </button>
+
+                <span
+                  className="text-xs text-[#6B7280] min-w-0 truncate"
+                  dir="auto"
+                >
+                  {item.clientId ? (
+                    <button
+                      type="button"
+                      onClick={() => handleClientClick(item)}
+                      className="w-fit truncate cursor-pointer font-semibold text-[#111827] hover:underline"
+                    >
+                      {item.clientTitle ? `${item.clientTitle} ` : ""}{" "}
+                      {item.clientName || "\u2014"}
+                    </button>
+                  ) : (
+                    item.clientName || "\u2014"
+                  )}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#6B7280] whitespace-nowrap">
+                    {item.issueDate || "\u2014"}
+                  </span>
+                  {item.invoiceId ? (
+                    <button
+                      type="button"
+                      onClick={() => handleInvoiceClick(item)}
+                      className="w-fit truncate cursor-pointer text-xs text-[#6B7280] whitespace-nowrap hover:underline"
+                    >
+                      {item.invoiceNumber || "\u2014"}
+                    </button>
+                  ) : (
+                    <span className="text-xs text-[#6B7280] whitespace-nowrap">
+                      {item.invoiceNumber || "\u2014"}
+                    </span>
+                  )}
+                </div>
+              </div>
               <div
-                className={`flex items-center justify-between gap-3 ${isRTL ? "flex-row-reverse" : ""}`}
+                className={`flex flex-col items-center justify-between gap-3`}
               >
                 <span className="text-sm font-semibold text-[#111827] whitespace-nowrap">
                   {formatAmount(item)}
                 </span>
 
-                <div className={`flex items-center gap-2 shrink-0 ${isRTL ? "flex-row-reverse" : ""}`}>
+                <div className={`flex items-center gap-2 shrink-0`}>
                   <button
                     type="button"
                     onClick={() => handleEdit(item)}
@@ -328,54 +376,14 @@ export function CreditNotesListPage() {
                   </button>
                 </div>
               </div>
-
-              <div className={`mt-1.5 flex items-center gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
-                <button
-                  type="button"
-                  onClick={() => handleCreditNoteClick(item)}
-                  className={`text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
-                >
-                  {item.creditNoteNumber}
-                </button>
-
-                <span className="text-xs text-[#6B7280] whitespace-nowrap">
-                  {item.issueDate || "\u2014"}
-                </span>
-
-                {item.invoiceId ? (
-                  <button
-                    type="button"
-                    onClick={() => handleInvoiceClick(item)}
-                    className="text-xs font-medium text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0 whitespace-nowrap"
-                  >
-                    {item.invoiceNumber || "\u2014"}
-                  </button>
-                ) : (
-                  <span className="text-xs text-[#6B7280] whitespace-nowrap">
-                    {item.invoiceNumber || "\u2014"}
-                  </span>
-                )}
-
-                <span className="text-xs text-[#6B7280] min-w-0 truncate" dir="auto">
-                  {item.clientTitle ? `${item.clientTitle} ` : ""}
-                  {item.clientId ? (
-                    <button
-                      type="button"
-                      onClick={() => handleClientClick(item)}
-                      className="font-medium text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0"
-                    >
-                      {item.clientName || "\u2014"}
-                    </button>
-                  ) : (
-                    item.clientName || "\u2014"
-                  )}
-                </span>
-              </div>
             </article>
           ))}
 
           {hasMore && (
-            <div ref={sentinelRef} className="flex items-center justify-center py-4">
+            <div
+              ref={sentinelRef}
+              className="flex items-center justify-center py-4"
+            >
               {isFetching && (
                 <p className="text-sm text-gray-500">
                   {intl.formatMessage({ id: "creditNotes.loading" })}
@@ -398,7 +406,9 @@ export function CreditNotesListPage() {
         message={intl.formatMessage({ id: "creditNotes.deleteConfirmMessage" })}
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteConfirmId(null)}
-        confirmLabel={intl.formatMessage({ id: "creditNotes.action.confirmDelete" })}
+        confirmLabel={intl.formatMessage({
+          id: "creditNotes.action.confirmDelete",
+        })}
         cancelLabel={intl.formatMessage({ id: "creditNotes.action.cancel" })}
       />
     </div>
