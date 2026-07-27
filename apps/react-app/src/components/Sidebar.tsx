@@ -102,6 +102,13 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
       subItems: [
         {
+          id: "invoices",
+          labelKey: "sidebar.invoices",
+          icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
+          path: "/invoices",
+          visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
+        },
+        {
           id: "credit-notes",
           labelKey: "sidebar.creditNotes",
           icon: <HiOutlineDocumentText color="#0D2B46" />,
@@ -116,13 +123,6 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
         },
       ],
-    },
-    {
-      id: "invoices",
-      labelKey: "sidebar.invoices",
-      icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
-      path: "/invoices",
-      visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
     },
     {
       id: "marketing",
