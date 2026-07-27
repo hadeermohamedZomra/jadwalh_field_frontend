@@ -11,19 +11,11 @@ import { useTenant } from "@/app/hooks/useTenant";
 import { useSelector } from "react-redux";
 import { getEnumsData } from "@/app/store/enums.slice";
 import type { Invoice } from "./types";
+import { invoiceStatusVariantMap } from "./invoice-detail-types";
 import { selectClientHubSettings } from "@/app/store/profile.slice";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
-
-const statusVariantMap: Record<
-  string,
-  "warning" | "success" | "info" | "danger" | "neutral" | "default"
-> = {
-  past_due: "warning",
-  sent: "info",
-  paid: "success",
-};
 
 export function InvoicesPage() {
   const { t } = useTranslation();
@@ -210,8 +202,7 @@ export function InvoicesPage() {
                   status={{
                     label: inv.status_value,
                     variant:
-                      statusVariantMap[inv.status_value.toLowerCase()] ??
-                      "default",
+                      invoiceStatusVariantMap[inv.status_key] ?? "default",
                   }}
                   title={inv.title}
                   metaItems={[

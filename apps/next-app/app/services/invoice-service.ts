@@ -7,6 +7,8 @@ import { getAuthTenant } from '../utils/cookie-helper'
 import type { Invoice } from '../modules/invoices/types'
 import {
   mapInvoiceDetail,
+  resolveInvoiceStatusKey,
+  resolveInvoiceStatusValue,
   type InvoiceDetail,
 } from '../modules/invoices/invoice-detail-types'
 
@@ -115,6 +117,38 @@ export function useInvoiceDetail(
   })
 }
 
+function mapInvoiceListRow(raw: Record<string, unknown>): Invoice {
+  const status_key = resolveInvoiceStatusKey({
+    status_key: raw.status_key,
+    status_value: raw.status_value,
+    status: raw.status,
+    is_past_due: raw.is_past_due,
+  })
+  const status_value = resolveInvoiceStatusValue({
+    status_value: raw.status_value,
+    status: raw.status,
+  })
+  const billing = raw.billing_address as Record<string, unknown> | undefined
+  return {
+    id: String(raw.id ?? raw.uuid ?? ''),
+    number: String(raw.number ?? raw.invoice_number ?? raw.ref_code ?? ''),
+    status_key,
+    status_value,
+    status_label: status_value,
+    title: String(raw.title ?? raw.subject ?? ''),
+    due_date: String(raw.due_date ?? raw.due_at ?? ''),
+    location: String(raw.location ?? ''),
+    total: String(raw.total ?? raw.total_formatted ?? ''),
+    uuid: String(raw.uuid ?? raw.id ?? ''),
+    billing_address: {
+      title: String(billing?.title ?? ''),
+      city: String(billing?.city ?? ''),
+      street: String(billing?.street ?? billing?.street_1 ?? ''),
+      province: String(billing?.province ?? ''),
+    },
+  }
+}
+
 async function fetchInvoicesPage(
   page: number,
   params?: GetInvoicesParams,
@@ -135,9 +169,9 @@ async function fetchInvoicesPage(
 
   let rows: Invoice[]
   if (Array.isArray(raw)) {
-    rows = raw as Invoice[]
+    rows = (raw as Record<string, unknown>[]).map(mapInvoiceListRow)
   } else if (Array.isArray(raw.data)) {
-    rows = raw.data as Invoice[]
+    rows = (raw.data as Record<string, unknown>[]).map(mapInvoiceListRow)
   } else {
     rows = []
   }

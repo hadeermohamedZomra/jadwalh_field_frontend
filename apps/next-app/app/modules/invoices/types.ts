@@ -1,6 +1,7 @@
 export interface Invoice {
   id: string;
   number: string;
+  status_key: number;
   status_value: string;
   status_label: string;
   title: string;
