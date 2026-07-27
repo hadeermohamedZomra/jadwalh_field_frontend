@@ -111,6 +111,7 @@ export function InvoicesPage() {
         p.set(SEARCH_PARAM_STATUS, value);
       }
       router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
+      setStatusDropdownOpen(false);
     },
     [searchParams, router, path],
   );
