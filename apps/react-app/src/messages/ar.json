@@ -1992,7 +1992,7 @@
   "clients.addProperty.cityPlaceholder": "أدخل المدينة",
   "clients.addProperty.province": "المحافظة",
   "clients.addProperty.provincePlaceholder": "أدخل المحافظة",
-  "clients.addProperty.isBillingProperty": "مقر الفوترة الرئيسي",
+  "clients.addProperty.isBillingProperty":  "تعيين كـ مقر الفوترة الرئيسي",
   "clients.addProperty.save": "حفظ العنوان",
   "validation.propertyTitleRequired": "اسم العنوان مطلوب",
   "validation.shortAddressRequired": "العنوان المختصر مطلوب",

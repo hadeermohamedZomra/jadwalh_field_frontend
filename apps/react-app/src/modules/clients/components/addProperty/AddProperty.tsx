@@ -99,6 +99,11 @@ export interface AddPropertyModalProps {
   externalErrors?: Record<string, string>;
   /** When true, the save button is disabled and shows a loading indicator */
   isSubmitting?: boolean;
+  /**
+   * When true, add/edit only updates parent state (e.g. client form). Skips GET address
+   * show/view on edit so unsaved front-end values (e.g. is_billing) are not overwritten.
+   */
+  localFormOnly?: boolean;
 }
 
 export function AddPropertyModal({
@@ -111,6 +116,7 @@ export function AddPropertyModal({
   onValidateShortAddress,
   externalErrors,
   isSubmitting = false,
+  localFormOnly = false,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
@@ -118,10 +124,12 @@ export function AddPropertyModal({
   const prevOpenRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savingRef = useRef(false);
+  const [formResetKey, setFormResetKey] = useState(0);
   const isSavePending = isSaving || isSubmitting;
   const editAddressId =
     initialValues?.id != null ? Number(initialValues.id) : null;
   const shouldFetchEditAddressDetails =
+    !localFormOnly &&
     isEditMode &&
     clientId != null &&
     editAddressId != null;
@@ -143,11 +151,13 @@ export function AddPropertyModal({
     [addressCustomFieldsData],
   );
   const editAddressFromApi = editAddressDetails ?? editAddressViewDetails;
-  const editCustomFieldsRaw =
-    editAddressDetails?.custom_fields ??
-    editAddressViewDetails?.custom_fields ??
-    initialValues?.custom_fields;
+  const editCustomFieldsRaw = localFormOnly
+    ? initialValues?.custom_fields
+    : editAddressDetails?.custom_fields ??
+      editAddressViewDetails?.custom_fields ??
+      initialValues?.custom_fields;
   const isEditCustomFieldsResolved =
+    localFormOnly ||
     editAddressDetails?.custom_fields !== undefined ||
     editAddressViewDetails?.custom_fields !== undefined ||
     initialValues?.custom_fields !== undefined;
@@ -246,6 +256,7 @@ export function AddPropertyModal({
     if (justOpened) {
       savingRef.current = false;
       setIsSaving(false);
+      setFormResetKey((k) => k + 1);
       if (initialValues) {
         reset({
           ...EMPTY_PROPERTY_FORM,
@@ -262,12 +273,14 @@ export function AddPropertyModal({
   }, [isOpen, initialValues, reset, initialAddressCustomFields]);
 
   useEffect(() => {
+    if (localFormOnly) return;
     if (!isOpen || !isEditMode || !editAddressFromApi) return;
     reset({
       ...propertyAddressFormFromApi(editAddressFromApi, initialValues),
       custom_fields: initialAddressCustomFields,
     });
   }, [
+    localFormOnly,
     isOpen,
     isEditMode,
     editAddressFromApi,
@@ -641,6 +654,7 @@ export function AddPropertyModal({
           control={control}
           render={({ field }) => (
             <SyncfusionCheckbox
+              key={`is_billing-${formResetKey}`}
               checked={Boolean(field.value)}
               change={(checked) => field.onChange(checked)}
               label={formatMessage({
