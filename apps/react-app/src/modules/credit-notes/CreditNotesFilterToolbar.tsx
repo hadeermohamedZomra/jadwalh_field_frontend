@@ -17,7 +17,6 @@ import {
 const USE_DUMMY_CLIENTS = true;
 
 interface CreditNotesFilterToolbarProps {
-  totalCount: number;
   searchValue: string;
   clientValue: string;
   issueDateValue: InvoiceDatePeriodFilter;
@@ -27,7 +26,6 @@ interface CreditNotesFilterToolbarProps {
 }
 
 export function CreditNotesFilterToolbar({
-  totalCount,
   searchValue,
   clientValue,
   issueDateValue,
@@ -60,15 +58,6 @@ export function CreditNotesFilterToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2 text-sm text-muted shrink-0">
-        <span className="font-medium text-foreground">
-          {totalCount}
-        </span>
-        <span>
-          {intl.formatMessage({ id: "creditNotes.total" })}
-        </span>
-      </div>
-
       <div className="flex flex-wrap items-center gap-2 flex-1">
         <FilterSearchInput
           value={searchValue}

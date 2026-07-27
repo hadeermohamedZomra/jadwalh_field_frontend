@@ -270,7 +270,6 @@ export function CreditNotesListPage() {
 
       <div className="relative py-3">
         <CreditNotesFilterToolbar
-          totalCount={totalRecords}
           searchValue={search}
           clientValue={clientFilter}
           issueDateValue={issueDate}
@@ -310,7 +309,7 @@ export function CreditNotesListPage() {
                 <button
                   type="button"
                   onClick={() => handleCreditNoteClick(item)}
-                  className={`text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
+                  className={`text-xs font-semibold text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
                 >
                   {item.creditNoteNumber}
                 </button>
@@ -323,7 +322,7 @@ export function CreditNotesListPage() {
                     <button
                       type="button"
                       onClick={() => handleClientClick(item)}
-                      className="w-fit truncate cursor-pointer font-semibold text-[#111827] hover:underline"
+                      className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
                     >
                       {item.clientTitle ? `${item.clientTitle} ` : ""}{" "}
                       {item.clientName || "\u2014"}
@@ -362,7 +361,7 @@ export function CreditNotesListPage() {
                   <button
                     type="button"
                     onClick={() => handleEdit(item)}
-                    className="text-xs font-medium text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0"
+                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
                   >
                     {intl.formatMessage({ id: "creditNotes.action.edit" })}
                   </button>
@@ -370,7 +369,7 @@ export function CreditNotesListPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(item)}
-                    className="text-xs font-medium text-red-600 hover:underline cursor-pointer bg-transparent border-none p-0"
+                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
                   >
                     {intl.formatMessage({ id: "creditNotes.action.delete" })}
                   </button>
@@ -395,6 +394,13 @@ export function CreditNotesListPage() {
           {!hasMore && allCreditNotes.length > 0 && (
             <p className="text-center text-sm text-gray-400 py-2">
               {intl.formatMessage({ id: "creditNotes.endOfList" })}
+            </p>
+          )}
+
+          {allCreditNotes.length > 0 && (
+            <p className="flex items-center justify-center gap-2 text-sm text-[#6B7280] py-2">
+              <span className="font-medium">{totalRecords}</span>
+              {intl.formatMessage({ id: "creditNotes.total" })}
             </p>
           )}
         </div>

@@ -17,7 +17,6 @@ import {
 const USE_DUMMY_CLIENTS = true;
 
 interface ReceiptVouchersFilterToolbarProps {
-  totalCount: number;
   searchValue: string;
   clientValue: string;
   issueDateValue: InvoiceDatePeriodFilter;
@@ -27,7 +26,6 @@ interface ReceiptVouchersFilterToolbarProps {
 }
 
 export function ReceiptVouchersFilterToolbar({
-  totalCount,
   searchValue,
   clientValue,
   issueDateValue,
@@ -60,15 +58,6 @@ export function ReceiptVouchersFilterToolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <div className="flex items-center gap-2 text-sm text-muted shrink-0">
-        <span className="font-medium text-foreground">
-          {totalCount}
-        </span>
-        <span>
-          {intl.formatMessage({ id: "receiptVouchers.total" })}
-        </span>
-      </div>
-
       <div className="flex flex-wrap items-center gap-2 flex-1">
         <FilterSearchInput
           value={searchValue}

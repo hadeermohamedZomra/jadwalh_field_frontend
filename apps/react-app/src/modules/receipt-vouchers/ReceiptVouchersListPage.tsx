@@ -261,7 +261,6 @@ export function ReceiptVouchersListPage() {
 
       <div className="relative py-3">
         <ReceiptVouchersFilterToolbar
-          totalCount={totalRecords}
           searchValue={search}
           clientValue={clientFilter}
           issueDateValue={issueDate}
@@ -295,20 +294,55 @@ export function ReceiptVouchersListPage() {
           {allVouchers.map((item) => (
             <article
               key={item.id}
-              className="w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 shadow-sm"
+              className=" flex items-center justify-between w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 shadow-sm"
             >
+              <div className={`mt-1.5 flex flex-col items-start gap-3`}>
+                <button
+                  type="button"
+                  onClick={() => handleVoucherClick(item)}
+                  className={`text-xs font-semibold text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
+                >
+                  {item.voucherNumber}
+                </button>
+
+                <span
+                  className="text-xs text-[#6B7280] min-w-0 truncate"
+                  dir="auto"
+                >
+                  {item.clientId ? (
+                    <button
+                      type="button"
+                      onClick={() => handleClientClick(item)}
+                      className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                    >
+                      {item.clientTitle ? `${item.clientTitle} ` : ""}{" "}
+                      {item.clientName || "\u2014"}
+                    </button>
+                  ) : (
+                    item.clientName || "\u2014"
+                  )}
+                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#6B7280] whitespace-nowrap">
+                    {item.issuedDate || "\u2014"}
+                  </span>
+                  <span className="text-xs text-[#6B7280] whitespace-nowrap">
+                    {intl.formatMessage({ id: "receiptVouchers.column.invoiceCount" })}: {item.invoiceCount}
+                  </span>
+                </div>
+              </div>
               <div
-                className={`flex items-center justify-between gap-3 ${isRTL ? "flex-row-reverse" : ""}`}
+                className={`flex flex-col items-center justify-between gap-3`}
               >
                 <span className="text-sm font-semibold text-[#111827] whitespace-nowrap">
                   {formatAmount(item)}
                 </span>
 
-                <div className={`flex items-center gap-2 shrink-0 ${isRTL ? "flex-row-reverse" : ""}`}>
+                <div className={`flex items-center gap-2 shrink-0`}>
                   <button
                     type="button"
                     onClick={() => handleEdit(item)}
-                    className="text-xs font-medium text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0"
+                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
                   >
                     {intl.formatMessage({ id: "receiptVouchers.action.edit" })}
                   </button>
@@ -316,44 +350,11 @@ export function ReceiptVouchersListPage() {
                   <button
                     type="button"
                     onClick={() => handleDelete(item)}
-                    className="text-xs font-medium text-red-600 hover:underline cursor-pointer bg-transparent border-none p-0"
+                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
                   >
                     {intl.formatMessage({ id: "receiptVouchers.action.delete" })}
                   </button>
                 </div>
-              </div>
-
-              <div className={`mt-1.5 flex items-center gap-3 ${isRTL ? "flex-row-reverse" : ""}`}>
-                <button
-                  type="button"
-                  onClick={() => handleVoucherClick(item)}
-                  className={`text-xs font-semibold text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
-                >
-                  {item.voucherNumber}
-                </button>
-
-                <span className="text-xs text-[#6B7280] whitespace-nowrap">
-                  {item.issuedDate || "\u2014"}
-                </span>
-
-                <span className="text-xs text-[#6B7280] whitespace-nowrap">
-                  {intl.formatMessage({ id: "receiptVouchers.column.invoiceCount" })}: {item.invoiceCount}
-                </span>
-
-                <span className="text-xs text-[#6B7280] min-w-0 truncate" dir="auto">
-                  {item.clientTitle ? `${item.clientTitle} ` : ""}
-                  {item.clientId ? (
-                    <button
-                      type="button"
-                      onClick={() => handleClientClick(item)}
-                      className="font-medium text-blue-600 hover:underline cursor-pointer bg-transparent border-none p-0"
-                    >
-                      {item.clientName || "\u2014"}
-                    </button>
-                  ) : (
-                    item.clientName || "\u2014"
-                  )}
-                </span>
               </div>
             </article>
           ))}
@@ -371,6 +372,13 @@ export function ReceiptVouchersListPage() {
           {!hasMore && allVouchers.length > 0 && (
             <p className="text-center text-sm text-gray-400 py-2">
               {intl.formatMessage({ id: "receiptVouchers.endOfList" })}
+            </p>
+          )}
+
+          {allVouchers.length > 0 && (
+            <p className="flex items-center justify-center gap-2 text-sm text-[#6B7280] py-2">
+              <span className="font-medium">{totalRecords}</span>
+              {intl.formatMessage({ id: "receiptVouchers.total" })}
             </p>
           )}
         </div>
