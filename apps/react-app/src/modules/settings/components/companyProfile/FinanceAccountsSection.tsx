@@ -110,7 +110,7 @@ export default function FinanceAccountsSection() {
     data: {
       name_en: string;
       name_ar: string;
-      type: number;
+      type?: number;
     },
   ) {
     await updateAccount.mutateAsync({ id: accountId, ...data });
@@ -174,7 +174,7 @@ export default function FinanceAccountsSection() {
                   </tr>
                 </thead>
                 <tbody>
-                  {accounts.map((account) => (
+                  {accounts.map((account: AccountApiResponse) => (
                     <tr
                       key={account.id}
                       className="border-b border-[#E5E7EB] last:border-0"
@@ -243,7 +243,7 @@ export default function FinanceAccountsSection() {
           formatMessage={formatMessage}
           isSystem={
             editingAccountId != null &&
-            accounts.find((a) => a.id === editingAccountId)?.is_system_defined
+            accounts.find((a: AccountApiResponse) => a.id === editingAccountId)?.is_system_defined
           }
           isPending={isMutating}
         />
@@ -280,7 +280,7 @@ interface FinanceAccountModalProps {
     data: {
       name_en: string;
       name_ar: string;
-      type: number;
+      type?: number;
     },
   ) => Promise<void>;
   onClose: () => void;
@@ -330,14 +330,20 @@ function FinanceAccountModal({
     e.preventDefault();
     e.stopPropagation();
     if (!validate()) return;
-    const data = {
-      name_en: nameEn.trim(),
-      name_ar: nameAr.trim(),
-      type: selectValueToType(accountType),
-    };
+
     if (editingAccountId != null) {
-      await onEdit(editingAccountId, data);
+      const editFormData = {
+        name_en: nameEn.trim(),
+        name_ar: nameAr.trim(),
+        ...(!isSystem ? { type: selectValueToType(accountType) } : {}),
+      };
+      await onEdit(editingAccountId, editFormData);
     } else {
+      const data = {
+        name_en: nameEn.trim(),
+        name_ar: nameAr.trim(),
+        type: selectValueToType(accountType),
+      };
       await onAdd(data);
     }
   }

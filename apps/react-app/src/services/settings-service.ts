@@ -11,6 +11,7 @@ import type {
   FinanceAccountApi,
   AccountApiResponse,
   AccountCreatePayload,
+  AccountUpdatePayload,
 } from "./types";
 import type { FinanceAccount } from "@/modules/settings/types";
 import type { CompanyTaxGroup, CompanyTaxRate } from "@/modules/settings/types";
@@ -493,7 +494,7 @@ export const settingsService = {
 
   async updateAccount(
     id: string | number,
-    input: AccountCreatePayload,
+    input: AccountUpdatePayload,
   ): Promise<AccountApiResponse> {
     const { data } = await instance.put<{ data: unknown }>(
       accountsItemUrl(id),
@@ -845,7 +846,7 @@ export function useUpdateAccount() {
     mutationFn: ({
       id,
       ...input
-    }: { id: string | number } & AccountCreatePayload) =>
+    }: { id: string | number } & AccountUpdatePayload) =>
       settingsService.updateAccount(id, input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["settings", "accounts"] });

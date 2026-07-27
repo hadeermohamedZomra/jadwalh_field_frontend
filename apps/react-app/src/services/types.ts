@@ -369,6 +369,12 @@ export interface AccountCreatePayload {
   type: number;
 }
 
+export interface AccountUpdatePayload {
+  name_en: string;
+  name_ar: string;
+  type?: number;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;
