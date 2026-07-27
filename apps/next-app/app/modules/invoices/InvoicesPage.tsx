@@ -208,7 +208,10 @@ export function InvoicesPage() {
                   metaItems={[
                     {
                       icon: <Calendar size={12.5} strokeWidth={2} />,
-                      text: inv.due_date ?? t("common.noDueDate"),
+                      text:
+                        inv.due_date && inv.due_date !== ""
+                          ? inv.due_date
+                          : t("common.status.noDueYet"),
                     },
                     ...(inv.billing_address
                       ? [
