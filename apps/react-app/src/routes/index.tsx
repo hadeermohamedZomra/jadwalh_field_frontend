@@ -230,6 +230,28 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'credit-notes',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.creditNotes.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'receipt-vouchers',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.receiptVouchers.component}
+              </RequirePermission>
+            ),
+          },
+          {
             path: 'jobs',
             element: (
               <RequirePermission

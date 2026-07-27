@@ -1,0 +1,1 @@
+export { ReceiptVouchersListPage } from "./ReceiptVouchersListPage";

@@ -19,3 +19,5 @@ export * from './invoice-service';
 export * from './quote-service';
 export * from './calendar-events-service';
 export * from './email-templates-service';
+export * from './credit-notes-service';
+export * from './receipt-vouchers-service';

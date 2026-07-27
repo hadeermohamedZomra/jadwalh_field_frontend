@@ -25,6 +25,8 @@ import {
   QuotePdfViewerPage,
   AddTemplateForm,
 } from "../modules/quotes";
+import { CreditNotesListPage } from "../modules/credit-notes";
+import { ReceiptVouchersListPage } from "../modules/receipt-vouchers";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 import { EmailVerifiedPage } from "@/modules/auth/EmailVerifiedPage";
@@ -196,6 +198,30 @@ export const routeConfig: RouteConfigMap = {
     title: (intl) => intl.formatMessage({ id: "invoices.form.editPageTitle" }),
     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.invoices" }),
     sideBarActiveState: "invoices",
+  },
+  creditNotes: {
+    component: <CreditNotesListPage />,
+    path: "/credit-notes",
+    privileges: true,
+    to: () => "/credit-notes",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.creditNotes" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.creditNotes" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.creditNotes" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVouchers: {
+    component: <ReceiptVouchersListPage />,
+    path: "/receipt-vouchers",
+    privileges: true,
+    to: () => "/receipt-vouchers",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.receiptVouchers" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
   },
   jobAdd: {
     component: <AddJobForm />,
