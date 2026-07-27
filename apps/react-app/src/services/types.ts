@@ -893,6 +893,8 @@ export interface ClientDetailApi {
   title_value?: string;
   is_billing?: boolean | number;
   vat_account_number?: string;
+  billing_address_id?: number | null;
+  billing_contact_id?: number | null;
 }
 
 export type CustomFieldJsonValue =

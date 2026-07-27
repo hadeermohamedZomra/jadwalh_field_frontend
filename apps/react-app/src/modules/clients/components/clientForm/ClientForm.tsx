@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { Controller, FormProvider, useForm, type FieldErrors } from "react-hook-form";
+import {
+  Controller,
+  FormProvider,
+  useForm,
+  type FieldErrors,
+} from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
@@ -10,7 +15,12 @@ import {
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
-import { DeleteConfirmationModal, Modal, SyncfusionCheckbox, SyncfusionInput } from "@jadwalh-field/ui";
+import {
+  DeleteConfirmationModal,
+  Modal,
+  SyncfusionCheckbox,
+  SyncfusionInput,
+} from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { Navigate } from "react-router-dom";
 import {
@@ -45,7 +55,12 @@ import { ClientFormSectionHeader } from "./sections/ClientFormSectionHeader";
 import { CommunicationSettingsPopup } from "./popups/CommunicationSettingsPopup";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "./popups/EditCustomLeadSourcesModal";
-import { buildAddDto, buildEditDto, getCustomLeadSources, syncfusionChangeHandler } from "./utils/form";
+import {
+  buildAddDto,
+  buildEditDto,
+  getCustomLeadSources,
+  syncfusionChangeHandler,
+} from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
@@ -58,7 +73,10 @@ import {
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import "./clientForm.css";
 import { ClientValidationPopup } from "./popups/ClientValidationPopup";
-import { DEFAULT_CLIENT_LANGUAGE_KEY, resolveClientLanguageKey } from "../../utils/clientLanguage";
+import {
+  DEFAULT_CLIENT_LANGUAGE_KEY,
+  resolveClientLanguageKey,
+} from "../../utils/clientLanguage";
 
 type DeleteTarget =
   | { type: "contact"; item: ClientContact }
@@ -147,7 +165,44 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
   };
 }
 
-function mapContactResponse(contact: any): ClientContact {
+function pickFiniteEntityId(value: unknown): number | null {
+  if (value == null) return null;
+  const n = typeof value === "string" ? parseInt(value, 10) : Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : null;
+}
+
+function readBillingAddressId(data: ClientDetailApi): number | null {
+  return pickFiniteEntityId(data.billing_address_id);
+}
+
+function readBillingContactId(data: ClientDetailApi): number | null {
+  return pickFiniteEntityId(data.billing_contact_id);
+}
+
+function resolveContactIsBilling(
+  contact: { id?: number; is_billing?: unknown },
+  billingContactId: number | null,
+): boolean {
+  if (billingContactId != null && contact.id === billingContactId) {
+    return true;
+  }
+  return mapBoolean(contact.is_billing);
+}
+
+function resolveAddressIsBilling(
+  address: { id?: number; is_billing?: unknown },
+  billingAddressId: number | null,
+): boolean {
+  if (billingAddressId != null && address.id === billingAddressId) {
+    return true;
+  }
+  return mapBoolean(address.is_billing);
+}
+
+function mapContactResponse(
+  contact: any,
+  billingContactId: number | null = null,
+): ClientContact {
   const comm = contact.communication_settings
     ? toCommunicationSettings(contact.communication_settings)
     : {
@@ -178,7 +233,7 @@ function mapContactResponse(contact: any): ClientContact {
     phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
-    is_billing: mapBoolean(contact.is_billing),
+    is_billing: resolveContactIsBilling(contact, billingContactId),
     job_closure_follow_ups: comm.job_closure_follow_ups,
     upcoming_assessment_or_visit_reminders:
       comm.upcoming_assessment_or_visit_reminders,
@@ -190,6 +245,7 @@ function mapContactResponse(contact: any): ClientContact {
 function mapAddressResponse(
   address: any,
   addressCustomFieldDefinitions: CustomFieldRenderDefinition[],
+  billingAddressId: number | null = null,
 ): PropertyAddress {
   const hasCustomFields = address?.custom_fields !== undefined;
   return {
@@ -200,7 +256,7 @@ function mapAddressResponse(
     street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
-    is_billing: mapBoolean(address.is_billing),
+    is_billing: resolveAddressIsBilling(address, billingAddressId),
     ...(hasCustomFields
       ? {
           custom_fields: buildInitialCustomFieldFormValues(
@@ -373,9 +429,18 @@ export function ClientForm() {
     if (!clientData || isFormHydrated) return;
     if (isClientCustomFieldsPending || isAddressCustomFieldsPending) return;
 
-    const mappedContacts = (clientData.contacts ?? []).map(mapContactResponse);
-    const mappedAddresses = (clientData.addresses ?? []).map(
-      (address) => mapAddressResponse(address, addressCustomFieldDefinitions),
+    const billingAddressId = readBillingAddressId(clientData);
+    const billingContactId = readBillingContactId(clientData);
+
+    const mappedContacts = (clientData.contacts ?? []).map((contact) =>
+      mapContactResponse(contact, billingContactId),
+    );
+    const mappedAddresses = (clientData.addresses ?? []).map((address) =>
+      mapAddressResponse(
+        address,
+        addressCustomFieldDefinitions,
+        billingAddressId,
+      ),
     );
 
     reset({
@@ -526,12 +591,12 @@ export function ClientForm() {
             addressCustomFieldDefinitions,
           }),
           {
-          onSuccess: (response: any) => {
-            setContactErrors(new Map());
-            setAddressErrors(new Map());
-            navigate(`/clients/${response.data.id}`);
-          },
-          onError: handleApiFieldErrors,
+            onSuccess: (response: any) => {
+              setContactErrors(new Map());
+              setAddressErrors(new Map());
+              navigate(`/clients/${response.data.id}`);
+            },
+            onError: handleApiFieldErrors,
           },
         );
       }
@@ -678,137 +743,143 @@ export function ClientForm() {
               }
             />
             <div className="flex w-full max-w-full flex-col items-center gap-5 pb-8">
-                <div
-                  className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#E5E7EB] bg-white`}
-                >
-                  <PrimaryContactSection>
-                    <CommunicationSection
-                      embedded
-                      leadSources={leadSources}
-                      onOpenCommunicationSettings={() =>
-                        setIsCommunicationSettingsOpen(true)
-                      }
-                      onOpenCreateLeadSource={
-                        hasLeadSourceStore
-                          ? () => setIsCreateLeadSourceOpen(true)
-                          : undefined
-                      }
-                      onOpenEditCustomLeadSources={
-                        canManageCustomLeadSources
-                          ? () => setIsEditCustomLeadSourcesOpen(true)
-                          : undefined
-                      }
-                      showLeadSource={hasLeadSourceIndex}
+              <div
+                className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#E5E7EB] bg-white`}
+              >
+                <PrimaryContactSection>
+                  <CommunicationSection
+                    embedded
+                    leadSources={leadSources}
+                    onOpenCommunicationSettings={() =>
+                      setIsCommunicationSettingsOpen(true)
+                    }
+                    onOpenCreateLeadSource={
+                      hasLeadSourceStore
+                        ? () => setIsCreateLeadSourceOpen(true)
+                        : undefined
+                    }
+                    onOpenEditCustomLeadSources={
+                      canManageCustomLeadSources
+                        ? () => setIsEditCustomLeadSourcesOpen(true)
+                        : undefined
+                    }
+                    showLeadSource={hasLeadSourceIndex}
+                  />
+                  {(hasContactsStore ||
+                    hasContactsUpdate ||
+                    hasContactsDestroy) && (
+                    <AdditionalContactsSection
+                      contacts={contacts}
+                      {...(hasContactsStore && {
+                        onAdd: () => {
+                          setEditingContact(null);
+                          setIsAddContactModalOpen(true);
+                        },
+                      })}
+                      {...(hasContactsUpdate && {
+                        onEdit: (contact: ClientContact) => {
+                          setEditingContact(contact);
+                          setIsAddContactModalOpen(true);
+                        },
+                      })}
+                      {...(hasContactsDestroy && {
+                        onDelete: (contact: ClientContact) =>
+                          setDeleteTarget({ type: "contact", item: contact }),
+                      })}
+                      contactErrors={contactErrors}
                     />
-                    {(hasContactsStore ||
-                      hasContactsUpdate ||
-                      hasContactsDestroy) && (
-                      <AdditionalContactsSection
-                        contacts={contacts}
-                        {...(hasContactsStore && {
-                          onAdd: () => {
-                            setEditingContact(null);
-                            setIsAddContactModalOpen(true);
-                          },
+                  )}
+                </PrimaryContactSection>
+              </div>
+
+              <div
+                className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
+              >
+                <ClientFormSectionHeader
+                  title={formatMessage({
+                    id: "addClient.billingSection",
+                  })}
+                />
+                <div className="flex flex-col gap-4 p-6">
+                  <Controller
+                    name="is_billing"
+                    control={methods.control}
+                    render={({ field }) => (
+                      <SyncfusionCheckbox
+                        checked={field.value}
+                        change={(checked) => field.onChange(checked)}
+                        label={formatMessage({
+                          id: "addClient.billingContact",
                         })}
-                        {...(hasContactsUpdate && {
-                          onEdit: (contact: ClientContact) => {
-                            setEditingContact(contact);
-                            setIsAddContactModalOpen(true);
-                          },
-                        })}
-                        {...(hasContactsDestroy && {
-                          onDelete: (contact: ClientContact) =>
-                            setDeleteTarget({ type: "contact", item: contact }),
-                        })}
-                        contactErrors={contactErrors}
+                        enableRtl={isRTL}
                       />
                     )}
-                  </PrimaryContactSection>
+                  />
+                  <Controller
+                    name="vat_account_number"
+                    control={methods.control}
+                    render={({ field }) => (
+                      <SyncfusionInput
+                        id="client-vat-account"
+                        label={formatMessage({
+                          id: "addClient.vatAccountNumber",
+                        })}
+                        placeholder={formatMessage({
+                          id: "addClient.vatAccountNumberPlaceholder",
+                        })}
+                        value={field.value}
+                        change={syncfusionChangeHandler(field.onChange)}
+                        error={!!methods.formState.errors.vat_account_number}
+                      />
+                    )}
+                  />
                 </div>
+              </div>
 
+              {clientCustomFieldDefinitions.length > 0 && (
                 <div
                   className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
                 >
                   <ClientFormSectionHeader
                     title={formatMessage({
-                      id: "addClient.billingSection",
+                      id: "jobs.form.customFields.sectionTitle",
                     })}
                   />
-                  <div className="flex flex-col gap-4 p-6">
-                    <Controller
-                      name="is_billing"
+                  <div className="flex flex-col gap-[8px] p-6">
+                    <CustomFieldsRenderer
                       control={methods.control}
-                      render={({ field }) => (
-                        <SyncfusionCheckbox
-                          checked={field.value}
-                          change={(checked) => field.onChange(checked)}
-                          label={formatMessage({ id: "addClient.billingContact" })}
-                          enableRtl={isRTL}
-                        />
-                      )}
-                    />
-                    <Controller
-                      name="vat_account_number"
-                      control={methods.control}
-                      render={({ field }) => (
-                        <SyncfusionInput
-                          id="client-vat-account"
-                          label={formatMessage({ id: "addClient.vatAccountNumber" })}
-                          placeholder={formatMessage({ id: "addClient.vatAccountNumberPlaceholder" })}
-                          value={field.value}
-                          change={syncfusionChangeHandler(field.onChange)}
-                          error={!!methods.formState.errors.vat_account_number}
-                        />
-                      )}
+                      fields={clientCustomFieldDefinitions}
                     />
                   </div>
                 </div>
+              )}
 
-                {clientCustomFieldDefinitions.length > 0 && (
-                  <div
-                    className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
-                  >
-                    <ClientFormSectionHeader
-                      title={formatMessage({
-                        id: "jobs.form.customFields.sectionTitle",
-                      })}
-                    />
-                    <div className="flex flex-col gap-[8px] p-6">
-                      <CustomFieldsRenderer
-                        control={methods.control}
-                        fields={clientCustomFieldDefinitions}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {(hasAddressesStore ||
-                  hasAddressesUpdate ||
-                  hasAddressesDestroy) && (
-                  <div className={containerWidth}>
-                    <PropertyAddressesSection
-                      addresses={addresses}
-                      {...(hasAddressesStore && {
-                        onAdd: () => {
-                          setEditingAddress(null);
-                          setIsAddAddressModalOpen(true);
-                        },
-                      })}
-                      {...(hasAddressesUpdate && {
-                        onEdit: (address: PropertyAddress) => {
-                          setEditingAddress(address);
-                          setIsAddAddressModalOpen(true);
-                        },
-                      })}
-                      {...(hasAddressesDestroy && {
-                        onDelete: (address: PropertyAddress) =>
-                          setDeleteTarget({ type: "address", item: address }),
-                      })}
-                      addressErrors={addressErrors}
-                    />
-                  </div>
-                )}
+              {(hasAddressesStore ||
+                hasAddressesUpdate ||
+                hasAddressesDestroy) && (
+                <div className={containerWidth}>
+                  <PropertyAddressesSection
+                    addresses={addresses}
+                    {...(hasAddressesStore && {
+                      onAdd: () => {
+                        setEditingAddress(null);
+                        setIsAddAddressModalOpen(true);
+                      },
+                    })}
+                    {...(hasAddressesUpdate && {
+                      onEdit: (address: PropertyAddress) => {
+                        setEditingAddress(address);
+                        setIsAddAddressModalOpen(true);
+                      },
+                    })}
+                    {...(hasAddressesDestroy && {
+                      onDelete: (address: PropertyAddress) =>
+                        setDeleteTarget({ type: "address", item: address }),
+                    })}
+                    addressErrors={addressErrors}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -959,8 +1030,7 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
-            language:
-              data.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
+            language: data.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
             phone_country_code: normalizePhoneCountryCode(
               data.phone_country_code,
             ),
@@ -989,49 +1059,53 @@ export function ClientForm() {
       />
 
       {/* Add/Edit property: form-only, no API — isSaveInFront so data is passed to form state and submitted with client (add or edit). */}
-      <AddPropertyModal
-        isOpen={isAddAddressModalOpen}
-        clientId={parsedClientId}
-        onClose={() => {
-          setIsAddAddressModalOpen(false);
-          setEditingAddress(null);
-        }}
-        isEditMode={!!editingAddress}
-        initialValues={editingAddress ?? undefined}
-        externalErrors={
-          editingAddress
-            ? (addressErrors.get(
-                addresses.findIndex(
-                  (a) => a._localId === editingAddress._localId,
-                ),
-              ) ?? {})
-            : {}
-        }
-        onSave={(data) => {
-          const address: PropertyAddress = {
-            _localId: editingAddress?._localId ?? crypto.randomUUID(),
-            id: editingAddress?.id ?? data.id,
-            title: data.title ?? "",
-            short_address: data.short_address ?? "",
-            street: data.street ?? "",
-            city: data.city ?? "",
-            province: data.province ?? "",
-            is_billing: data.is_billing ?? false,
-            custom_fields: data.custom_fields ?? {},
-          };
-          if (editingAddress) {
-            setAddresses((prev) =>
-              prev.map((a) =>
-                a._localId === editingAddress._localId ? address : a,
-              ),
-            );
-          } else {
-            setAddresses((prev) => [...prev, address]);
+      {isAddAddressModalOpen && (
+        <AddPropertyModal
+          isOpen
+          localFormOnly
+          key={editingAddress?._localId ?? "new-property-address"}
+          clientId={parsedClientId}
+          onClose={() => {
+            setIsAddAddressModalOpen(false);
+            setEditingAddress(null);
+          }}
+          isEditMode={!!editingAddress}
+          initialValues={editingAddress ?? undefined}
+          externalErrors={
+            editingAddress
+              ? (addressErrors.get(
+                  addresses.findIndex(
+                    (a) => a._localId === editingAddress._localId,
+                  ),
+                ) ?? {})
+              : {}
           }
-          setIsAddAddressModalOpen(false);
-          setEditingAddress(null);
-        }}
-      />
+          onSave={(data) => {
+            const address: PropertyAddress = {
+              _localId: editingAddress?._localId ?? crypto.randomUUID(),
+              id: editingAddress?.id ?? data.id,
+              title: data.title ?? "",
+              short_address: data.short_address ?? "",
+              street: data.street ?? "",
+              city: data.city ?? "",
+              province: data.province ?? "",
+              is_billing: data.is_billing ?? false,
+              custom_fields: data.custom_fields ?? {},
+            };
+            if (editingAddress) {
+              setAddresses((prev) =>
+                prev.map((a) =>
+                  a._localId === editingAddress._localId ? address : a,
+                ),
+              );
+            } else {
+              setAddresses((prev) => [...prev, address]);
+            }
+            setIsAddAddressModalOpen(false);
+            setEditingAddress(null);
+          }}
+        />
+      )}
       <ClientValidationPopup
         isOpen={isClientValidationPopupOpen}
         onClose={() => setIsClientValidationPopupOpen(false)}

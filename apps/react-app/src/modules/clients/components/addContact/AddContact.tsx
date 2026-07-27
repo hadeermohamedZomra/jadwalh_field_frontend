@@ -478,9 +478,7 @@ export function AddContactModal({
                   checked={field.value ?? false}
                   change={(checked) => field.onChange(checked)}
                   label={formatMessage({
-                    id: isPropertyBilling
-                      ? "clients.addContact.billingProperty"
-                      : "clients.addContact.billingContact",
+                    id: "clients.addContact.billingContact",
                   })}
                 />
               )}
