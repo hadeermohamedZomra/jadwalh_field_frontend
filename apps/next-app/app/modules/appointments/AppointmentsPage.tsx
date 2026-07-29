@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter, useSearchParams } from "next/navigation";
-import { MapPin, ListFilter, BadgeCheck } from "lucide-react";
+import { Search, X, MapPin, ListFilter, BadgeCheck } from "lucide-react";
 import { BlackTooltip } from "@jadwalh-field/ui";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
@@ -39,10 +39,18 @@ export function AppointmentsPage() {
     };
   }, [searchParams]);
 
+  const apiParams = useMemo(
+    () => ({
+      search: filters.search,
+      status: filters.status,
+    }),
+    [filters.search, filters.status],
+  );
+
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useAppointments(filters);
+    useAppointments(apiParams);
 
   const appointments = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
@@ -87,6 +95,43 @@ export function AppointmentsPage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [statusDropdownOpen]);
 
+  const searchValue = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
+  const [localSearch, setLocalSearch] = useState(searchValue);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setLocalSearch(searchValue);
+  }, [searchValue]);
+
+  const handleSearchChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const value = e.target.value;
+      setLocalSearch(value);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        const p = new URLSearchParams(searchParams.toString());
+        if (value) p.set(SEARCH_PARAM_SEARCH, value);
+        else p.delete(SEARCH_PARAM_SEARCH);
+        router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
+      }, 300);
+    },
+    [searchParams, router, path],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setLocalSearch("");
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete(SEARCH_PARAM_SEARCH);
+    router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
+  }, [searchParams, router, path]);
+
   const handleStatusToggle = useCallback(
     (value: string) => {
       const p = new URLSearchParams(searchParams.toString());
@@ -101,20 +146,17 @@ export function AppointmentsPage() {
     [searchParams, router, path],
   );
 
-  const handleSearchChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const p = new URLSearchParams(searchParams.toString());
-      if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
-      else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
-    },
-    [searchParams, router, path],
-  );
+  const handleResetFilter = useCallback(() => {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete(SEARCH_PARAM_STATUS);
+    router.replace(`${path("/clienthub/appointments")}?${p.toString()}`);
+    setStatusDropdownOpen(false);
+  }, [searchParams, router, path]);
 
   const hasData = appointments.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
+    <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 lg:px-0">
       <div className="mb-6 flex items-start justify-between gap-4 flex-col md:flex-row">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
@@ -126,6 +168,25 @@ export function AppointmentsPage() {
         </div>
         {(hasData || hasActiveFilters) && (
           <div className="flex shrink-0 items-center gap-2">
+            <div className="relative flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
+              <span className="w-[15px] h-[15px] shrink-0">
+                <Search size={15} strokeWidth={2} />
+              </span>
+              <input
+                placeholder={t("listPage.searchPlaceholder")}
+                value={localSearch}
+                onChange={handleSearchChange}
+                className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400 pr-5"
+              />
+              {localSearch && (
+                <button
+                  onClick={clearSearch}
+                  className="absolute end-2 top-1/2 -translate-y-1/2 flex cursor-pointer items-center justify-center border-none bg-transparent p-0 text-gray-400 hover:text-gray-600"
+                >
+                  <X size={15} strokeWidth={2} />
+                </button>
+              )}
+            </div>
             <div ref={statusDropdownRef} className="relative">
               <button
                 onClick={() => setStatusDropdownOpen((p) => !p)}
@@ -145,18 +206,28 @@ export function AppointmentsPage() {
                 )}
               </button>
               {statusDropdownOpen && (
-                <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                <div className="absolute end-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                    <button
+                      onClick={handleResetFilter}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] border-none bg-transparent cursor-pointer ${
+                        !filters.status
+                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      {t("listPage.all")}
+                    </button>
                   {STATUS_FILTER_OPTIONS.map((opt) => {
                     const selected = filters.status === opt.value;
                     return (
                       <button
                         key={opt.value}
                         onClick={() => handleStatusToggle(opt.value)}
-                        className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
-                          selected
-                            ? "font-semibold text-[#4f46e5] bg-indigo-50"
-                            : "text-gray-700 hover:bg-gray-100"
-                        }`}
+                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] border-none bg-transparent cursor-pointer ${
+                            selected
+                              ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                              : "text-gray-700 hover:bg-gray-100"
+                          }`}
                       >
                         {opt.label}
                       </button>

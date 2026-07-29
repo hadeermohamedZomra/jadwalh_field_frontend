@@ -1,0 +1,78 @@
+export type ListPageMeta = {
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
+function readMetaRecord(raw: Record<string, unknown>): Record<string, unknown> | undefined {
+  const direct = raw.meta ?? raw.pagination
+  if (direct && typeof direct === 'object' && !Array.isArray(direct)) {
+    return direct as Record<string, unknown>
+  }
+  const data = raw.data
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const nested = (data as Record<string, unknown>).meta ?? (data as Record<string, unknown>).pagination
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      return nested as Record<string, unknown>
+    }
+  }
+  return undefined
+}
+
+/** Normalize Laravel-style list meta from assorted response shapes. */
+export function parseListPageMeta(
+  body: unknown,
+  fallbackRowCount: number,
+): ListPageMeta {
+  const raw =
+    body && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {}
+
+  const metaRaw = readMetaRecord(raw) ?? {}
+
+  const per_page =
+    Number(
+      metaRaw.per_page ??
+        metaRaw.perPage ??
+        metaRaw.limit ??
+        metaRaw.page_size ??
+        metaRaw.pageSize,
+    ) ||
+    fallbackRowCount ||
+    20
+
+  const total =
+    Number(metaRaw.total ?? metaRaw.total_count ?? metaRaw.totalCount) ||
+    fallbackRowCount
+
+  let current_page =
+    Number(metaRaw.current_page ?? metaRaw.currentPage ?? metaRaw.page) || 1
+
+  let last_page =
+    Number(metaRaw.last_page ?? metaRaw.lastPage ?? metaRaw.total_pages) || 0
+
+  if (last_page < 1 && total > 0 && per_page > 0) {
+    last_page = Math.ceil(total / per_page)
+  }
+  if (last_page < 1) {
+    last_page = current_page
+  }
+
+  return { current_page, last_page, per_page, total }
+}
+
+export function getInfiniteListNextPageParam(
+  meta: ListPageMeta,
+): number | undefined {
+  if (meta.current_page >= meta.last_page) {
+    const calcLast =
+      meta.total > 0 && meta.per_page > 0
+        ? Math.ceil(meta.total / meta.per_page)
+        : meta.last_page
+    if (meta.current_page >= calcLast) return undefined
+    return meta.current_page + 1
+  }
+  return meta.current_page + 1
+}

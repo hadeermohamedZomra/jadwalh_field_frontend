@@ -503,19 +503,17 @@ export function QuoteDetailsPage() {
                 </div>
 
                 {statusKey === QUOTE_STATUS_KEY.Approved &&
-                (quote.signature?.image_url || quote.approved_at) ? (
+                quote.signature?.image_url ? (
                   <div className="border-t border-gray-100 pt-5">
                     <div className={`mb-3 ${SECTION_LABEL_CLASS}`}>
                       {t('quotes.details.signature')}
                     </div>
                     <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-                      {quote.signature?.image_url ? (
-                        <img
-                          src={quote.signature.image_url}
-                          alt={t('quotes.details.signature')}
-                          className="max-h-28 max-w-[220px] object-contain"
-                        />
-                      ) : null}
+                      <img
+                        src={quote.signature.image_url}
+                        alt={t('quotes.details.signature')}
+                        className="max-h-28 max-w-[220px] object-contain"
+                      />
                       {quote.approved_at || quote.signature?.date ? (
                         <div className="min-w-0">
                           <div className={SECTION_LABEL_CLASS}>

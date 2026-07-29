@@ -86,6 +86,7 @@
   "listPage": {
     "searchPlaceholder": "بحث…",
     "filterButton": "تصفية",
+    "all": "الكل",
     "loading": "جاري التحميل...",
     "noSearchResults": "لا توجد نتائج تطابق بحثك.",
     "noItems": "لا توجد عناصر مع عوامل التصفية الحالية."

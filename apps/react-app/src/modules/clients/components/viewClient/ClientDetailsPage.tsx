@@ -223,6 +223,12 @@ export function ClientDetailsPage() {
 
   const { data: canArchiveClientData } = useCanArchiveClient(
     numericClientId ?? 0,
+    {
+      enabled:
+        numericClientId != null &&
+        !deleteClientMutation.isPending &&
+        !deleteClientMutation.isSuccess,
+    },
   );
 
   const unarchiveClientMutation = useUnarchiveClient(() => {

@@ -842,8 +842,9 @@ export function useDeleteClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteClient(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
+      queryClient.removeQueries({ queryKey: ["clients", id] });
       onSuccess?.();
       queryClient.invalidateQueries({ queryKey: ["clients"] });
     },
@@ -872,11 +873,15 @@ export function useArchiveClient(
   });
 }
 
-export function useCanArchiveClient(id: number) {
+export function useCanArchiveClient(
+  id: number,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["clients", id, "can-archive"],
     queryFn: () => clientService.canArchiveClient(id),
-    enabled: !!id && !!getAuthTenant(),
+    enabled:
+      !!id && !!getAuthTenant() && (options?.enabled ?? true),
   });
 }
 

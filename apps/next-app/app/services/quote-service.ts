@@ -5,6 +5,10 @@ import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
 import { mapQuoteDetail } from '../modules/quotes/types'
+import {
+  getInfiniteListNextPageParam,
+  parseListPageMeta,
+} from '../utils/list-pagination-meta'
 
 export class QuotePdfError extends Error {
   status: number
@@ -157,13 +161,7 @@ async function fetchQuotesPage(
     rows = []
   }
 
-  const metaRaw = raw.meta as Record<string, unknown> | undefined
-  const meta: QuotesPageMeta = {
-    current_page: Number(metaRaw?.current_page) || 1,
-    last_page: Number(metaRaw?.last_page) || 1,
-    per_page: Number(metaRaw?.per_page) || rows.length || 20,
-    total: Number(metaRaw?.total) || rows.length,
-  }
+  const meta = parseListPageMeta(body, rows.length) as QuotesPageMeta
 
   return { data: rows, meta }
 }
@@ -219,10 +217,7 @@ export function useQuotes(
       fetchQuotesPage(pageParam as number, params),
     enabled: enabled && params != null,
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const m = lastPage.meta
-      if (m.current_page >= m.last_page) return undefined
-      return m.current_page + 1
-    },
+    getNextPageParam: (lastPage) =>
+      getInfiniteListNextPageParam(lastPage.meta),
   })
 }

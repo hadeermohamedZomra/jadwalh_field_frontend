@@ -11,6 +11,7 @@ import type {
   ClientHubProfileResponse,
   ClientHubSettings,
   ClientHubBusiness,
+  Currency,
 } from './types'
 
 export const CLIENT_HUB_PROFILE_QUERY_KEY = ['client-hub', 'profile'] as const
@@ -34,6 +35,13 @@ function mapSettings(raw: Record<string, unknown>): ClientHubSettings {
       raw.allow_request_changes_on_quote,
     ),
     show_scheduled_appointment: coerceBoolean(raw.show_scheduled_appointment),
+  }
+}
+
+function mapCurrency(raw: Record<string, unknown>): Currency {
+  return {
+    symbol: String(raw.symbol ?? ''),
+    code: String(raw.code ?? ''),
   }
 }
 
@@ -65,14 +73,17 @@ function mapClient(raw: Record<string, unknown>): ClientHubClient {
 }
 
 function mapProfileResponse(payload: unknown): ClientHubProfileResponse {
+  debugger
   const raw = (payload ?? {}) as Record<string, unknown>
   const clientRaw = (raw.client ?? {}) as Record<string, unknown>
   const settingsRaw = (raw.settings ?? {}) as Record<string, unknown>
   const businessRaw = (raw.business ?? {}) as Record<string, unknown>
+  const currencyRaw = (raw.currency ?? {}) as Record<string, unknown>
   return {
     client: mapClient(clientRaw),
     settings: mapSettings(settingsRaw),
     business: mapBusiness(businessRaw),
+    currency: mapCurrency(currencyRaw),
   }
 }
 
@@ -134,6 +145,7 @@ export function useClientProfile() {
     select: (data) => data.client,
   })
 }
+
 
 export function useClientHubSettings() {
   return useQuery({

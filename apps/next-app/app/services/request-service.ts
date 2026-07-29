@@ -4,6 +4,11 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Request, RequestDetail } from '../modules/requests/types'
+import {
+  getInfiniteListNextPageParam,
+  parseListPageMeta,
+  type ListPageMeta,
+} from '../utils/list-pagination-meta'
 
 export interface GetServiceRequestsParams {
   page?: number
@@ -52,11 +57,16 @@ async function fetchServiceRequests(
     ? (body as Request[])
     : (body as ServiceRequestsResponse)?.data ?? []
 
-  const meta = (body as ServiceRequestsResponse)?.meta
+  const parsed = parseListPageMeta(body, rows.length)
 
   return {
     data: rows,
-    meta: meta ?? { current_page: 1, last_page: 1, limit: 15, total: rows.length },
+    meta: {
+      current_page: parsed.current_page,
+      last_page: parsed.last_page,
+      limit: parsed.per_page,
+      total: parsed.total,
+    },
   }
 }
 
@@ -74,11 +84,13 @@ export function useInfiniteServiceRequests(
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta
       if (m == null) return undefined
-      const current = Number(m.current_page)
-      const last = Number(m.last_page)
-      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) return undefined
-      if (current >= last) return undefined
-      return current + 1
+      const listMeta: ListPageMeta = {
+        current_page: Number(m.current_page) || 1,
+        last_page: Number(m.last_page) || 1,
+        per_page: Number(m.limit) || 15,
+        total: Number(m.total) || 0,
+      }
+      return getInfiniteListNextPageParam(listMeta)
     },
   })
 }

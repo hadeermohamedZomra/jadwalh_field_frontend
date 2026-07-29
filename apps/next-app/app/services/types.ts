@@ -69,6 +69,10 @@ export interface ClientHubSettings {
   show_scheduled_appointment: boolean;
 }
 
+export interface Currency {
+  symbol: string;
+  code: string;
+}
 export interface ClientHubBusiness {
   company_name: string;
   logo_url: string;
@@ -77,4 +81,5 @@ export interface ClientHubProfileResponse {
   client: ClientHubClient;
   settings: ClientHubSettings;
   business: ClientHubBusiness;
+  currency: Currency;
 }

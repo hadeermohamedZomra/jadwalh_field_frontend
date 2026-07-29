@@ -22,10 +22,12 @@ export {
   setClient,
   setSettings,
   setBusiness,
+  setCurrency,
   clearProfile,
   selectClientProfile,
   selectClientHubSettings,
   selectClientHubProfile,
   selectCompanySettings,
+  selectCurrency,
 } from './profile.slice'
 export type { ProfileState } from './profile.slice'
