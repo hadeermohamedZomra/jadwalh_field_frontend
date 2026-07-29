@@ -50,7 +50,7 @@
     "sendingCode": "Sending…",
     "errorGeneric": "An error occurred. Please try again.",
     "confirmEmailTitle": "Confirm your email",
-    "enterOTPText": "We sent a code to {email}",
+    "enterOTPText": "We sent a code to {{email}}",
     "resendCodeText": "Didn't receive the code?",
     "resendCodeLink": "Resend code",
     "resendCodeCompleted": "The code has been sent successfully",

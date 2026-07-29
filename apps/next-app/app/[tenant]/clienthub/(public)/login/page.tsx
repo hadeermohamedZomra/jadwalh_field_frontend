@@ -36,8 +36,11 @@ export default function LoginPage() {
   const { mutateAsync: sendOtp, isPending } = useMutation({
     mutationFn: (email: string) => clientAuthService.sendOtp(tenant, email),
     onSuccess: (_, email) => {
-      if (email) localStorage.setItem(CLIENT_HUB_EMAIL_KEY, email)
-      router.push(path('/clienthub/login/verify'))
+      const normalizedEmail = email.trim()
+      if (normalizedEmail) localStorage.setItem(CLIENT_HUB_EMAIL_KEY, normalizedEmail)
+      router.push(
+        `${path('/clienthub/login/verify')}?email=${encodeURIComponent(normalizedEmail)}`
+      )
     },
     onError: () => {
       setError('email', { message: t('auth.emailNotRecognized') })

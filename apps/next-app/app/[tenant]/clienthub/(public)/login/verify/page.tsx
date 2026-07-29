@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
@@ -20,15 +20,23 @@ interface VerifyForm {
 
 export default function VerifyLoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const dispatch = useDispatch()
   const { t } = useTranslation()
   const { tenant, path } = useTenant()
   const [email, setEmail] = useState('')
 
   useEffect(() => {
+    const emailFromQuery = searchParams.get('email')?.trim() ?? ''
+    if (emailFromQuery) {
+      setEmail(emailFromQuery)
+      localStorage.setItem(CLIENT_HUB_EMAIL_KEY, emailFromQuery)
+      return
+    }
+
     const stored = localStorage.getItem(CLIENT_HUB_EMAIL_KEY)
-    if (stored) setEmail(stored)
-  }, [])
+    if (stored) setEmail(stored.trim())
+  }, [searchParams])
 
   const methods = useForm<VerifyForm>({
     mode: 'onSubmit',
