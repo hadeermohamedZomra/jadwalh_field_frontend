@@ -291,7 +291,7 @@ export function QuotesPage() {
                       text: formatLocation(q),
                     },
                   ]}
-                  amount={`${currencyLabel} ${q.amount}`}
+                  amount={`${q.amount} ${currencyLabel}`}
                 />
               ))}
 
