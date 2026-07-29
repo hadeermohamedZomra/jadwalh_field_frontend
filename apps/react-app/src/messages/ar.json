@@ -2775,6 +2775,8 @@
   "settings.requestsBookings.deleteSection": "حذف القسم",
   "settings.requestsBookings.deleteQuestion": "حذف السؤال",
   "settings.requestsBookings.dropQuestionsHint": "اسحب الأسئلة من اللوحة إلى هنا",
+  "settings.requestsBookings.dragDropQuestionsPlaceholder": "اسحب أسئلتك وأفلتها هنا",
+  "settings.requestsBookings.dragDropSectionsPlaceholder": "اسحب الأقسام وأفلتها هنا",
   "settings.requestsBookings.actionsTitle": "إجراءات",
   "settings.requestsBookings.palette.address": "العنوان",
   "settings.requestsBookings.palette.companyName": "اسم الشركة",

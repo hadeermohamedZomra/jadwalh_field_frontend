@@ -4,6 +4,9 @@ import { useIntl } from "react-intl";
 
 import { FiPlus, FiLayout } from "react-icons/fi";
 
+import { useDraggable } from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+
 import { SyncfusionSwitch } from "@jadwalh-field/ui";
 
 import { useGetForm } from "@/services/forms-service";
@@ -21,6 +24,8 @@ import {
 } from "./form-builder-catalog";
 
 import { FormBuilderPaletteItemRow } from "./FormBuilderPaletteItemRow";
+
+import { ADD_SECTION_DRAG_ID } from "./form-builder-dnd";
 
 import type { FormBuilderAddQuestionPayload } from "./form-builder-dnd";
 
@@ -130,31 +135,7 @@ export function FormBuilderManagePanel({
 
           >
 
-            <button
-
-              type="button"
-
-              onClick={onAddSection}
-
-              className="flex w-full items-center gap-3 rounded-lg border border-[#E5E7EB] px-3 py-2.5 text-sm font-medium text-[#374151] hover:border-[#15803D] hover:bg-[#F9FAFB] cursor-pointer transition-colors text-start"
-
-            >
-
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
-
-                <FiLayout size={16} />
-
-              </span>
-
-              <span className="flex items-center gap-1.5">
-
-                <FiPlus size={14} className="text-[#15803D]" />
-
-                {intl.formatMessage({ id: "settings.requestsBookings.addSection" })}
-
-              </span>
-
-            </button>
+          <AddSectionButton onClick={onAddSection} />
 
           </PaletteSection>
 
@@ -413,6 +394,36 @@ function ActionPaletteList({
 }
 
 
+
+function AddSectionButton({ onClick }: { onClick: () => void }) {
+  const intl = useIntl();
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+    id: ADD_SECTION_DRAG_ID,
+    data: { type: "add-section" },
+  });
+
+  const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
+
+  return (
+    <div ref={setNodeRef} style={style} className={isDragging ? "opacity-40" : undefined}>
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex w-full items-center gap-3 rounded-lg border border-[#E5E7EB] px-3 py-2.5 text-sm font-medium text-[#374151] hover:border-[#15803D] hover:bg-[#F9FAFB] cursor-grab active:cursor-grabbing transition-colors text-start touch-none"
+        {...listeners}
+        {...attributes}
+      >
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
+          <FiLayout size={16} />
+        </span>
+        <span className="flex items-center gap-1.5">
+          <FiPlus size={14} className="text-[#15803D]" />
+          {intl.formatMessage({ id: "settings.requestsBookings.addSection" })}
+        </span>
+      </button>
+    </div>
+  );
+}
 
 function SettingsRow({
 

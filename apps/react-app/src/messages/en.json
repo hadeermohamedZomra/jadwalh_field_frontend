@@ -2771,6 +2771,8 @@
   "settings.requestsBookings.deleteSection": "Delete section",
   "settings.requestsBookings.deleteQuestion": "Delete question",
   "settings.requestsBookings.dropQuestionsHint": "Drag questions here from the panel",
+  "settings.requestsBookings.dragDropQuestionsPlaceholder": "Drag and drop your questions",
+  "settings.requestsBookings.dragDropSectionsPlaceholder": "Drag and drop your sections",
   "settings.requestsBookings.actionsTitle": "Actions",
   "settings.requestsBookings.palette.address": "Address",
   "settings.requestsBookings.palette.companyName": "Company name",

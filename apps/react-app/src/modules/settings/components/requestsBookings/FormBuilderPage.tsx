@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiArrowLeft, FiMonitor, FiSmartphone } from "react-icons/fi";
+import { FiArrowLeft, FiMonitor, FiSmartphone, FiLayout, FiPlus } from "react-icons/fi";
 import {
   DndContext,
   DragOverlay,
   PointerSensor,
   useSensor,
   useSensors,
+  closestCorners,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -17,11 +18,14 @@ import { FormBuilderManagePanel } from "./FormBuilderManagePanel";
 import { FormBuilderCanvas, type FormBuilderCanvasSection } from "./FormBuilderCanvas";
 import { PaletteDragPreview } from "./FormBuilderPaletteItemRow";
 import {
+  ADD_SECTION_DRAG_ID,
   FORM_CANVAS_DROP_ID,
   parsePaletteDragId,
   parseSectionDropId,
   parseSectionSortId,
   parseQuestionSortId,
+  parseSectionGapId,
+  parseQuestionGapId,
   sectionSortId,
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
@@ -56,6 +60,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const [activeDrag, setActiveDrag] = useState<FormBuilderAddQuestionPayload | null>(null);
   const [activeSectionDrag, setActiveSectionDrag] = useState<string | null>(null);
   const [activeQuestionDrag, setActiveQuestionDrag] = useState<string | null>(null);
+  const [isDraggingAddSection, setIsDraggingAddSection] = useState(false);
   const [focusedQuestion, setFocusedQuestion] = useState<{
     sectionId: string;
     questionId: string;
@@ -87,7 +92,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   );
 
   const addQuestionToSection = useCallback(
-    (sectionId: string | null, payload: FormBuilderAddQuestionPayload) => {
+    (
+      sectionId: string | null,
+      payload: FormBuilderAddQuestionPayload,
+      insertIndex?: number,
+    ) => {
       const question = buildQuestion(payload);
       setSections((prev) => {
         let next: FormSection[];
@@ -103,9 +112,16 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           const targetId = sectionId ?? prev[prev.length - 1].id;
           const idx = prev.findIndex((s) => s.id === targetId);
           const insertAt = idx >= 0 ? idx : prev.length - 1;
-          next = prev.map((s, i) =>
-            i === insertAt ? { ...s, questions: [...s.questions, question] } : s,
-          );
+          next = prev.map((s, i) => {
+            if (i !== insertAt) return s;
+            const questions = [...s.questions];
+            if (insertIndex !== undefined && insertIndex >= 0) {
+              questions.splice(insertIndex, 0, question);
+            } else {
+              questions.push(question);
+            }
+            return { ...s, questions };
+          });
         }
         const targetSection = next.find((s) => s.questions.some((q) => q.id === question.id));
         if (targetSection) {
@@ -121,17 +137,17 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     [buildQuestion, intl],
   );
 
-  const addSection = useCallback((afterIndex?: number) => {
+  const addSection = useCallback((insertIndex?: number) => {
     setSections((prev) => {
-      const index = prev.length + 1;
+      const count = prev.length + 1;
       const newSection: FormSection = {
         id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        title: `Section ${index}`,
+        title: `Section ${count}`,
         questions: [],
       };
-      if (afterIndex !== undefined && afterIndex >= 0 && afterIndex < prev.length) {
+      if (insertIndex !== undefined && insertIndex >= 0 && insertIndex <= prev.length) {
         const copy = [...prev];
-        copy.splice(afterIndex + 1, 0, newSection);
+        copy.splice(insertIndex, 0, newSection);
         return copy;
       }
       return [...prev, newSection];
@@ -221,6 +237,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   );
 
   const handleDragStart = (event: DragStartEvent) => {
+    if (event.active.id === ADD_SECTION_DRAG_ID) {
+      setIsDraggingAddSection(true);
+      return;
+    }
     const palettePayload = parsePaletteDragId(event.active.id);
     if (palettePayload) {
       setActiveDrag(palettePayload);
@@ -237,22 +257,61 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     }
   };
 
+  const moveSectionToGap = useCallback((draggedSectionId: string, gapIndex: number) => {
+    setSections((prev) => {
+      const oldIdx = prev.findIndex((s) => s.id === draggedSectionId);
+      if (oldIdx === -1) return prev;
+      let newIdx = Math.min(Math.max(gapIndex, 0), prev.length);
+      if (oldIdx < newIdx) newIdx -= 1;
+      if (oldIdx === newIdx) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(oldIdx, 1);
+      copy.splice(newIdx, 0, item);
+      return copy;
+    });
+  }, []);
+
   const handleDragEnd = (event: DragEndEvent) => {
     setActiveDrag(null);
     setActiveSectionDrag(null);
     setActiveQuestionDrag(null);
+    setIsDraggingAddSection(false);
 
+    if (String(event.active.id) === ADD_SECTION_DRAG_ID) {
+      if (!event.over) return;
+      const overId = String(event.over.id);
+      const gapIndex = parseSectionGapId(overId);
+      if (gapIndex !== null) {
+        addSection(gapIndex);
+        return;
+      }
+      if (overId === FORM_CANVAS_DROP_ID) {
+        addSection();
+      }
+      return;
+    }
     const palettePayload = parsePaletteDragId(event.active.id);
     if (palettePayload) {
       if (!event.over) return;
       const overId = String(event.over.id);
+      const questionGap = parseQuestionGapId(overId);
+      if (questionGap) {
+        addQuestionToSection(questionGap.sectionId, palettePayload, questionGap.index);
+        return;
+      }
       if (overId === FORM_CANVAS_DROP_ID) {
         addQuestionToSection(null, palettePayload);
         return;
       }
-      const sectionId = parseSectionDropId(overId);
-      if (sectionId) {
-        addQuestionToSection(sectionId, palettePayload);
+      const dropSectionId = parseSectionDropId(overId);
+      if (dropSectionId) {
+        addQuestionToSection(dropSectionId, palettePayload);
+        return;
+      }
+      const sortSectionId = parseSectionSortId(overId);
+      if (sortSectionId) {
+        addQuestionToSection(sortSectionId, palettePayload);
+        return;
       }
       return;
     }
@@ -260,7 +319,13 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     const draggedSectionId = parseSectionSortId(event.active.id);
     if (draggedSectionId) {
       if (!event.over) return;
-      const overSectionId = parseSectionSortId(event.over.id);
+      const overId = String(event.over.id);
+      const gapIndex = parseSectionGapId(overId);
+      if (gapIndex !== null) {
+        moveSectionToGap(draggedSectionId, gapIndex);
+        return;
+      }
+      const overSectionId = parseSectionSortId(overId);
       if (!overSectionId) return;
 
       setSections((prev) => {
@@ -278,6 +343,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     const overStr = String(event.over.id);
     const overQuestion = parseQuestionSortId(overStr);
     const overSectionPalette = parseSectionDropId(overStr);
+    const overQuestionGap = parseQuestionGapId(overStr);
 
     setSections((prev) => {
       const sourceSection = prev.find((s) => s.id === draggedQuestion.sectionId);
@@ -285,6 +351,35 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       const qIdx = sourceSection.questions.findIndex((q) => q.id === draggedQuestion.questionId);
       if (qIdx === -1) return prev;
       const [movedQuestion] = sourceSection.questions.splice(qIdx, 1);
+
+      const insertAtGap = (
+        targetSectionId: string,
+        index: number,
+      ): FormSection[] => {
+        const targetSection = prev.find((s) => s.id === targetSectionId);
+        if (!targetSection) {
+          sourceSection.questions.splice(qIdx, 0, movedQuestion);
+          return [...prev];
+        }
+        let insertAt = index;
+        if (
+          draggedQuestion.sectionId === targetSectionId &&
+          qIdx < insertAt
+        ) {
+          insertAt -= 1;
+        }
+        insertAt = Math.max(0, Math.min(insertAt, targetSection.questions.length));
+        targetSection.questions.splice(insertAt, 0, movedQuestion);
+        return prev.map((s) => {
+          if (s.id === sourceSection!.id) return { ...sourceSection! };
+          if (s.id === targetSection.id) return { ...targetSection };
+          return s;
+        });
+      };
+
+      if (overQuestionGap) {
+        return insertAtGap(overQuestionGap.sectionId, overQuestionGap.index);
+      }
 
       if (overQuestion) {
         if (overQuestion.sectionId === draggedQuestion.sectionId) {
@@ -334,6 +429,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     setActiveDrag(null);
     setActiveSectionDrag(null);
     setActiveQuestionDrag(null);
+    setIsDraggingAddSection(false);
   };
 
   const canvasSections: FormBuilderCanvasSection[] = sections.map((s) => ({
@@ -420,6 +516,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
 
       <DndContext
         sensors={sensors}
+        collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onDragCancel={handleDragCancel}
@@ -453,7 +550,17 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         </div>
 
         <DragOverlay dropAnimation={null}>
-          {overlayItem ? (
+          {isDraggingAddSection ? (
+            <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-md text-sm font-medium text-[#374151]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
+                <FiLayout size={16} />
+              </span>
+              <span className="flex items-center gap-1.5">
+                <FiPlus size={14} className="text-[#15803D]" />
+                {intl.formatMessage({ id: "settings.requestsBookings.addSection" })}
+              </span>
+            </div>
+          ) : overlayItem ? (
             <PaletteDragPreview item={overlayItem} />
           ) : activeSectionDrag ? (
             <div className="rounded-lg border border-[#15803D] bg-white px-4 py-2.5 shadow-md text-sm font-semibold text-[#111827]">
