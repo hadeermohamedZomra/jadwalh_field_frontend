@@ -20,7 +20,7 @@ export function ClientHubAuthLayout({ children }: ClientHubAuthLayoutProps) {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
   const { data: tenantInfo } = useClientHubTenant(tenant)
-  const tenantName = tenantInfo?.name || tenant
+  const tenantName = tenantInfo?.name?.trim() ?? ''
 
   const currentLabel = lang === 'en' ? 'English' : 'العربية'
 
@@ -38,7 +38,7 @@ export function ClientHubAuthLayout({ children }: ClientHubAuthLayoutProps) {
       >
         <header className="flex items-start justify-between gap-4">
           <h1 className="text-lg font-bold text-[#1B4332] md:text-xl">
-            {tenantName}
+            {tenantName || '\u00A0'}
           </h1>
 
           <DropdownMenu
@@ -103,9 +103,9 @@ export function ClientHubAuthLayout({ children }: ClientHubAuthLayoutProps) {
           </div>
         </main>
 
-        <footer className="flex justify-end pt-4 text-xs text-gray-500">
-          {t('auth.poweredBy')}{' '}
-          <span className="font-semibold text-gray-700">Taskerz</span>
+        <footer className="pt-4 text-end text-xs text-gray-500">
+          {t('auth.poweredBy')}
+          <span className="ms-1.5 font-semibold text-gray-700">Taskerz</span>
         </footer>
       </div>
     </AuthRoute>

@@ -50,7 +50,7 @@
     "sendingCode": "جاري الإرسال…",
     "errorGeneric": "حدث خطأ. يرجى المحاولة مرة أخرى.",
     "confirmEmailTitle": "تأكيد بريدك الإلكتروني",
-    "enterOTPText": "أرسلنا رمزاً إلى {email}",
+    "enterOTPText": "أرسلنا رمزاً إلى {{email}}",
     "resendCodeText": "لم تصلك الرسالة؟",
     "resendCodeLink": "إعادة إرسال الرمز",
     "resendCodeCompleted": "تم إرسال الرمز بنجاح",

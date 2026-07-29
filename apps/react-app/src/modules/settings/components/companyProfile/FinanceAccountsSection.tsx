@@ -19,8 +19,8 @@ import {
 } from "@/services/settings-service";
 
 const ACCOUNT_TYPE_MAP: Record<number, "bank" | "cash"> = {
-  1: "bank",
-  2: "cash",
+  2: "bank",
+  1: "cash",
 };
 
 function accountTypeToLabel(
@@ -28,7 +28,7 @@ function accountTypeToLabel(
   formatMessage: ReturnType<typeof useIntl>["formatMessage"],
 ): string {
   const key =
-    type === 1
+    type === 2
       ? "financeAccounts.accountType.bank"
       : "financeAccounts.accountType.cash";
   return formatMessage({ id: key });
@@ -41,6 +41,7 @@ function typeToSelectValue(type: number): "bank" | "cash" {
 function selectValueToType(value: string): number {
   return value === "cash" ? 1 : 2;
 }
+
 
 function getAccountTypeOptions(
   formatMessage: ReturnType<typeof useIntl>["formatMessage"],
