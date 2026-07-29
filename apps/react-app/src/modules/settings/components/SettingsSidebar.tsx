@@ -13,7 +13,6 @@ import {
   HiArrowPath,
   HiOutlineUserCircle,
   HiAtSymbol,
-  HiOutlineChatBubbleBottomCenterText,
   HiOutlineTicket,
   HiOutlinePuzzlePiece,
 } from "react-icons/hi2";
@@ -135,16 +134,10 @@ export function SettingsSidebar() {
           visible: true,
         },
         {
-          id: "requests",
-          labelKey: "settings.sidebar.requests",
-          icon: <HiOutlineChatBubbleBottomCenterText size={16} />,
-          visible: isFeatureEnabled("requests"),
-        },
-        {
-          id: "bookings",
-          labelKey: "settings.sidebar.bookings",
+          id: "requests-bookings",
+          labelKey: "settings.sidebar.requestsBookings",
           icon: <HiOutlineTicket size={16} />,
-          visible: isFeatureEnabled("bookings"),
+          visible: true,
         },
       ],
     },

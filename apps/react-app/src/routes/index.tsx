@@ -315,6 +315,12 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: routeConfig.requestsBookingsFormBuilder.path,
+        element: (
+          <ProtectedRoute>{routeConfig.requestsBookingsFormBuilder.component}</ProtectedRoute>
+        ),
+      },
+      {
         path: routeConfig.settings.path,
         element: (
           <ProtectedRoute>

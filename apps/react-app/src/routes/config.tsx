@@ -28,6 +28,7 @@ import {
 import { CreditNotesListPage } from "../modules/credit-notes";
 import { ReceiptVouchersListPage } from "../modules/receipt-vouchers";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
+import { RequestsBookingsFormBuilderRoute } from "../modules/settings/components/requestsBookings/RequestsBookingsFormBuilderRoute";
 import NotFound from "../modules/notFound";
 import { EmailVerifiedPage } from "@/modules/auth/EmailVerifiedPage";
 
@@ -373,6 +374,18 @@ export const routeConfig: RouteConfigMap = {
       { name: intl.formatMessage({ id: "editMember.title" }) },
     ],
     title: (intl) => intl.formatMessage({ id: "editMember.title" }),
+    sideBarActiveState: "settings",
+  },
+  requestsBookingsFormBuilder: {
+    component: <RequestsBookingsFormBuilderRoute />,
+    path: "/settings/requests-bookings/forms/:formId/edit",
+    privileges: true,
+    to: ({ formId }: { formId: string | number }) =>
+      `/settings/requests-bookings/forms/${formId}/edit`,
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "settings.requestsBookings.pageTitle" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "settings.requestsBookings.pageTitle" }),
     sideBarActiveState: "settings",
   },
   settings: {
