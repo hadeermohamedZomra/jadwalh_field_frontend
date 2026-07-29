@@ -243,7 +243,8 @@ export default function FinanceAccountsSection() {
           formatMessage={formatMessage}
           isSystem={
             editingAccountId != null &&
-            accounts.find((a: AccountApiResponse) => a.id === editingAccountId)?.is_system_defined
+            accounts.find((a: AccountApiResponse) => a.id === editingAccountId)
+              ?.is_system_defined
           }
           isPending={isMutating}
         />
@@ -318,10 +319,8 @@ function FinanceAccountModal({
 
   function validate(): boolean {
     const next: typeof errors = {};
-    if (!nameEn.trim())
-      next.name_en = formatMessage({ id: "validation.required" });
-    if (!nameAr.trim())
-      next.name_ar = formatMessage({ id: "validation.required" });
+    if (!nameEn.trim()) next.name_en = formatMessage({ id: "requiredField" });
+    if (!nameAr.trim()) next.name_ar = formatMessage({ id: "requiredField" });
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -351,50 +350,54 @@ function FinanceAccountModal({
   return (
     <Modal title={title} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <SyncfusionInput
-          id="finance-account-name-en"
-          label={formatMessage({ id: "financeAccounts.accountNameEn" })}
-          value={nameEn}
-          floatLabelType="Never"
-          change={(e: { value?: string }) => {
-            setNameEn(e?.value ?? "");
-            if (errors.name_en)
-              setErrors((prev) => ({ ...prev, name_en: undefined }));
-          }}
-          error={Boolean(errors.name_en)}
-        />
-        {errors.name_en && (
-          <FieldErrorMessage message={errors.name_en} className="mt-0.5" />
-        )}
+        <div className="flex flex-col gap-1">
+          <SyncfusionInput
+            id="finance-account-name-en"
+            label={formatMessage({ id: "financeAccounts.accountNameEn" })}
+            value={nameEn}
+            floatLabelType="Never"
+            change={(e: { value?: string }) => {
+              setNameEn(e?.value ?? "");
+              if (errors.name_en)
+                setErrors((prev) => ({ ...prev, name_en: undefined }));
+            }}
+            error={Boolean(errors.name_en)}
+          />
+          {errors.name_en && (
+            <FieldErrorMessage message={errors.name_en} className="mt-0.5" />
+          )}
+        </div>
 
-        <SyncfusionInput
-          id="finance-account-name-ar"
-          label={formatMessage({ id: "financeAccounts.accountNameAr" })}
-          value={nameAr}
-          floatLabelType="Never"
-          change={(e: { value?: string }) => {
-            setNameAr(e?.value ?? "");
-            if (errors.name_ar)
-              setErrors((prev) => ({ ...prev, name_ar: undefined }));
-          }}
-          error={Boolean(errors.name_ar)}
-        />
-        {errors.name_ar && (
-          <FieldErrorMessage message={errors.name_ar} className="mt-0.5" />
-        )}
+        <div className="flex flex-col gap-1">
+          <SyncfusionInput
+            id="finance-account-name-ar"
+            label={formatMessage({ id: "financeAccounts.accountNameAr" })}
+            value={nameAr}
+            floatLabelType="Never"
+            change={(e: { value?: string }) => {
+              setNameAr(e?.value ?? "");
+              if (errors.name_ar)
+                setErrors((prev) => ({ ...prev, name_ar: undefined }));
+            }}
+            error={Boolean(errors.name_ar)}
+          />
+          {errors.name_ar && (
+            <FieldErrorMessage message={errors.name_ar} className="mt-0.5" />
+          )}
+        </div>
 
-        <SyncfusionSelect
-          id="finance-account-type"
-          label={formatMessage({ id: "financeAccounts.accountType.label" })}
-          dataSource={getAccountTypeOptions(formatMessage)}
-          fields={{ text: "text", value: "value" }}
-          value={accountType}
-          floatLabelType="Never"
-          enabled={!isSystem}
-          change={(e: { value?: string }) => {
-            setAccountType((e?.value as "bank" | "cash") ?? "bank");
-          }}
-        />
+          <SyncfusionSelect
+            id="finance-account-type"
+            label={formatMessage({ id: "financeAccounts.accountType.label" })}
+            dataSource={getAccountTypeOptions(formatMessage)}
+            fields={{ text: "text", value: "value" }}
+            value={accountType}
+            floatLabelType="Never"
+            enabled={!isSystem}
+            change={(e: { value?: string }) => {
+              setAccountType((e?.value as "bank" | "cash") ?? "bank");
+            }}
+          />
 
         <div className="mt-2 flex justify-end gap-2">
           <SyncfusionButton onClick={onClose} disabled={isPending}>
@@ -402,7 +405,9 @@ function FinanceAccountModal({
           </SyncfusionButton>
           <SyncfusionButton
             isPrimary
-            onClick={() => handleSubmit(new Event("submit") as unknown as React.FormEvent)}
+            onClick={() =>
+              handleSubmit(new Event("submit") as unknown as React.FormEvent)
+            }
             type="button"
             disabled={isPending}
           >
