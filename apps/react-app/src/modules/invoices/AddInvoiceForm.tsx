@@ -425,6 +425,8 @@ export function AddInvoiceForm() {
     null,
   );
   const isCheckingClientVatRef = useRef(false);
+  /** Prevents Dialog `close` after a successful VAT save from reverting invoice type. */
+  const skipVatModalRevertRef = useRef(false);
   const updateVatMutation = useUpdateClientVatAccountNumber();
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [isSendSaving, setIsSendSaving] = useState(false);
@@ -1467,7 +1469,12 @@ export function AddInvoiceForm() {
   const closeVatModalAndRevertType = useCallback(() => {
     setIsVatModalOpen(false);
     setPendingVatClientId(null);
-    // Canceling the VAT popup always reverts to Simplified Vat Invoice.
+    // Syncfusion Dialog also fires `close` when we hide after a successful
+    // confirm — skip the revert in that case so Vat Invoice stays selected.
+    if (skipVatModalRevertRef.current) {
+      skipVatModalRevertRef.current = false;
+      return;
+    }
     setValue("type", InvoiceTypeEnum.SimplifiedVatInvoice, {
       shouldDirty: true,
     });
@@ -1523,6 +1530,7 @@ export function AddInvoiceForm() {
         { id: clientIdNum, vatAccountNumber: vatNumber },
         {
           onSuccess: () => {
+            skipVatModalRevertRef.current = true;
             setValue("type", InvoiceTypeEnum.VatInvoice, { shouldDirty: true });
             setIsVatModalOpen(false);
             setPendingVatClientId(null);
