@@ -31,13 +31,13 @@ function mapTenant(payload: unknown): ClientHubTenant {
 }
 
 export function clientHubTenantQueryKey(tenant: string) {
-  return ['client-hub', 'tenant', tenant] as const
+  return ['client-hub', 'company', tenant] as const
 }
 
 export async function fetchClientHubTenant(
   tenant: string
 ): Promise<ClientHubTenant> {
-  const url = `${getApiBase()}/${tenant}/client-hub/tenant`
+  const url = `${getApiBase()}/${tenant}/client-hub/company`
   const { data: body } = await instance.get<unknown>(url, {
     skipGlobalErrorToast: true,
   })
