@@ -86,6 +86,7 @@
   "listPage": {
     "searchPlaceholder": "Search…",
     "filterButton": "Filter",
+    "all": "All",
     "loading": "Loading...",
     "noSearchResults": "No results match your search.",
     "noItems": "No items with the current filters."

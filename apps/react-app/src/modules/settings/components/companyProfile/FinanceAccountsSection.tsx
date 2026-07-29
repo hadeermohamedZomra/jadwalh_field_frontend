@@ -39,7 +39,7 @@ function typeToSelectValue(type: number): "bank" | "cash" {
 }
 
 function selectValueToType(value: string): number {
-  return value === "cash" ? 2 : 1;
+  return value === "cash" ? 1 : 2;
 }
 
 function getAccountTypeOptions(

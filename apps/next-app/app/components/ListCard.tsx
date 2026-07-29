@@ -24,6 +24,7 @@ export interface ListCardProps {
   date?: string;
   metaItems: MetaItem[];
   amount?: string;
+  currencyLabel?: string;
   icons?: ReactNode[];
   thumbs?: ReactNode[];
   className?: string;
@@ -41,6 +42,7 @@ export function ListCard({
   date,
   metaItems,
   amount,
+  currencyLabel,
   thumbs,
   icons,
   className = "",
@@ -95,6 +97,11 @@ export function ListCard({
           </div>
           {amount && (
             <span className="whitespace-nowrap text-base font-bold text-gray-900">
+              {currencyLabel && (
+                <span className="me-1 text-[11px] font-semibold text-gray-400">
+                  {currencyLabel}
+                </span>
+              )}
               {amount}
             </span>
           )}

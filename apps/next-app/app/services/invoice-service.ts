@@ -11,6 +11,10 @@ import {
   resolveInvoiceStatusValue,
   type InvoiceDetail,
 } from '../modules/invoices/invoice-detail-types'
+import {
+  getInfiniteListNextPageParam,
+  parseListPageMeta,
+} from '../utils/list-pagination-meta'
 
 export interface GetInvoicesParams {
   search?: string
@@ -176,13 +180,7 @@ async function fetchInvoicesPage(
     rows = []
   }
 
-  const metaRaw = raw.meta as Record<string, unknown> | undefined
-  const meta: InvoicesPageMeta = {
-    current_page: Number(metaRaw?.current_page) || 1,
-    last_page: Number(metaRaw?.last_page) || 1,
-    per_page: Number(metaRaw?.per_page) || rows.length || 20,
-    total: Number(metaRaw?.total) || rows.length,
-  }
+  const meta = parseListPageMeta(body, rows.length) as InvoicesPageMeta
 
   return { data: rows, meta }
 }
@@ -198,10 +196,7 @@ export function useInvoices(
       fetchInvoicesPage(pageParam as number, params),
     enabled: enabled && params != null,
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const m = lastPage.meta
-      if (m.current_page >= m.last_page) return undefined
-      return m.current_page + 1
-    },
+    getNextPageParam: (lastPage) =>
+      getInfiniteListNextPageParam(lastPage.meta),
   })
 }

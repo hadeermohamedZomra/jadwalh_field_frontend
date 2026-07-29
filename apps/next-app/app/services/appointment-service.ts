@@ -130,7 +130,13 @@ export function useAppointments(
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta
-      if (m.current_page >= m.last_page) return undefined
+      if (m.current_page >= m.last_page) {
+        const calcLast = m.total > 0 && m.per_page > 0
+          ? Math.ceil(m.total / m.per_page)
+          : m.last_page
+        if (m.current_page >= calcLast) return undefined
+        return m.current_page + 1
+      }
       return m.current_page + 1
     },
   })
