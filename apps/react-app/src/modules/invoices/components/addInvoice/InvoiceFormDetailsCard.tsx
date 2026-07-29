@@ -103,7 +103,7 @@ export interface InvoiceFormDetailsCardProps {
   /** Card "Edit" — reset client/property, jobs, and products. */
   onEditClientProperty?: () => void;
   /** User attempts to switch invoice type (client presence is gated in this card). */
-  onInvoiceTypeChange?: (type: InvoiceType) => void;
+  onInvoiceTypeChange?: (type: InvoiceType) => void | Promise<void>;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */

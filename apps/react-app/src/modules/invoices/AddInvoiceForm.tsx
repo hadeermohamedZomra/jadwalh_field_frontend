@@ -424,6 +424,7 @@ export function AddInvoiceForm() {
   const [pendingVatClientId, setPendingVatClientId] = useState<number | null>(
     null,
   );
+  const isCheckingClientVatRef = useRef(false);
   const updateVatMutation = useUpdateClientVatAccountNumber();
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [isSendSaving, setIsSendSaving] = useState(false);
@@ -1463,14 +1464,51 @@ export function AddInvoiceForm() {
     clearErrors("address_ids");
   }, [clearErrors, resetClientPropertyForEdit, resetTaxAndDiscountFields]);
 
+  const closeVatModalAndRevertType = useCallback(() => {
+    setIsVatModalOpen(false);
+    setPendingVatClientId(null);
+    // Canceling the VAT popup always reverts to Simplified Vat Invoice.
+    setValue("type", InvoiceTypeEnum.SimplifiedVatInvoice, {
+      shouldDirty: true,
+    });
+  }, [setValue]);
+
   const handleInvoiceTypeChange = useCallback(
-    (type: InvoiceType) => {
+    async (type: InvoiceType) => {
       if (type !== InvoiceTypeEnum.VatInvoice) return;
-      // The VAT number is validated by the backend on invoice submit; here we
-      // only set the selection (client presence is gated in the details card).
-      setValue("type", InvoiceTypeEnum.VatInvoice, { shouldDirty: true });
+      if (isCheckingClientVatRef.current) return;
+
+      const rawClientId = clientId?.trim();
+      const clientIdNum =
+        rawClientId && /^\d+$/.test(rawClientId) ? Number(rawClientId) : null;
+      if (clientIdNum == null) return;
+
+      isCheckingClientVatRef.current = true;
+      try {
+        const client = await queryClient.fetchQuery({
+          queryKey: ["clients", clientIdNum],
+          queryFn: () => clientService.getClient(clientIdNum),
+          staleTime: 0,
+        });
+        const hasVat = Boolean(client.vat_account_number?.trim());
+        if (hasVat) {
+          setValue("type", InvoiceTypeEnum.VatInvoice, { shouldDirty: true });
+          return;
+        }
+        // Keep Simplified selected until the user confirms a VAT number.
+        setPendingVatClientId(clientIdNum);
+        setIsVatModalOpen(true);
+      } catch (error) {
+        const message = getBackendErrorMessage(error);
+        toast.error(
+          message ||
+            formatMessage({ id: "editClient.clientUpdatedFailed" }),
+        );
+      } finally {
+        isCheckingClientVatRef.current = false;
+      }
     },
-    [setValue],
+    [clientId, formatMessage, queryClient, setValue],
   );
 
   const handleVatModalConfirm = useCallback(
@@ -1485,10 +1523,14 @@ export function AddInvoiceForm() {
         { id: clientIdNum, vatAccountNumber: vatNumber },
         {
           onSuccess: () => {
+            setValue("type", InvoiceTypeEnum.VatInvoice, { shouldDirty: true });
             setIsVatModalOpen(false);
             setPendingVatClientId(null);
             void queryClient.invalidateQueries({
-              queryKey: ["client", "detail", clientIdNum],
+              queryKey: ["clients", clientIdNum],
+            });
+            void queryClient.invalidateQueries({
+              queryKey: ["clients"],
             });
           },
           onError: () => {
@@ -1499,13 +1541,18 @@ export function AddInvoiceForm() {
         },
       );
     },
-    [pendingVatClientId, updateVatMutation, queryClient, formatMessage],
+    [
+      pendingVatClientId,
+      updateVatMutation,
+      queryClient,
+      formatMessage,
+      setValue,
+    ],
   );
 
   const handleVatModalDecline = useCallback(() => {
-    setIsVatModalOpen(false);
-    setPendingVatClientId(null);
-  }, []);
+    closeVatModalAndRevertType();
+  }, [closeVatModalAndRevertType]);
 
   const resolvedJobsModalClientName = useMemo(() => {
     if (jobsModalClientName.trim()) return jobsModalClientName.trim();
@@ -2650,10 +2697,7 @@ export function AddInvoiceForm() {
         isPending={updateVatMutation.isPending}
         onConfirm={handleVatModalConfirm}
         onDecline={handleVatModalDecline}
-        onClose={() => {
-          setIsVatModalOpen(false);
-          setPendingVatClientId(null);
-        }}
+        onClose={closeVatModalAndRevertType}
       />
 
       {selectedClientIdNum != null && (
