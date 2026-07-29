@@ -3,27 +3,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
-import { Search, ListFilter, Calendar, MapPin } from "lucide-react";
+import { Search, X, ListFilter, Calendar, MapPin } from "lucide-react";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useInvoices } from "@/app/services";
+
 import { useTenant } from "@/app/hooks/useTenant";
 import { useSelector } from "react-redux";
 import { getEnumsData } from "@/app/store/enums.slice";
 import type { Invoice } from "./types";
 import { invoiceStatusVariantMap } from "./invoice-detail-types";
-import { selectClientHubSettings } from "@/app/store/profile.slice";
+import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
+import { selectClientHubSettings, selectCurrency } from "@/app/store/profile.slice";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_STATUS = "status";
 
 export function InvoicesPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { path } = useTenant();
   const { enums } = useSelector(getEnumsData);
   const clientHubSettings = useSelector(selectClientHubSettings);
+  const currency = useSelector(selectCurrency);
+  const currencyLabel = currency
+    ? i18n.language === "ar"
+      ? currency.symbol
+      : currency.code
+    : undefined;
 
   const STATUS_FILTER_OPTIONS = useMemo(() => {
     return enums?.invoice_status_enum ?? [];
@@ -38,10 +46,18 @@ export function InvoicesPage() {
     };
   }, [searchParams]);
 
+  const apiParams = useMemo(
+    () => ({
+      search: filters.search,
+      status: filters.status,
+    }),
+    [filters.search, filters.status],
+  );
+
   const hasActiveFilters = Boolean(filters.search || filters.status);
 
   const { data, isLoading, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useInvoices(filters, {
+    useInvoices(apiParams, {
       enabled: !!clientHubSettings?.show_quotes_invoices_menu,
     });
 
@@ -52,20 +68,13 @@ export function InvoicesPage() {
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || !hasNextPage || isFetchingNextPage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) void fetchNextPage();
-      },
-      { rootMargin: "100px", threshold: 0.1 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  useInfiniteScrollLoadMore({
+    loadMoreRef,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    itemCount: invoices.length,
+  });
 
   const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
@@ -108,23 +117,57 @@ export function InvoicesPage() {
     [searchParams, router, path],
   );
 
+  const handleResetFilter = useCallback(() => {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete(SEARCH_PARAM_STATUS);
+    router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
+    setStatusDropdownOpen(false);
+  }, [searchParams, router, path]);
+
+  const searchValue = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
+  const [localSearch, setLocalSearch] = useState(searchValue);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setLocalSearch(searchValue);
+  }, [searchValue]);
+
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const p = new URLSearchParams(searchParams.toString());
-      if (e.target.value) p.set(SEARCH_PARAM_SEARCH, e.target.value);
-      else p.delete(SEARCH_PARAM_SEARCH);
-      router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
+      const value = e.target.value;
+      setLocalSearch(value);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        const p = new URLSearchParams(searchParams.toString());
+        if (value) p.set(SEARCH_PARAM_SEARCH, value);
+        else p.delete(SEARCH_PARAM_SEARCH);
+        router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
+      }, 300);
     },
     [searchParams, router, path],
   );
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, []);
+
+  const clearSearch = useCallback(() => {
+    setLocalSearch("");
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete(SEARCH_PARAM_SEARCH);
+    router.replace(`${path("/clienthub/invoices")}?${p.toString()}`);
+  }, [searchParams, router, path]);
 
   const hasData = invoices.length > 0;
 
   return (
     clientHubSettings &&
     clientHubSettings?.show_quotes_invoices_menu === true && (
-      <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 md:px-0">
-        <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mx-auto w-full max-w-[860px] p-4 md:py-8 lg:px-0">
+        <div className="mb-6 flex md:flex-row flex-col items-start justify-between gap-4 ">
           <div className="min-w-0">
             <h1 className="text-[22px] font-bold tracking-tight text-gray-900">
               {t("invoices.title")}
@@ -135,16 +178,24 @@ export function InvoicesPage() {
           </div>
           {(hasData || hasActiveFilters) && (
             <div className="flex shrink-0 items-center gap-2">
-              <div className="flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
-                <span className="w-[15px] h-[15px]">
+              <div className="relative flex h-[34px] w-[200px] items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-gray-400">
+                <span className="w-[15px] h-[15px] shrink-0">
                   <Search size={15} strokeWidth={2} />
                 </span>
                 <input
                   placeholder={t("listPage.searchPlaceholder")}
-                  value={searchParams.get(SEARCH_PARAM_SEARCH) ?? ""}
+                  value={localSearch}
                   onChange={handleSearchChange}
-                  className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400"
+                  className="h-full flex-1 border-none bg-transparent text-[13px] text-gray-700 outline-none placeholder:text-gray-400 pr-5"
                 />
+                {localSearch && (
+                  <button
+                    onClick={clearSearch}
+                    className="absolute end-2 top-1/2 -translate-y-1/2 flex cursor-pointer items-center justify-center border-none bg-transparent p-0 text-gray-400 hover:text-gray-600"
+                  >
+                    <X size={15} strokeWidth={2} />
+                  </button>
+                )}
               </div>
               <div ref={statusDropdownRef} className="relative">
                 <button
@@ -165,14 +216,24 @@ export function InvoicesPage() {
                   )}
                 </button>
                 {statusDropdownOpen && (
-                  <div className="absolute right-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                  <div className="absolute end-0 top-full z-50 mt-1 w-[200px] rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                    <button
+                      onClick={handleResetFilter}
+                      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] border-none bg-transparent cursor-pointer ${
+                        !filters.status
+                          ? "font-semibold text-[#4f46e5] bg-indigo-50"
+                          : "text-gray-700 hover:bg-gray-100"
+                      }`}
+                    >
+                      {t("listPage.all")}
+                    </button>
                     {STATUS_FILTER_OPTIONS.map((opt) => {
                       const selected = filters.status === opt.value;
                       return (
                         <button
                           key={opt.value}
                           onClick={() => handleStatusToggle(opt.value)}
-                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] border-none bg-transparent cursor-pointer ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-[13px] border-none bg-transparent cursor-pointer ${
                             selected
                               ? "font-semibold text-[#4f46e5] bg-indigo-50"
                               : "text-gray-700 hover:bg-gray-100"
@@ -222,7 +283,8 @@ export function InvoicesPage() {
                         ]
                       : []),
                   ]}
-                  // amount={inv.total}
+                  amount={inv.total}
+                  currencyLabel={currencyLabel}
                 />
               ))}
 
