@@ -30,6 +30,7 @@ export function ReceiptVouchersListPage() {
   const navigate = useNavigate();
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
+  const currency = isRTL ? currencyCode.symbol : currencyCode.code;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -335,7 +336,7 @@ export function ReceiptVouchersListPage() {
                 className={`flex flex-col items-center justify-between gap-3`}
               >
                 <span className="text-sm font-semibold text-[#111827] whitespace-nowrap">
-                  {formatAmount(item)}
+                  {` ${formatAmount(item)} ${currency}`}
                 </span>
 
                 <div className={`flex items-center gap-2 shrink-0`}>

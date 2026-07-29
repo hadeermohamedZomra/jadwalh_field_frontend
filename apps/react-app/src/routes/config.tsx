@@ -26,7 +26,7 @@ import {
   AddTemplateForm,
 } from "../modules/quotes";
 import { CreditNotesListPage } from "../modules/credit-notes";
-import { ReceiptVouchersListPage } from "../modules/receipt-vouchers";
+import { ReceiptVouchersListPage, ReceiptVoucherDetailsPage } from "../modules/receipt-vouchers";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import { RequestsBookingsFormBuilderRoute } from "../modules/settings/components/requestsBookings/RequestsBookingsFormBuilderRoute";
 import NotFound from "../modules/notFound";
@@ -217,6 +217,19 @@ export const routeConfig: RouteConfigMap = {
     path: "/receipt-vouchers",
     privileges: true,
     to: () => "/receipt-vouchers",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.receiptVouchers" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVoucherDetail: {
+    component: <ReceiptVoucherDetailsPage />,
+    path: "/receipt-vouchers/:voucherId",
+    privileges: true,
+    to: ({ voucherId }: { voucherId: string | number }) =>
+      `/receipt-vouchers/${voucherId}`,
     fullTitle: (intl) => [
       { name: intl.formatMessage({ id: "sidebar.receiptVouchers" }) },
     ],

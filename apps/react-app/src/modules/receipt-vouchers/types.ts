@@ -23,6 +23,32 @@ export interface ReceiptVouchersFilters {
   };
 }
 
+export interface VoucherInvoiceItem {
+  id: number;
+  invoiceNumber: string;
+  invoiceTitle?: string;
+  remainingBalance: number;
+  distributedAmount: number;
+  amountDisplay?: string;
+  statusBefore: string;
+  statusBeforeKey: number;
+  statusAfter: string;
+  statusAfterKey: number;
+}
+
+export interface ReceiptVoucherDetail {
+  id: number;
+  voucherNumber: string;
+  amount: number | null;
+  amountDisplay?: string;
+  currency?: string;
+  clientId: number | null;
+  clientName: string;
+  issuedDate: string | null;
+  notes?: string;
+  invoices: VoucherInvoiceItem[];
+}
+
 export interface ReceiptVouchersListMeta {
   current_page: number;
   last_page: number;

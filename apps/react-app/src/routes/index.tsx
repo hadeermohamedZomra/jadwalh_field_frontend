@@ -241,6 +241,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'receipt-vouchers/:voucherId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.receiptVoucherDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
             path: 'receipt-vouchers',
             element: (
               <RequirePermission

@@ -34,6 +34,7 @@ export function CreditNotesListPage() {
   const navigate = useNavigate();
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
+  const currency = isRTL ? currencyCode.symbol : currencyCode.code;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -306,13 +307,11 @@ export function CreditNotesListPage() {
               className=" flex items-center justify-between w-full rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2.5 shadow-sm"
             >
               <div className={`mt-1.5 flex flex-col items-start gap-3`}>
-                <button
-                  type="button"
-                  onClick={() => handleCreditNoteClick(item)}
-                  className={`text-xs font-semibold text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0 ${isRTL ? "text-end" : "text-start"}`}
+                <span
+                  className={`text-xs font-semibold text-[#111827] ${isRTL ? "text-end" : "text-start"}`}
                 >
                   {item.creditNoteNumber}
-                </button>
+                </span>
 
                 <span
                   className="text-xs text-[#6B7280] min-w-0 truncate"
@@ -354,26 +353,10 @@ export function CreditNotesListPage() {
                 className={`flex flex-col items-center justify-between gap-3`}
               >
                 <span className="text-sm font-semibold text-[#111827] whitespace-nowrap">
-                  {formatAmount(item)}
+                  {` ${formatAmount(item)} ${currency}`}
                 </span>
 
-                <div className={`flex items-center gap-2 shrink-0`}>
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(item)}
-                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
-                  >
-                    {intl.formatMessage({ id: "creditNotes.action.edit" })}
-                  </button>
-                  <span className="text-gray-300">|</span>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(item)}
-                    className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
-                  >
-                    {intl.formatMessage({ id: "creditNotes.action.delete" })}
-                  </button>
-                </div>
+                <div className={`flex items-center gap-2 shrink-0 h-6`}></div>
               </div>
             </article>
           ))}
