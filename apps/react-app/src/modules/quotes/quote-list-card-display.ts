@@ -33,10 +33,9 @@ export function formatQuoteListTotalAmount(
   if (totalDisplay) return totalDisplay;
 
   if (
-    quote.totalAmount != null &&
-    Number.isFinite(Number(quote.totalAmount))
+    quote.totalAmount != null
   ) {
-      return Number(quote.totalAmount) + " " + currency;
+      return quote.totalAmount + " " + currency;
   }
 
   return undefined;
