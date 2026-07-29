@@ -51,22 +51,10 @@ interface FormBuilderCanvasProps {
 const DROP_PLACEHOLDER_BASE =
   "rounded-lg border border-dashed py-8 px-4 text-center text-sm transition-colors";
 
-function DropPlaceholder({
-  label,
-  isOver,
-  emphasized,
-}: {
-  label: string;
-  isOver: boolean;
-  emphasized?: boolean;
-}) {
+function DropPlaceholder({ label }: { label: string }) {
   return (
     <div
-      className={`${DROP_PLACEHOLDER_BASE} ${
-        isOver || emphasized
-          ? "border-[#475569] bg-[#E8E6E3] text-[#475569]"
-          : "border-[#94A3B8] bg-[#EBE9E6] text-[#64748B]"
-      }`}
+      className={`${DROP_PLACEHOLDER_BASE} border-[#475569] bg-[#E8E6E3] text-[#475569]`}
     >
       {label}
     </div>
@@ -133,13 +121,15 @@ export function FormBuilderCanvas({
           {sectionDragActive ? (
             <SectionGapDropZone index={0} onAdd={() => onAddSection(0)} />
           ) : questionDragActive ? (
-            <DropPlaceholder
-              label={intl.formatMessage({
-                id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-              })}
-              isOver={isOver}
-              emphasized={isOver}
-            />
+            isOver ? (
+              <DropPlaceholder
+                label={intl.formatMessage({
+                  id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+                })}
+              />
+            ) : (
+              <div className="h-3 w-full" aria-hidden />
+            )
           ) : (
             <div
               className={`${DROP_PLACEHOLDER_BASE} ${
@@ -201,13 +191,19 @@ function SectionGapDropZone({
 
   if (sectionDragActive) {
     return (
-      <div ref={setNodeRef} className="py-1.5">
-        <DropPlaceholder
-          label={intl.formatMessage({
-            id: "settings.requestsBookings.dragDropSectionsPlaceholder",
-          })}
-          isOver={isOver}
-        />
+      <div
+        ref={setNodeRef}
+        className={isOver ? "py-1.5" : "py-0.5 flex items-center min-h-[12px]"}
+      >
+        {isOver ? (
+          <DropPlaceholder
+            label={intl.formatMessage({
+              id: "settings.requestsBookings.dragDropSectionsPlaceholder",
+            })}
+          />
+        ) : (
+          <div className="w-full h-px bg-transparent" aria-hidden />
+        )}
       </div>
     );
   }
@@ -252,13 +248,19 @@ function QuestionGapDropZone({
   if (!questionDragActive) return null;
 
   return (
-    <div ref={setNodeRef} className="py-1.5">
-      <DropPlaceholder
-        label={intl.formatMessage({
-          id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-        })}
-        isOver={isOver}
-      />
+    <div
+      ref={setNodeRef}
+      className={isOver ? "py-1.5" : "py-0.5 flex items-center min-h-[12px]"}
+    >
+      {isOver ? (
+        <DropPlaceholder
+          label={intl.formatMessage({
+            id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+          })}
+        />
+      ) : (
+        <div className="w-full h-px bg-transparent" aria-hidden />
+      )}
     </div>
   );
 }
@@ -330,15 +332,18 @@ function SortableSection({
     }
   };
 
-  const emptySectionPlaceholder = (
-    <DropPlaceholder
-      label={intl.formatMessage({
-        id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-      })}
-      isOver={isDropOver}
-      emphasized={questionDragActive}
-    />
-  );
+  const emptySectionPlaceholder =
+    questionDragActive && isDropOver ? (
+      <DropPlaceholder
+        label={intl.formatMessage({
+          id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+        })}
+      />
+    ) : (
+      <p className="text-xs py-3 text-center rounded-md border border-dashed border-[#E5E7EB] text-[#9CA3AF]">
+        {intl.formatMessage({ id: "settings.requestsBookings.sectionEmptyHint" })}
+      </p>
+    );
 
   return (
     <div

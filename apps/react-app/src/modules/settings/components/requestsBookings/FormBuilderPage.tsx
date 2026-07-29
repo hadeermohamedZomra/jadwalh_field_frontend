@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiArrowLeft, FiMonitor, FiSmartphone, FiLayout, FiPlus } from "react-icons/fi";
+import { FiArrowLeft, FiMonitor, FiSmartphone, FiLayout, FiPlus, FiArrowRight } from "react-icons/fi";
 import {
   DndContext,
   DragOverlay,
@@ -55,6 +55,8 @@ interface FormBuilderPageProps {
 
 export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPageProps) {
   const intl = useIntl();
+  const isRTL = intl.locale === "ar";
+
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [sections, setSections] = useState<FormSection[]>([]);
   const [activeDrag, setActiveDrag] = useState<FormBuilderAddQuestionPayload | null>(null);
@@ -464,12 +466,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           <button
             type="button"
             onClick={onCancel}
-            className="flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#111827] cursor-pointer bg-transparent border-0"
+            className="flex items-center gap-1 text-sm text-[#111827] hover:text-[#111827] cursor-pointer bg-transparent border-0"
           >
-            <FiArrowLeft size={16} />
-            <span>{intl.formatMessage({ id: "back" })}</span>
+            {isRTL ? <FiArrowRight size={16} /> : <FiArrowLeft size={16} />}
           </button>
-          <span className="text-sm font-medium text-[#111827] truncate">{formTitle}</span>
+          <span className="text-md font-medium text-[#111827] truncate">{formTitle}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -479,7 +480,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               onClick={() => setViewMode("desktop")}
               className={`flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                 viewMode === "desktop"
-                  ? "bg-[#4F46E5] text-white"
+                  ? "bg-[#111827] text-white"
                   : "bg-white text-[#6B7280] hover:text-[#111827]"
               }`}
             >
@@ -491,7 +492,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               onClick={() => setViewMode("mobile")}
               className={`flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer transition-colors ${
                 viewMode === "mobile"
-                  ? "bg-[#4F46E5] text-white"
+                  ? "bg-[#111827] text-white"
                   : "bg-white text-[#6B7280] hover:text-[#111827]"
               }`}
             >

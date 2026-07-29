@@ -85,7 +85,7 @@ export function FormBuilderManagePanel({
 
       activeTab === tab
 
-        ? "border-[#15803D] text-[#15803D]"
+        ? "border-[#4F46E5] text-[#4F46E5]"
 
         : "border-transparent text-[#6B7280] hover:text-[#111827]"
 
