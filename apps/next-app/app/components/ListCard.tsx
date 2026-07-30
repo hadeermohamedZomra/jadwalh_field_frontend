@@ -70,7 +70,9 @@ export function ListCard({
       </div>
 
       {date != null ? (
-        <div className="mt-3 min-h-[1.25rem] text-[15px] font-bold text-gray-900">{date}</div>
+        <div className="mt-3 min-h-[1.25rem] text-[15px] font-bold text-gray-900">
+          {date}
+        </div>
       ) : title != null ? (
         <p
           className={
@@ -80,10 +82,12 @@ export function ListCard({
         >
           {title}
         </p>
-      ) : <div className="mt-2 min-h-[1rem]"></div>}
+      ) : (
+        <div className="mt-2 min-h-[1rem]"></div>
+      )}
 
       {(metaItems.length > 0 || amount) && (
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-200 pt-3">
+        <div className="mt-4 flex flex-start  md:items-center justify-between flex-col md:flex-row gap-3 border-t border-gray-200 pt-3">
           <div className="flex min-w-0 flex-wrap items-center gap-4">
             {metaItems.map((item, i) => (
               <span
@@ -96,7 +100,7 @@ export function ListCard({
             ))}
           </div>
           {amount && (
-            <span className="whitespace-nowrap text-base font-bold text-gray-900">
+            <span className="whitespace-nowrap self-end md:self-center text-base font-bold text-gray-900">
               {currencyLabel && (
                 <span className="me-1 text-[11px] font-semibold text-gray-400">
                   {currencyLabel}
