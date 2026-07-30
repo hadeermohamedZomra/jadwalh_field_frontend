@@ -36,11 +36,11 @@ export function StatusPill({ label, variant }: StatusPillProps) {
       title={label}
     >
       <span
-        className="size-1.5 shrink-0 rounded-full sm:size-2"
+        className="size-1.5 shrink-0 rounded-full sm:size-2 capitalize"
         style={{ backgroundColor: s.dot }}
         aria-hidden
       />
-      <span className="relative top-[-2px]">{label}</span>
+      <span className="relative top-[-2px] capitalize">{label}</span>
     </span>
   );
 }

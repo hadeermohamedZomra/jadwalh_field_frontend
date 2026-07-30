@@ -65,7 +65,7 @@ export function RequestDetailsPage() {
           {isPending ? (
             <span className="inline-block h-5 w-48 animate-pulse rounded bg-gray-200" />
           ) : (
-            (request?.title ?? t("requestDetails.date"))
+            (request?.title)
           )}
         </h1>
       </div>
