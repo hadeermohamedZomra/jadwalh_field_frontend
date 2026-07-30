@@ -34,10 +34,10 @@ function PaletteItemContent({
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex flex-1 items-center gap-1.5">
-        <span className={isAction ? "font-normal" : "font-medium text-[#111827]"}>{label}</span>
+        <span className="font-medium text-[#111827]">{label}</span>
         {infoText ? (
           <span
-            className="inline-flex shrink-0 text-[#9CA3AF]"
+            className="inline-flex shrink-0 text-[#374151]"
             title={infoText}
             aria-label={infoText}
             onClick={(e) => e.stopPropagation()}
@@ -50,13 +50,12 @@ function PaletteItemContent({
     </>
   );
 }
-
+// isAction ? "text-[#9CA3AF]" :
 export function PaletteDragPreview({ item }: { item: FormBuilderPaletteItem }) {
   const isAction = item.category === "action";
   return (
     <div
-      className={`flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-2 py-2 text-sm shadow-md ${
-        isAction ? "text-[#9CA3AF]" : "text-[#374151]"
+      className={`flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-2 py-2 text-sm shadow-md text-[#374151]
       }`}
     >
       <PaletteItemContent item={item} variant={isAction ? "action" : "default"} />
@@ -84,7 +83,7 @@ export function FormBuilderPaletteItemRow({
         type="button"
         onClick={() => onClickAdd?.({ category: item.category, type: item.type })}
         className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-start cursor-grab active:cursor-grabbing transition-colors touch-none ${
-          isAction ? "text-[#9CA3AF] hover:bg-[#F9FAFB]" : "text-[#374151] hover:bg-[#F3F4F6]"
+          "text-[#374151] hover:bg-[#F3F4F6]"
         }`}
         {...listeners}
         {...attributes}
