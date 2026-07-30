@@ -21,6 +21,7 @@ interface AssessmentCompletedModalProps {
   onLeaveAsCompleted: () => void;
 }
 
+
 export function AssessmentCompletedModal({
   isOpen,
   requestId: requestIdProp,

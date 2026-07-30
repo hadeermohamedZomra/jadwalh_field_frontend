@@ -4,15 +4,16 @@ import { JobsStatusEnum } from "@/modules/jobs/jobs-list-filters";
 
 /** Mirrors backend `service_request_status_enum` (integer values). */
 export const ServiceRequestStatusEnum = {
-  Archived: 1,
-  AssessmentComplete: 2,
-  Converted: 3,
-  New: 4,
-  Overdue: 5,
-  Today: 6,
-  Unscheduled: 7,
-  Upcoming: 8,
+  Archived: 6,
+  AssessmentComplete: 5,
+  Converted: 7,
+  New: 8,
+  Overdue: 1,
+  Today: 2,
+  Unscheduled: 3,
+  Upcoming: 4,
 } as const;
+
 
 
 

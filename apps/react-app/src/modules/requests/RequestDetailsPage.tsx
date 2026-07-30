@@ -86,7 +86,7 @@ export function RequestDetailsPage() {
   }, [requestId, deleteRequest, navigate, intl]);
 
   const handleArchiveConfirm = useCallback(() => {
-    handleChangeStatus(1, 0);
+    handleChangeStatus(6, 0);
     setShowArchiveConfirm(false);
   }, [handleChangeStatus]);
 
@@ -214,7 +214,7 @@ export function RequestDetailsPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              if (request.statusKey !== 1) {
+                              if (request.statusKey !== 6) {
                                 setShowArchiveConfirm(true);
                                 close();
                               } else {
@@ -224,7 +224,7 @@ export function RequestDetailsPage() {
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                           >
-                            {request.statusKey !== 1
+                            {request.statusKey !== 6
                               ? intl.formatMessage({
                                   id: "requests.details.archive",
                                 })
