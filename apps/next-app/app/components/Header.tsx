@@ -140,7 +140,7 @@ export function Header({ onMenuClick }: HeaderProps) {
                   title={`${client?.first_name} ${client?.last_name}`}
                   style={{ width: 32, height: 32, fontSize: 12.8 }}
                 >
-                  {client?.first_name?.charAt(0).toLocaleUpperCase()}{" "}
+                  {client?.first_name?.charAt(0).toLocaleUpperCase()}
                   {client?.last_name?.charAt(0).toLocaleUpperCase()}
                 </span>
               </button>
@@ -221,24 +221,22 @@ export function Header({ onMenuClick }: HeaderProps) {
       )}
 
       {mobileSearchOpen && (
-        <div
-          className={`flex-1 lg:hidden ${mobileSearchOpen ? "flex" : "hidden"}`}
-        >
-          <div className="flex items-center w-full ml-2 relative">
-            <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#D1D5DB]">
+        <div className="flex-1 lg:hidden flex">
+          <div className="flex items-center w-full">
+            <span className="flex size-8 shrink-0 items-center justify-center text-[#D1D5DB]">
               <Search size={16} strokeWidth={1.5} />
-            </div>
+            </span>
             <input
               type="text"
               placeholder={t("listPage.searchPlaceholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-[#6b7280] placeholder:text-sm py-1.5 pl-9 pr-3"
+              className="min-w-0 flex-1 text-white text-[13px] bg-transparent border-none outline-none placeholder:text-[#6b7280] placeholder:text-sm py-1.5"
             />
             <button
               aria-label="Close search"
               onClick={() => setMobileSearchOpen(false)}
-              className="inline-flex items-center justify-center rounded-full w-[34px] h-[34px] text-[#D1D5DB] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer ml-1"
+              className="inline-flex shrink-0 items-center justify-center rounded-full w-[34px] h-[34px] text-[#D1D5DB] hover:text-white hover:bg-white/8 border-none bg-transparent cursor-pointer"
             >
               <X size={18} strokeWidth={1.5} />
             </button>

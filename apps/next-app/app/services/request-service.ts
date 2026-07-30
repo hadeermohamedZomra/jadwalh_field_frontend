@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Request, RequestDetail } from '../modules/requests/types'
@@ -12,6 +12,7 @@ import {
 
 export interface GetServiceRequestsParams {
   page?: number
+  limit?: number
   search?: string
   date?: string
   status?: string
@@ -43,10 +44,13 @@ async function fetchServiceRequests(
 
   const queryParams = new URLSearchParams()
   if (params?.page) queryParams.set('page', String(params.page))
+  if (params?.limit) queryParams.set('limit', String(params.limit))
   if (params?.search) queryParams.set('search', params.search)
   if (params?.date) queryParams.set('date', params.date)
   if (params?.status?.length) {
-    for (const s of params.status) queryParams.append('status', s)
+    for (const s of params.status) {
+      queryParams.append('status', s)
+    }
   }
 
   const { data: body } = await instance.get<ServiceRequestsResponse>(
@@ -80,6 +84,7 @@ export function useInfiniteServiceRequests(
     queryFn: ({ pageParam }) =>
       fetchServiceRequests({ ...params, page: pageParam as number }),
     enabled: enabled && params != null,
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta

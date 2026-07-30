@@ -12,6 +12,7 @@ import { getProfileData } from "@/store/profile.slice";
 import { useSelector } from "react-redux";
 import { IoInformationCircle } from "react-icons/io5";
 import { BlackTooltip } from "@jadwalh-field/ui";
+import { ServiceRequestStatusEnum } from "../../service-request-status";
 
 const AVATAR_COLORS = [
   "#5B4CF5",
@@ -370,12 +371,12 @@ function AssessmentBlock({
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onArchive={() => {
-          handleUpdateRequestStatus(1, 0);
+          handleUpdateRequestStatus(ServiceRequestStatusEnum.Archived , 0);
           setModalOpen(false);
         }}
         onLeaveAsCompleted={() => {
-          if (statusKey === 1) return;
-          handleUpdateRequestStatus(2, 0);
+          if (statusKey === 6) return;
+          handleUpdateRequestStatus(ServiceRequestStatusEnum.AssessmentComplete, 0);
           setModalOpen(false);
         }}
       />

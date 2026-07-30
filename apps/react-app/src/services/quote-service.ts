@@ -306,9 +306,8 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
       "createdAt",
     ]) ?? "";
 
-  const totalAmount = parseInvoiceAmount(
-    flat.total ?? flat.total_amount ?? flat.amount ?? flat.grand_total,
-  );
+  const totalAmount = pickString(flat, ["total", "total_amount", "amount", "grand_total"]) ?? null;
+  
   const totalDisplay = pickString(flat, [
     "total_display",
     "totalDisplay",
@@ -423,7 +422,7 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(addressLines.length > 0 ? { addressLines } : {}),
     createdAt: createdDate,
     ...(createdDate ? { createdDate } : {}),
-    totalAmount,
+    totalAmount: totalAmount,
     ...(totalDisplay ? { totalDisplay } : {}),
     ...(subtotalAmount != null ? { subtotalAmount } : {}),
     ...(discountAmount != null ? { discountAmount } : {}),

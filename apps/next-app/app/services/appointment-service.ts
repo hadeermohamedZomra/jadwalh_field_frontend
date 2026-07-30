@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
@@ -127,6 +127,7 @@ export function useAppointments(
     queryFn: ({ pageParam }) =>
       fetchAppointmentsPage(pageParam as number, params),
     enabled,
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta

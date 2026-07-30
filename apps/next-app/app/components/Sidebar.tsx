@@ -73,7 +73,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const getTransform = () => {
     if (!onClose) return "translateX(0)";
     if (isOpen) return "translateX(0)";
-    return "translateX(-100%)";
+    return isRTL ? "translateX(100%)" : "translateX(-100%)";
   };
 
   const isActive = (href: string) => {
@@ -88,13 +88,13 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     <aside
       className={`${
         onClose ? "fixed w-[min(82vw,300px)] z-50" : "relative w-full h-full"
-      } bg-[#E6E6E6] border-r border-gray-200 flex-col flex-shrink-0 p-3 pr-2 pl-2 transition-transform duration-[240ms] ease-in-out flex overflow-hidden`}
+      } bg-[#E6E6E6] ${isRTL ? "border-l" : "border-r"} border-gray-200 flex-col flex-shrink-0 p-3 pr-2 pl-2 transition-transform duration-[240ms] ease-in-out flex overflow-hidden`}
       style={{
         ...(onClose
           ? {
               top: 0,
               bottom: 0,
-              left: 0,
+              [isRTL ? "right" : "left"]: 0,
               transform: getTransform(),
               boxShadow: "0 16px 48px #10182847",
               paddingTop: "calc(0.75rem + env(safe-area-inset-top, 0px))",

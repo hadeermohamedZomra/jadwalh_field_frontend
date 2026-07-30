@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
@@ -216,6 +216,7 @@ export function useQuotes(
     queryFn: ({ pageParam }) =>
       fetchQuotesPage(pageParam as number, params),
     enabled: enabled && params != null,
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       getInfiniteListNextPageParam(lastPage.meta),

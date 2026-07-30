@@ -44,7 +44,7 @@ export interface QuoteListItem {
   addressLines?: string[];
   createdAt: string;
   createdDate?: string | null;
-  totalAmount: number | null;
+  totalAmount:  string | null;
   totalDisplay?: string;
   /** Pre-formatted balance from list API (e.g. `174.87 SAR`). */
   balanceDisplay?: string;

@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import axios from 'axios'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
@@ -195,6 +195,7 @@ export function useInvoices(
     queryFn: ({ pageParam }) =>
       fetchInvoicesPage(pageParam as number, params),
     enabled: enabled && params != null,
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       getInfiniteListNextPageParam(lastPage.meta),
