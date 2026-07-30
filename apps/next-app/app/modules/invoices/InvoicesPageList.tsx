@@ -101,8 +101,7 @@ export function InvoicesPageList({
                   ]
                 : []),
             ]}
-            amount={inv.total}
-            currencyLabel={currencyLabel}
+            amount={`${inv.total} ${currencyLabel}`}
           />
         ))}
 
