@@ -7,16 +7,10 @@ import type {
   ReceiptVoucherDetail,
   ReceiptVouchersListMeta,
 } from "@/modules/receipt-vouchers/types";
-import {
-  DUMMY_RECEIPT_VOUCHERS,
-  DUMMY_RECEIPT_VOUCHER_DETAILS,
-} from "@/modules/receipt-vouchers/dummy-data";
 import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getBackendErrorMessage } from "@/utils/form-errors";
-
-const USE_DUMMY_DATA = true;
 
 const receiptVouchersListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/receipt-vouchers`;
@@ -132,8 +126,12 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
       : undefined;
   const currency = pickString(flat, ["currency", "currency_code"]);
 
+  const client = flat.client ?? flat.customer;
+  const clientIsObj =
+    client != null && typeof client === "object" && !Array.isArray(client);
+  const clientObj = clientIsObj ? (client as Record<string, unknown>) : {};
   const clientIdRaw =
-    flat.client_id ?? flat.customer_id ?? flat.clientId;
+    flat.client_id ?? flat.customer_id ?? flat.clientId ?? clientObj.id;
   const clientIdNum = Number(clientIdRaw);
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
@@ -188,74 +186,24 @@ function receiptVouchersListQueryParams(
   return sp;
 }
 
-function filterDummyData(params?: GetReceiptVouchersParams): {
-  data: ReceiptVoucherListItem[];
-  meta: ReceiptVouchersListMeta;
-} {
-  let filtered = [...DUMMY_RECEIPT_VOUCHERS];
-
-  if (params?.search?.trim()) {
-    const q = params.search.trim().toLowerCase();
-    filtered = filtered.filter(
-      (item) =>
-        item.voucherNumber.toLowerCase().includes(q) ||
-        item.clientName.toLowerCase().includes(q),
-    );
-  }
-
-  if (params?.client != null && params.client > 0) {
-    filtered = filtered.filter((item) => item.clientId === params.client);
-  }
-
-  filtered.sort(
-    (a, b) =>
-      (b.issuedDate ?? "").localeCompare(a.issuedDate ?? ""),
-  );
-
-  const total = filtered.length;
-  const limit = params?.limit ?? 20;
-  const page = params?.page ?? 1;
-  const lastPage = Math.max(1, Math.ceil(total / limit));
-  const start = (page - 1) * limit;
-  const paged = filtered.slice(start, start + limit);
-
-  return {
-    data: paged,
-    meta: {
-      current_page: page,
-      last_page: lastPage,
-      limit,
-      total,
-    },
-  };
-}
-
 export async function getReceiptVouchers(params?: GetReceiptVouchersParams): Promise<{
   data: ReceiptVoucherListItem[];
   meta: ReceiptVouchersListMeta;
 }> {
-  if (USE_DUMMY_DATA) {
-    return filterDummyData(params);
-  }
-
-  try {
-    const sp = receiptVouchersListQueryParams(params);
-    const { data: body } = await instance.get<unknown>(
-      `${receiptVouchersListUrl()}?${sp.toString()}`,
-    );
-    const parsed = parseMemberPaginatedList<unknown>(body, "receipt_vouchers");
-    return {
-      data: parsed.rows.map((row) => mapApiToReceiptVoucherListItem(row)),
-      meta: {
-        current_page: parsed.meta.current_page,
-        last_page: parsed.meta.last_page,
-        limit: parsed.meta.limit,
-        total: parsed.meta.total,
-      },
-    };
-  } catch {
-    return filterDummyData(params);
-  }
+  const sp = receiptVouchersListQueryParams(params);
+  const { data: body } = await instance.get<unknown>(
+    `${receiptVouchersListUrl()}?${sp.toString()}`,
+  );
+  const parsed = parseMemberPaginatedList<unknown>(body, "receipt_vouchers");
+  return {
+    data: parsed.rows.map((row) => mapApiToReceiptVoucherListItem(row)),
+    meta: {
+      current_page: parsed.meta.current_page,
+      last_page: parsed.meta.last_page,
+      limit: parsed.meta.limit,
+      total: parsed.meta.total,
+    },
+  };
 }
 
 export function useReceiptVouchersList(
@@ -274,20 +222,11 @@ export async function getReceiptVoucherById(
   voucherId: number,
   options?: { signal?: AbortSignal },
 ): Promise<ReceiptVoucherDetail | null> {
-  if (USE_DUMMY_DATA) {
-    const detail = DUMMY_RECEIPT_VOUCHER_DETAILS[voucherId];
-    return detail ?? null;
-  }
-
-  try {
-    const { data: body } = await instance.get<unknown>(
-      `${receiptVouchersListUrl()}/view/${encodeURIComponent(String(voucherId))}`,
-      { signal: options?.signal },
-    );
-    return mapApiToReceiptVoucherDetail(body);
-  } catch {
-    return DUMMY_RECEIPT_VOUCHER_DETAILS[voucherId] ?? null;
-  }
+  const { data: body } = await instance.get<unknown>(
+    `${receiptVouchersListUrl()}/view/${encodeURIComponent(String(voucherId))}`,
+    { signal: options?.signal },
+  );
+  return mapApiToReceiptVoucherDetail(body);
 }
 
 function mapApiToReceiptVoucherDetail(raw: unknown): ReceiptVoucherDetail | null {
@@ -302,7 +241,13 @@ function mapApiToReceiptVoucherDetail(raw: unknown): ReceiptVoucherDetail | null
   const amount = parseAmount(amountRaw);
   const amountDisplay = typeof amountRaw === "string" && amountRaw.trim() !== "" ? amountRaw.trim() : undefined;
   const currency = pickString(flat, ["currency", "currency_code"]);
-  const clientIdRaw = flat.client_id ?? flat.customer_id ?? flat.clientId;
+  const clientObj2 = (() => {
+    const c2 = flat.client ?? flat.customer;
+    return c2 != null && typeof c2 === "object" && !Array.isArray(c2)
+      ? (c2 as Record<string, unknown>)
+      : {};
+  })();
+  const clientIdRaw = flat.client_id ?? flat.customer_id ?? flat.clientId ?? clientObj2.id;
   const clientIdNum = Number(clientIdRaw);
   const clientId = Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
   const { clientName } = resolveClientName(flat);
@@ -351,9 +296,6 @@ export function useReceiptVoucherById(voucherId: number | undefined) {
 }
 
 export async function deleteReceiptVoucher(voucherId: number): Promise<void> {
-  if (USE_DUMMY_DATA) {
-    return;
-  }
   await instance.delete(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
   );

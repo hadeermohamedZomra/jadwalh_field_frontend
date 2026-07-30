@@ -3,26 +3,21 @@ import { useIntl } from "react-intl";
 import {
   FilterSearchInput,
   FilterSelect,
-  FilterDatePeriodSelect,
+  FilterDatePicker,
   type FilterSelectOption,
-  type DatePeriodFilterValue,
 } from "@jadwalh-field/ui";
 import { useGetAllClients } from "@/services/client-service";
 import { DUMMY_CLIENT_OPTIONS } from "./dummy-data";
-import {
-  getInvoiceDatePeriodFilterOptions,
-  type InvoiceDatePeriodFilter,
-} from "@/modules/invoices/invoice-list-filters";
 
 const USE_DUMMY_CLIENTS = true;
 
 interface ReceiptVouchersFilterToolbarProps {
   searchValue: string;
   clientValue: string;
-  issueDateValue: InvoiceDatePeriodFilter;
+  issueDateValue: string;
   onSearchChange: (value: string) => void;
   onClientChange: (value: string) => void;
-  onIssueDateChange: (value: InvoiceDatePeriodFilter) => void;
+  onIssueDateChange: (value: string) => void;
 }
 
 export function ReceiptVouchersFilterToolbar({
@@ -51,11 +46,6 @@ export function ReceiptVouchersFilterToolbar({
     }));
   }, [clientsData]);
 
-  const issueDateOptions = useMemo(
-    () => getInvoiceDatePeriodFilterOptions(intl),
-    [intl],
-  );
-
   return (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex flex-wrap items-center gap-2 flex-1">
@@ -77,12 +67,10 @@ export function ReceiptVouchersFilterToolbar({
           className="w-[180px]"
         />
 
-        <FilterDatePeriodSelect
-          options={issueDateOptions}
-          value={issueDateValue as DatePeriodFilterValue}
-          onChange={(v) => onIssueDateChange(v as InvoiceDatePeriodFilter)}
+        <FilterDatePicker
+          value={issueDateValue}
+          onChange={(value) => onIssueDateChange(value)}
           placeholder={intl.formatMessage({ id: "receiptVouchers.filter.issueDate" })}
-          className="w-[180px]"
         />
       </div>
     </div>

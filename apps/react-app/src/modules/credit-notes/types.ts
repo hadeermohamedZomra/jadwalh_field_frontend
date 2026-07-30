@@ -7,6 +7,7 @@ export interface CreditNoteListItem {
   clientId: number | null;
   clientName: string;
   clientTitle?: string;
+  clientTitleKey?: number;
   clientFirstName?: string;
   clientLastName?: string;
   amount: number | null;

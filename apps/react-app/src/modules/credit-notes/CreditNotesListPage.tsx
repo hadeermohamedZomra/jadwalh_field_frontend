@@ -10,21 +10,12 @@ import {
 import { CreditNotesFilterToolbar } from "./CreditNotesFilterToolbar";
 import type { CreditNoteListItem } from "./types";
 import { useCreditNotesList } from "@/services/credit-notes-service";
-import {
-  buildDatePeriodApiParams,
-  datePeriodFilterIsActive,
-  parseDatePeriodFromSearchParams,
-  writeDatePeriodToSearchParams,
-  type InvoiceDatePeriodFilter,
-} from "@/modules/invoices/invoice-list-filters";
 import { getProfileData } from "@/store/profile.slice";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 const SEARCH_PARAM_SEARCH = "search";
-const SEARCH_PARAM_CLIENT = "client";
+const SEARCH_PARAM_CLIENT = "client_id";
 const SEARCH_PARAM_ISSUE_DATE = "issue_date";
-const SEARCH_PARAM_ISSUE_DATE_START = "issue_date_start";
-const SEARCH_PARAM_ISSUE_DATE_END = "issue_date_end";
 const SEARCH_PARAM_PAGE = "page";
 const PAGE_LIMIT = 20;
 
@@ -34,7 +25,6 @@ export function CreditNotesListPage() {
   const navigate = useNavigate();
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
-  const currency = isRTL ? currencyCode.symbol : currencyCode.code;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
@@ -47,33 +37,21 @@ export function CreditNotesListPage() {
     Number.parseInt(searchParams.get(SEARCH_PARAM_PAGE) ?? "1", 10) || 1,
   );
 
-  const issueDate: InvoiceDatePeriodFilter = useMemo(
-    () =>
-      parseDatePeriodFromSearchParams(
-        SEARCH_PARAM_ISSUE_DATE,
-        SEARCH_PARAM_ISSUE_DATE_START,
-        SEARCH_PARAM_ISSUE_DATE_END,
-        searchParams,
-      ),
-    [searchParams],
-  );
+  const issueDate = searchParams.get(SEARCH_PARAM_ISSUE_DATE) ?? "";
 
   const apiParams = useMemo(() => {
-    const issued = buildDatePeriodApiParams("issue_date", issueDate);
     const searchTrim = search?.trim();
     return {
       page: currentPage,
       limit: PAGE_LIMIT,
       search: searchTrim || undefined,
       client: clientFilter ? Number(clientFilter) : undefined,
-      issue_date: issued.issue_date,
-      issue_date_start: issued.issue_date_start,
-      issue_date_end: issued.issue_date_end,
+      issue_date: issueDate || undefined,
     };
   }, [currentPage, search, clientFilter, issueDate]);
 
   const filtersKey = useMemo(
-    () => `${search}|${clientFilter}|${JSON.stringify(issueDate)}`,
+    () => `${search}|${clientFilter}|${issueDate}`,
     [search, clientFilter, issueDate],
   );
 
@@ -110,8 +88,7 @@ export function CreditNotesListPage() {
   const hasMore = currentPage < totalPages;
 
   const hasActiveFilters = useMemo(
-    () =>
-      !!search.trim() || !!clientFilter || datePeriodFilterIsActive(issueDate),
+    () => !!search.trim() || !!clientFilter || !!issueDate,
     [search, clientFilter, issueDate],
   );
 
@@ -148,18 +125,13 @@ export function CreditNotesListPage() {
   );
 
   const updateIssueDate = useCallback(
-    (value: InvoiceDatePeriodFilter) => {
+    (value: string) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
           next.delete(SEARCH_PARAM_PAGE);
-          writeDatePeriodToSearchParams(
-            SEARCH_PARAM_ISSUE_DATE,
-            SEARCH_PARAM_ISSUE_DATE_START,
-            SEARCH_PARAM_ISSUE_DATE_END,
-            value,
-            next,
-          );
+          if (!value) next.delete(SEARCH_PARAM_ISSUE_DATE);
+          else next.set(SEARCH_PARAM_ISSUE_DATE, value);
           return next;
         },
         { replace: true, preventScrollReset: true },
@@ -197,10 +169,6 @@ export function CreditNotesListPage() {
     return () => observer.disconnect();
   }, [loadMore]);
 
-  const handleCreditNoteClick = (item: CreditNoteListItem) => {
-    navigate(`/credit-notes/${item.id}`);
-  };
-
   const handleInvoiceClick = (item: CreditNoteListItem) => {
     if (item.invoiceId) {
       navigate(`/invoices/${item.invoiceId}`);
@@ -211,14 +179,6 @@ export function CreditNotesListPage() {
     if (item.clientId) {
       navigate(`/clients/${item.clientId}`);
     }
-  };
-
-  const handleEdit = (item: CreditNoteListItem) => {
-    navigate(`/credit-notes/${item.id}/edit`);
-  };
-
-  const handleDelete = (item: CreditNoteListItem) => {
-    setDeleteConfirmId(item.id);
   };
 
   const handleDeleteConfirm = useCallback(() => {
@@ -323,7 +283,7 @@ export function CreditNotesListPage() {
                       onClick={() => handleClientClick(item)}
                       className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
                     >
-                      {item.clientTitle ? `${item.clientTitle} ` : ""}{" "}
+                      {item.clientTitleKey !== 0 ? `${item.clientTitle} ` : ""}{" "}
                       {item.clientName || "\u2014"}
                     </button>
                   ) : (
@@ -353,7 +313,7 @@ export function CreditNotesListPage() {
                 className={`flex flex-col items-center justify-between gap-3`}
               >
                 <span className="text-sm font-semibold text-[#111827] whitespace-nowrap">
-                  {` ${formatAmount(item)} ${currency}`}
+                  {` ${formatAmount(item)}`}
                 </span>
 
                 <div className={`flex items-center gap-2 shrink-0 h-6`}></div>

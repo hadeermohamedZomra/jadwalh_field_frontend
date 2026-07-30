@@ -6,10 +6,6 @@ import type {
   CreditNoteListItem,
   CreditNotesListMeta,
 } from "@/modules/credit-notes/types";
-import { DUMMY_CREDIT_NOTES } from "@/modules/credit-notes/dummy-data";
-
-const USE_DUMMY_DATA = true;
-
 const creditNotesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/credit-notes`;
 
@@ -98,7 +94,7 @@ function formatInvoiceNumber(
 
 function resolveClientName(
   flat: Record<string, unknown>,
-): { clientName: string; clientTitle?: string; clientFirstName?: string; clientLastName?: string } {
+): { clientName: string; clientTitle?: string; clientTitleKey?: number; clientFirstName?: string; clientLastName?: string } {
   const client = flat.client ?? flat.customer;
   const isObj =
     client != null && typeof client === "object" && !Array.isArray(client);
@@ -114,10 +110,12 @@ function resolveClientName(
   const fullName = [firstName, lastName].filter(Boolean).join(" ") || nameFromFlat;
   const clientTitle =
     titleValue && titleValue !== "" ? titleValue : undefined;
+  const clientTitleKey = pickString(c, ["title_key"]) ?? undefined;
 
   return {
     clientName: fullName,
     ...(clientTitle ? { clientTitle } : {}),
+    ...(clientTitleKey ? { clientTitleKey: Number(clientTitleKey) } : {}),
     ...(firstName ? { clientFirstName: firstName } : {}),
     ...(lastName ? { clientLastName: lastName } : {}),
   };
@@ -140,16 +138,27 @@ function mapApiToCreditNoteListItem(raw: unknown): CreditNoteListItem {
       "issued_date",
       "created_at",
     ]) ?? null;
-  const invoiceId = Number(flat.invoice_id ?? flat.invoiceId) || null;
-  const invoiceNumber = formatInvoiceNumber(flat);
 
+  const invoice = flat.invoice;
+  const invoiceIsObj =
+    invoice != null && typeof invoice === "object" && !Array.isArray(invoice);
+  const invObj = invoiceIsObj ? (invoice as Record<string, unknown>) : {};
+  const invoiceId =
+    Number(flat.invoice_id ?? flat.invoiceId ?? invObj.id) || null;
+  const invoiceNumber =
+    formatInvoiceNumber(flat) || pickString(invObj, ["number"]) || "";
+
+  const client = flat.client ?? flat.customer;
+  const clientIsObj =
+    client != null && typeof client === "object" && !Array.isArray(client);
+  const clientObj = clientIsObj ? (client as Record<string, unknown>) : {};
   const clientIdRaw =
-    flat.client_id ?? flat.customer_id ?? flat.clientId;
+    flat.client_id ?? flat.customer_id ?? flat.clientId ?? clientObj.id;
   const clientIdNum = Number(clientIdRaw);
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
 
-  const { clientName, clientTitle, clientFirstName, clientLastName } =
+  const { clientName, clientTitle, clientTitleKey, clientFirstName, clientLastName } =
     resolveClientName(flat);
 
   const amountRaw =
@@ -169,6 +178,7 @@ function mapApiToCreditNoteListItem(raw: unknown): CreditNoteListItem {
     invoiceNumber,
     clientId,
     clientName,
+    clientTitleKey: clientTitleKey ?? undefined,
     ...(clientTitle ? { clientTitle } : {}),
     ...(clientFirstName ? { clientFirstName } : {}),
     ...(clientLastName ? { clientLastName } : {}),
@@ -195,74 +205,24 @@ function creditNotesListQueryParams(
   return sp;
 }
 
-function filterDummyData(params?: GetCreditNotesParams): {
-  data: CreditNoteListItem[];
-  meta: CreditNotesListMeta;
-} {
-  let filtered = [...DUMMY_CREDIT_NOTES];
-
-  if (params?.search?.trim()) {
-    const q = params.search.trim().toLowerCase();
-    filtered = filtered.filter(
-      (item) =>
-        item.creditNoteNumber.toLowerCase().includes(q) ||
-        item.invoiceNumber.toLowerCase().includes(q),
-    );
-  }
-
-  if (params?.client != null && params.client > 0) {
-    filtered = filtered.filter((item) => item.clientId === params.client);
-  }
-
-  filtered.sort(
-    (a, b) =>
-      (b.issueDate ?? "").localeCompare(a.issueDate ?? ""),
-  );
-
-  const total = filtered.length;
-  const limit = params?.limit ?? 20;
-  const page = params?.page ?? 1;
-  const lastPage = Math.max(1, Math.ceil(total / limit));
-  const start = (page - 1) * limit;
-  const paged = filtered.slice(start, start + limit);
-
-  return {
-    data: paged,
-    meta: {
-      current_page: page,
-      last_page: lastPage,
-      limit,
-      total,
-    },
-  };
-}
-
 export async function getCreditNotes(params?: GetCreditNotesParams): Promise<{
   data: CreditNoteListItem[];
   meta: CreditNotesListMeta;
 }> {
-  if (USE_DUMMY_DATA) {
-    return filterDummyData(params);
-  }
-
-  try {
-    const sp = creditNotesListQueryParams(params);
-    const { data: body } = await instance.get<unknown>(
-      `${creditNotesListUrl()}?${sp.toString()}`,
-    );
-    const parsed = parseMemberPaginatedList<unknown>(body, "credit_notes");
-    return {
-      data: parsed.rows.map((row) => mapApiToCreditNoteListItem(row)),
-      meta: {
-        current_page: parsed.meta.current_page,
-        last_page: parsed.meta.last_page,
-        limit: parsed.meta.limit,
-        total: parsed.meta.total,
-      },
-    };
-  } catch {
-    return filterDummyData(params);
-  }
+  const sp = creditNotesListQueryParams(params);
+  const { data: body } = await instance.get<unknown>(
+    `${creditNotesListUrl()}?${sp.toString()}`,
+  );
+  const parsed = parseMemberPaginatedList<unknown>(body, "credit_notes");
+  return {
+    data: parsed.rows.map((row) => mapApiToCreditNoteListItem(row)),
+    meta: {
+      current_page: parsed.meta.current_page,
+      last_page: parsed.meta.last_page,
+      limit: parsed.meta.limit,
+      total: parsed.meta.total,
+    },
+  };
 }
 
 export function useCreditNotesList(
