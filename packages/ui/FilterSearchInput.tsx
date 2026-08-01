@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { FiSearch, FiX } from 'react-icons/fi'
+import { useEffect, useRef, useState } from "react";
+import { FiSearch, FiX } from "react-icons/fi";
+import { useIntl } from "react-intl";
 
 export interface FilterSearchInputProps {
-  value: string
-  onChange: (value: string) => void
-  placeholder?: string
-  className?: string
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
 }
 
 /**
@@ -20,32 +21,34 @@ export interface FilterSearchInputProps {
 export function FilterSearchInput({
   value,
   onChange,
-  placeholder = 'Search...',
-  className = '',
+  placeholder = "Search...",
+  className = "",
 }: FilterSearchInputProps) {
-  const [localValue, setLocalValue] = useState(value)
+  const [localValue, setLocalValue] = useState(value);
+  const { locale } = useIntl();
   /** Latest typed value for sync logic; effect must not depend on `localValue` or it runs every keypress and can blur the input. */
-  const localRef = useRef(localValue)
-  localRef.current = localValue
+  const localRef = useRef(localValue);
+  localRef.current = localValue;
+  const isRTL = locale === "ar";
 
   useEffect(() => {
-    const lv = localRef.current
-    if (value === lv) return
-    if (value === '') {
-      if (lv !== '') return
-      setLocalValue('')
-      return
+    const lv = localRef.current;
+    if (value === lv) return;
+    if (value === "") {
+      if (lv !== "") return;
+      setLocalValue("");
+      return;
     }
     if (lv.length > value.length && lv.startsWith(value)) {
-      return
+      return;
     }
     if (lv.length < value.length && value.startsWith(lv)) {
-      return
+      return;
     }
-    setLocalValue(value)
-  }, [value])
+    setLocalValue(value);
+  }, [value]);
 
-  const showClear = localValue.length > 0
+  const showClear = localValue.length > 0;
 
   return (
     <div className={`flex items-center ${className}`}>
@@ -53,9 +56,9 @@ export function FilterSearchInput({
         type="text"
         value={localValue}
         onChange={(e) => {
-          const v = e.target.value
-          setLocalValue(v)
-          onChange(v)
+          const v = e.target.value;
+          setLocalValue(v);
+          onChange(v);
         }}
         placeholder={placeholder}
         className="flex-1 min-w-0 h-[30px] bg-background border border-border rounded-s-lg shadow-sm ps-3 text-sm text-label placeholder:text-gray-400 outline-none focus:border-border-focus transition-colors"
@@ -65,9 +68,9 @@ export function FilterSearchInput({
         type="button"
         tabIndex={showClear ? 0 : -1}
         onClick={() => {
-          if (!showClear) return
-          setLocalValue('')
-          onChange('')
+          if (!showClear) return;
+          setLocalValue("");
+          onChange("");
         }}
         className={`flex h-[30px] w-7 items-center justify-center rounded-e-lg border border-s-0 border-border bg-background text-gray-400 shrink-0 ${
           showClear
@@ -84,5 +87,5 @@ export function FilterSearchInput({
         )}
       </button>
     </div>
-  )
+  );
 }

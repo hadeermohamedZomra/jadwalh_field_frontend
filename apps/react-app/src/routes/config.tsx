@@ -25,7 +25,10 @@ import {
   QuotePdfViewerPage,
   AddTemplateForm,
 } from "../modules/quotes";
+import { CreditNotesListPage } from "../modules/credit-notes";
+import { ReceiptVouchersListPage, ReceiptVoucherDetailsPage } from "../modules/receipt-vouchers";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
+import { RequestsBookingsFormBuilderRoute } from "../modules/settings/components/requestsBookings/RequestsBookingsFormBuilderRoute";
 import NotFound from "../modules/notFound";
 import { EmailVerifiedPage } from "@/modules/auth/EmailVerifiedPage";
 
@@ -197,6 +200,43 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.invoices" }),
     sideBarActiveState: "invoices",
   },
+  creditNotes: {
+    component: <CreditNotesListPage />,
+    path: "/credit-notes",
+    privileges: true,
+    to: () => "/credit-notes",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.creditNotes" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.creditNotes" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.creditNotes" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVouchers: {
+    component: <ReceiptVouchersListPage />,
+    path: "/receipt-vouchers",
+    privileges: true,
+    to: () => "/receipt-vouchers",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.receiptVouchers" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVoucherDetail: {
+    component: <ReceiptVoucherDetailsPage />,
+    path: "/receipt-vouchers/:voucherId",
+    privileges: true,
+    to: ({ voucherId }: { voucherId: string | number }) =>
+      `/receipt-vouchers/${voucherId}`,
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "sidebar.receiptVouchers" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
+  },
   jobAdd: {
     component: <AddJobForm />,
     path: "/jobs/new",
@@ -347,6 +387,18 @@ export const routeConfig: RouteConfigMap = {
       { name: intl.formatMessage({ id: "editMember.title" }) },
     ],
     title: (intl) => intl.formatMessage({ id: "editMember.title" }),
+    sideBarActiveState: "settings",
+  },
+  requestsBookingsFormBuilder: {
+    component: <RequestsBookingsFormBuilderRoute />,
+    path: "/settings/requests-bookings/forms/:formId/edit",
+    privileges: true,
+    to: ({ formId }: { formId: string | number }) =>
+      `/settings/requests-bookings/forms/${formId}/edit`,
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "settings.requestsBookings.pageTitle" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "settings.requestsBookings.pageTitle" }),
     sideBarActiveState: "settings",
   },
   settings: {

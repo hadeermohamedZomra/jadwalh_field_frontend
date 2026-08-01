@@ -113,6 +113,8 @@ export interface InvoiceListItem {
    * When omitted, the client-view preview assumes all options are visible.
    */
   clientHubVisibility?: ClientViewVisibility;
+  /** Whether the invoice has active receipt vouchers (from view endpoint). */
+  hasReceiptVouchers?: boolean;
 }
 
 /** URL-synced filters for `GET …/member/invoices`. */

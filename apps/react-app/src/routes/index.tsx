@@ -230,6 +230,36 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'credit-notes',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.creditNotes.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'receipt-vouchers/:voucherId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.receiptVoucherDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'receipt-vouchers',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.receiptVouchers.component}
+              </RequirePermission>
+            ),
+          },
+          {
             path: 'jobs',
             element: (
               <RequirePermission
@@ -290,6 +320,12 @@ export const router = createBrowserRouter([
               {routeConfig.quotePdf.component}
             </RequirePermission>
           </ProtectedRoute>
+        ),
+      },
+      {
+        path: routeConfig.requestsBookingsFormBuilder.path,
+        element: (
+          <ProtectedRoute>{routeConfig.requestsBookingsFormBuilder.component}</ProtectedRoute>
         ),
       },
       {

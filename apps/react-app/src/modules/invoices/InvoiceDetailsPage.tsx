@@ -21,6 +21,7 @@ import {
   useDeleteInvoice,
   useSendInvoiceById,
   useViewInvoiceById,
+  useInvoiceDetailAction,
   purgeInvoiceDeleteCheckQuery,
 } from "@/services/invoice-service";
 import { useGetProfileData } from "@/services/client-service";
@@ -34,6 +35,7 @@ import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
+import { InvoiceDetailActionKey } from "./invoice-detail-actions";
 import { invoiceDetailAddressLines } from "./invoice-list-card-display";
 import { InvoiceDetailsSkeleton } from "./components/InvoiceDetailsSkeleton";
 import { InvoiceOverviewCard } from "./components/InvoiceOverviewCard";
@@ -43,6 +45,8 @@ import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 import { InvoiceDetailsHeaderActions } from "./components/InvoiceDetailsHeaderActions";
 import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfirmationModal";
+import { CancelInvoiceConfirmationModal } from "./components/CancelInvoiceConfirmationModal";
+import { CancelInvoiceBlockedModal } from "./components/CancelInvoiceBlockedModal";
 import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
 import {
   buildInvoicePdfPreviewUrl,
@@ -89,6 +93,16 @@ export function InvoiceDetailsPage() {
     setIsDeletingInvoice(false);
   });
 
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [showCancelBlocked, setShowCancelBlocked] = useState(false);
+  const cancelActionMutation = useInvoiceDetailAction(numericId);
+
+
+  const handleCancelConfirm = useCallback(() => {
+    setShowCancelConfirm(false);
+    cancelActionMutation.mutate(InvoiceDetailActionKey.CancelInvoice);
+  }, [cancelActionMutation]);
+
   const viewInvoiceId =
     isDeletingInvoice ||
     skipViewFetchRef.current ||
@@ -111,6 +125,17 @@ export function InvoiceDetailsPage() {
   const invoice =
     invoiceFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
+
+
+    
+  const handleCancelInvoice = useCallback(() => {
+    if (invoice == null) return;
+    if (invoice.hasReceiptVouchers) {
+      setShowCancelBlocked(true);
+    } else {
+      setShowCancelConfirm(true);
+    }
+  }, [invoice]);
 
   const hasUpdate = useHasPermission("invoices.store");
   const hasDestroy = useHasPermission("invoices.store");
@@ -438,6 +463,7 @@ export function InvoiceDetailsPage() {
               onEdit={handleEdit}
               onDelete={() => setShowDeleteConfirm(true)}
               onSendInvoice={() => void attemptOpenSendEmailModal()}
+              onCancelInvoice={handleCancelInvoice}
               isSendPending={sendInvoiceMutation.isPending}
             />
           </div>
@@ -540,6 +566,23 @@ export function InvoiceDetailsPage() {
           onConfirm={handleDeleteConfirm}
           onClose={() => setShowDeleteConfirm(false)}
           confirmDisabled={deleteInvoiceMutation.isPending}
+        />
+      ) : null}
+
+      {showCancelConfirm ? (
+        <CancelInvoiceConfirmationModal
+          isOpen={showCancelConfirm}
+          isPending={cancelActionMutation.isPending}
+          onConfirm={handleCancelConfirm}
+          onClose={() => setShowCancelConfirm(false)}
+        />
+      ) : null}
+
+      {showCancelBlocked ? (
+        <CancelInvoiceBlockedModal
+          isOpen={showCancelBlocked}
+          invoiceNumberDisplay={invoice.invoiceNumberDisplay}
+          onClose={() => setShowCancelBlocked(false)}
         />
       ) : null}
     </div>

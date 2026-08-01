@@ -14,6 +14,7 @@ import ClientHubTab from "./components/clientHub";
 import EmailsTextMessagesTab from "./components/emailsTextMessages";
 import CalendarTab from "./components/calendar/CalendarTab";
 import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
+import { RequestsBookingsFormList } from "./components/requestsBookings";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -206,9 +207,9 @@ export default function SettingsPage() {
       case "emails-text-messages":
         return <EmailsTextMessagesTab />;
       case "requests":
-        return isFeatureEnabled("requests") ? <div>requests</div> : null;
       case "bookings":
-        return isFeatureEnabled("bookings") ? <div>bookings</div> : null;
+      case "requests-bookings":
+        return  <RequestsBookingsFormList />
       case "payment-integrations":
         return isFeatureEnabled("payment-integrations") ? (
           <div>payment integrations</div>
@@ -297,14 +298,9 @@ export default function SettingsPage() {
         visible: true,
       },
       {
-        id: "requests",
-        label: intl.formatMessage({ id: "settings.sidebar.requests" }),
-        visible: isFeatureEnabled("requests"),
-      },
-      {
-        id: "bookings",
-        label: intl.formatMessage({ id: "settings.sidebar.bookings" }),
-        visible: isFeatureEnabled("bookings"),
+        id: "requests-bookings",
+        label: intl.formatMessage({ id: "settings.sidebar.requestsBookings" }),
+        visible: isFeatureEnabled("requests") || isFeatureEnabled("bookings"),
       },
     ];
   };

@@ -18,7 +18,6 @@ import {
   shouldShowCancelInvoiceInMoreMenu,
   type InvoiceDetailActionKeyValue,
   type InvoiceDetailPrimaryActionId,
-  InvoiceDetailActionKey,
 } from "../invoice-detail-actions";
 
 function MenuRow({
@@ -51,6 +50,7 @@ export interface InvoiceDetailsHeaderActionsProps {
   onEdit: () => void;
   onDelete: () => void;
   onSendInvoice: () => void;
+  onCancelInvoice: () => void;
   isSendPending?: boolean;
 }
 
@@ -63,6 +63,7 @@ export function InvoiceDetailsHeaderActions({
   onEdit,
   onDelete,
   onSendInvoice,
+  onCancelInvoice,
   isSendPending = false,
 }: InvoiceDetailsHeaderActionsProps) {
   const intl = useIntl();
@@ -102,12 +103,16 @@ export function InvoiceDetailsHeaderActions({
         onSendInvoice();
         return;
       }
+      if (actionId === "cancel_invoice") {
+        onCancelInvoice();
+        return;
+      }
       const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
       if (actionKey != null) {
         runInvoiceAction(actionKey);
       }
     },
-    [onSendInvoice, runInvoiceAction],
+    [onSendInvoice, onCancelInvoice, runInvoiceAction],
   );
 
   if (!canUpdate && !canDelete) return null;
@@ -184,7 +189,7 @@ export function InvoiceDetailsHeaderActions({
                   })}
                   disabled={isActionPending}
                   onClick={() => {
-                    runInvoiceAction(InvoiceDetailActionKey.CancelInvoice);
+                    onCancelInvoice();
                     close();
                   }}
                 />

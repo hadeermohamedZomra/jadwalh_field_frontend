@@ -725,6 +725,11 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
   const notes = mapInvoiceShowNotes(flat);
   const pdf = mapInvoicePdfFromApi(flat);
+  const hasReceiptVouchersRaw = flat.has_receipt_vouchers;
+  const hasReceiptVouchers =
+    typeof hasReceiptVouchersRaw === "boolean"
+      ? hasReceiptVouchersRaw
+      : undefined;
 
   return {
     id,
@@ -777,6 +782,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
     ...(notes.length ? { notes } : {}),
     ...(pdf ? { pdf } : {}),
+    ...(hasReceiptVouchers !== undefined ? { hasReceiptVouchers } : {}),
   };
 }
 

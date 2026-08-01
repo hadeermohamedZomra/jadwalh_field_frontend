@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useIntl } from "react-intl";
 import {
@@ -216,6 +216,22 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   };
 
   const settingsActive = isActive("/settings");
+
+  // Auto-expand parent section when on a sub-item route
+  useEffect(() => {
+    setExpandedSections((prev) => {
+      const next = new Set(prev);
+      for (const item of navItems) {
+        if (!item.subItems) continue;
+        for (const subItem of item.subItems) {
+          if (isActive(subItem.activePath ?? subItem.path)) {
+            next.add(item.id);
+          }
+        }
+      }
+      return next;
+    });
+  }, [location.pathname]);
 
   // Close sidebar when clicking on a link (mobile)
   const handleLinkClick = () => {
