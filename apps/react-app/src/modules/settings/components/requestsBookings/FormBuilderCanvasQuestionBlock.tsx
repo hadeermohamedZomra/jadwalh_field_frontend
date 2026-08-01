@@ -20,6 +20,8 @@ import {
   QuestionTitleHeading,
 } from "./FormBuilderQuestionChrome";
 import type { FormQuestionCategory } from "./form-builder-catalog";
+import type { FormQuestionOption } from "./form-builder-question-options";
+import { isCheckboxInlineLayout } from "./form-builder-question-options";
 
 export interface FormBuilderCanvasQuestion {
   id: string;
@@ -28,6 +30,8 @@ export interface FormBuilderCanvasQuestion {
   category: FormQuestionCategory;
   type: string;
   required: boolean;
+  options: FormQuestionOption[];
+  checkboxStackedOptions?: boolean;
 }
 
 export type QuestionFocusMode = "none" | "in" | "out";
@@ -41,6 +45,9 @@ interface FormBuilderCanvasQuestionBlockProps {
   onDelete: () => void;
   onToggleRequired: (required: boolean) => void;
   onQuestionTitleChange: (title: string) => void;
+  onOptionLabelChange: (optionId: string, label: string) => void;
+  onRemoveOption: (optionId: string) => void;
+  onAddOption: () => void;
   sortableListeners?: SyntheticListenerMap;
   sortableAttributes?: DraggableAttributes;
 }
@@ -54,11 +61,19 @@ export function FormBuilderCanvasQuestionBlock({
   onDelete,
   onToggleRequired,
   onQuestionTitleChange,
+  onOptionLabelChange,
+  onRemoveOption,
+  onAddOption,
   sortableListeners,
   sortableAttributes,
 }: FormBuilderCanvasQuestionBlockProps) {
   const intl = useIntl();
   const isAreaQuestion = question.category === "custom" && question.type === "area";
+  const checkboxInline = isCheckboxInlineLayout(
+    question.type,
+    question.checkboxStackedOptions,
+    question.options.length,
+  );
 
   if (focusMode === "out") {
     return (
@@ -75,8 +90,10 @@ export function FormBuilderCanvasQuestionBlock({
           }}
           className="relative rounded-lg border-2 border-[#4F46E5] bg-white p-4 cursor-pointer"
         >
-          <SelectionHandles />
-          <QuestionTitleHeading title={question.questionTitle} />
+          <FormBuilderSelectionHandles />
+          {!checkboxInline ? (
+            <QuestionTitleHeading title={question.questionTitle} />
+          ) : null}
           <FormBuilderQuestionPreview
             questionTitle={question.questionTitle}
             category={question.category}
@@ -85,9 +102,11 @@ export function FormBuilderCanvasQuestionBlock({
             showEmailMarketingConsent={question.type === "email"}
             embed
             hideQuestionTitle
+            options={question.options}
+            checkboxStackedOptions={question.checkboxStackedOptions}
           />
         </div>
-        <LayoutToolbar />
+        <FormBuilderLayoutToolbar />
       </div>
     );
   }
@@ -96,29 +115,53 @@ export function FormBuilderCanvasQuestionBlock({
     return (
       <div className="py-2">
         <div className="rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-3">
-          <div className="flex items-start gap-2 mb-3">
-            <div className="flex-1 min-w-0">
-              <QuestionTitleEditor
-                value={question.questionTitle}
-                onChange={onQuestionTitleChange}
+          {checkboxInline ? (
+            <div className="flex items-start gap-2 mb-3">
+              <span
+                className="mt-8 flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-[#F3F4F6]"
+                aria-hidden
               />
+              <div className="flex-1 min-w-0">
+                <QuestionTitleEditor
+                  value={question.questionTitle}
+                  onChange={onQuestionTitleChange}
+                />
+              </div>
+              <button
+                type="button"
+                className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
+                aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
+                {...sortableListeners}
+                {...sortableAttributes}
+              >
+                <RxDragHandleDots2 size={18} />
+              </button>
             </div>
-            <button
-              type="button"
-              className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
-              aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
-              {...sortableListeners}
-              {...sortableAttributes}
-            >
-              <RxDragHandleDots2 size={18} />
-            </button>
-          </div>
+          ) : (
+            <div className="flex items-start gap-2 mb-3">
+              <div className="flex-1 min-w-0">
+                <QuestionTitleEditor
+                  value={question.questionTitle}
+                  onChange={onQuestionTitleChange}
+                />
+              </div>
+              <button
+                type="button"
+                className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
+                aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
+                {...sortableListeners}
+                {...sortableAttributes}
+              >
+                <RxDragHandleDots2 size={18} />
+              </button>
+            </div>
+          )}
 
           {isAreaQuestion ? (
             <div className="flex items-end gap-2">
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <AreaDimensionFields
-                  inputDisabled={false}
+                  inputDisabled
                   unitPlaceholder={intl.formatMessage({
                     id: "settings.requestsBookings.preview.textPlaceholder",
                   })}
@@ -144,6 +187,11 @@ export function FormBuilderCanvasQuestionBlock({
                   showEmailMarketingConsent={question.type === "email"}
                   embed
                   hideQuestionTitle
+                  options={question.options}
+                  checkboxStackedOptions={question.checkboxStackedOptions}
+                  onOptionLabelChange={onOptionLabelChange}
+                  onRemoveOption={onRemoveOption}
+                  onAddOption={onAddOption}
                 />
               </div>
               <button
@@ -188,7 +236,9 @@ export function FormBuilderCanvasQuestionBlock({
         onClick={onFocusIn}
         className="w-full text-start rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors cursor-pointer"
       >
-        <QuestionTitleHeading title={question.questionTitle} />
+        {!checkboxInline ? (
+          <QuestionTitleHeading title={question.questionTitle} />
+        ) : null}
         <FormBuilderQuestionPreview
           questionTitle={question.questionTitle}
           category={question.category}
@@ -197,13 +247,15 @@ export function FormBuilderCanvasQuestionBlock({
           showEmailMarketingConsent={false}
           embed
           hideQuestionTitle
+          options={question.options}
+          checkboxStackedOptions={question.checkboxStackedOptions}
         />
       </button>
     </div>
   );
 }
 
-function SelectionHandles() {
+export function FormBuilderSelectionHandles() {
   const handleClass =
     "absolute h-2 w-2 rounded-sm border border-[#4F46E5] bg-white pointer-events-none";
   return (
@@ -220,7 +272,7 @@ function SelectionHandles() {
   );
 }
 
-function LayoutToolbar() {
+export function FormBuilderLayoutToolbar() {
   const intl = useIntl();
   const icons = [FiAlignLeft, FiAlignCenter, FiAlignRight, FiColumns, FiLayout];
   return (

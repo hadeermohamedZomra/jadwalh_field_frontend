@@ -1,26 +1,41 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 import {
-  SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionDatePicker,
   SyncfusionFieldRadio,
   SyncfusionInput,
-  SyncfusionSelect,
   SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import type { FormQuestionCategory } from "./form-builder-catalog";
 import { AreaDimensionFields } from "./FormBuilderQuestionChrome";
+import type { FormQuestionOption } from "./form-builder-question-options";
+import {
+  createDefaultQuestionOptions,
+  isCheckboxInlineLayout,
+} from "./form-builder-question-options";
+import {
+  ChoiceOptionsEditor,
+  CollapsedSelectField,
+  LiveDropdownMultiField,
+  LiveDropdownSingleField,
+} from "./FormBuilderDropdownFields";
+import { FormBuilderImageUploadField } from "./FormBuilderImageUploadField";
 
 export interface FormBuilderQuestionPreviewProps {
   questionTitle: string;
   category: FormQuestionCategory;
   type: string;
-  displayMode?: "idle" | "focusIn" | "focusOut";
+  displayMode?: "idle" | "focusIn" | "focusOut" | "live";
   showEmailMarketingConsent?: boolean;
   embed?: boolean;
-  /** Title is rendered by parent chrome (focus in/out heading). */
   hideQuestionTitle?: boolean;
+  required?: boolean;
+  options?: FormQuestionOption[];
+  checkboxStackedOptions?: boolean;
+  onOptionLabelChange?: (optionId: string, label: string) => void;
+  onRemoveOption?: (optionId: string) => void;
+  onAddOption?: () => void;
 }
 
 export function FormBuilderQuestionPreview({
@@ -31,30 +46,84 @@ export function FormBuilderQuestionPreview({
   showEmailMarketingConsent = false,
   embed = false,
   hideQuestionTitle = false,
+  required = false,
+  options = [],
+  checkboxStackedOptions,
+  onOptionLabelChange,
+  onRemoveOption,
+  onAddOption,
 }: FormBuilderQuestionPreviewProps) {
   const intl = useIntl();
   const fieldKey = `${category}:${type}`;
+  const isLive = displayMode === "live";
+  const isFocusIn = displayMode === "focusIn";
+  const isCollapsedDropdown =
+    (displayMode === "focusOut" || displayMode === "idle") &&
+    (type === "dropdown_single" || type === "dropdown_multiple");
+
   const subdued = displayMode === "focusOut";
-  const previewFieldClass = subdued
-    ? "pointer-events-none select-none"
-    : displayMode === "focusIn"
-      ? ""
-      : "pointer-events-none select-none opacity-90";
+  const previewFieldClass = isLive
+    ? ""
+    : subdued || isCollapsedDropdown
+      ? "pointer-events-none select-none"
+      : isFocusIn
+        ? ""
+        : "pointer-events-none select-none opacity-90";
 
   const skipAreaBody =
-    category === "custom" && type === "area" && displayMode === "focusIn" && hideQuestionTitle;
+    category === "custom" && type === "area" && isFocusIn && hideQuestionTitle;
+
+  const resolvedOptions =
+    options.length > 0 ? options : createDefaultQuestionOptions(intl, type);
+
+  const checkboxOptionCount = type === "checkbox" ? options.length : resolvedOptions.length;
+
+  const checkboxInline = isCheckboxInlineLayout(
+    type,
+    checkboxStackedOptions,
+    checkboxOptionCount,
+  );
+
+  const titleNode =
+    !hideQuestionTitle && !isFocusIn && !checkboxInline ? (
+      <p
+        className={`text-sm font-medium mb-2 ${
+          isLive ? "text-[#1E3A5F]" : "text-[#374151]"
+        }`}
+      >
+        {questionTitle}
+        {required && isLive ? (
+          <span className="text-red-500 ms-0.5" aria-hidden>
+            *
+          </span>
+        ) : null}
+      </p>
+    ) : null;
 
   const controls = (
     <>
-      {!hideQuestionTitle && displayMode !== "focusIn" && (
-        <p className="text-sm font-medium text-[#374151] mb-3">{questionTitle}</p>
-      )}
+      {titleNode}
       {!skipAreaBody ? (
         <div className={previewFieldClass}>
-          {renderControl(fieldKey, category, type, intl, displayMode === "focusIn")}
+          {renderControl({
+            required,
+            fieldKey,
+            category,
+            type,
+            intl,
+            isLive,
+            isFocusIn,
+            displayMode,
+            options: resolvedOptions,
+            checkboxInline,
+            questionTitle,
+            onOptionLabelChange,
+            onRemoveOption,
+            onAddOption,
+          })}
         </div>
       ) : null}
-      {showEmailMarketingConsent && displayMode === "focusIn" ? (
+      {showEmailMarketingConsent && isFocusIn ? (
         <div className="mt-3">
           <SyncfusionCheckbox
             disabled
@@ -70,6 +139,14 @@ export function FormBuilderQuestionPreview({
     return <div>{controls}</div>;
   }
 
+  if (isLive) {
+    return (
+      <div className="w-full min-w-0 max-w-full [&_.e-input-group]:!max-w-full [&_.e-control-wrapper]:!max-w-full [&_.syncfusion-field-radio-wrapper]:max-w-full">
+        {controls}
+      </div>
+    );
+  }
+
   return (
     <div className="p-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB]">
       {controls}
@@ -77,15 +154,42 @@ export function FormBuilderQuestionPreview({
   );
 }
 
-function renderControl(
-  fieldKey: string,
-  category: FormQuestionCategory,
-  type: string,
-  intl: ReturnType<typeof useIntl>,
-  focusInControls: boolean,
-): ReactNode {
+function renderControl({
+  fieldKey,
+  category,
+  type,
+  required,
+  intl,
+  isLive,
+  isFocusIn,
+  displayMode,
+  options,
+  checkboxInline,
+  questionTitle,
+  onOptionLabelChange,
+  onRemoveOption,
+  onAddOption,
+}: {
+  fieldKey: string;
+  category: FormQuestionCategory;
+  type: string;
+  intl: ReturnType<typeof useIntl>;
+  isLive: boolean;
+  isFocusIn: boolean;
+  required: boolean;
+  displayMode: string;
+  options: FormQuestionOption[];
+  checkboxInline: boolean;
+  questionTitle: string;
+  onOptionLabelChange?: (optionId: string, label: string) => void;
+  onRemoveOption?: (optionId: string) => void;
+  onAddOption?: () => void;
+}): ReactNode {
   const ph = (id: string) => intl.formatMessage({ id });
-  const inputDisabled = !focusInControls;
+  const inputDisabled = !isLive;
+  const isRtl = intl.locale === "ar";
+  const chooseOptions = ph("settings.requestsBookings.preview.chooseOptions");
+  const selectPlaceholder = ph("settings.requestsBookings.preview.selectPlaceholder");
 
   if (category === "action") {
     return <ActionPreview type={type} intl={intl} inputDisabled={inputDisabled} />;
@@ -97,12 +201,139 @@ function renderControl(
         type={type}
         intl={intl}
         inputDisabled={inputDisabled}
-        focusInControls={focusInControls}
+        isFocusIn={isFocusIn}
       />
     );
   }
 
   switch (type) {
+    case "dropdown_single":
+      if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
+        return (
+          <ChoiceOptionsEditor
+            options={options}
+            variant="numbered"
+            editable
+            onOptionLabelChange={onOptionLabelChange}
+            onRemoveOption={onRemoveOption}
+            onAddOption={onAddOption}
+          />
+        );
+      }
+      if (isLive) {
+        return (
+          <LiveDropdownSingleField options={options} placeholder={selectPlaceholder} />
+        );
+      }
+      return (
+        <CollapsedSelectField placeholder={chooseOptions} />
+      );
+
+    case "dropdown_multiple":
+      if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
+        return (
+          <ChoiceOptionsEditor
+            options={options}
+            variant="checkbox"
+            editable
+            onOptionLabelChange={onOptionLabelChange}
+            onRemoveOption={onRemoveOption}
+            onAddOption={onAddOption}
+          />
+        );
+      }
+      if (isLive) {
+        return (
+          <LiveDropdownMultiField options={options} placeholder={chooseOptions} />
+        );
+      }
+      return (
+        <CollapsedSelectField placeholder={chooseOptions} />
+      );
+
+    case "checkbox":
+      if (isFocusIn && onAddOption) {
+        if (checkboxInline) {
+          return (
+            <button
+              type="button"
+              onClick={onAddOption}
+              className="w-fit rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB] cursor-pointer"
+            >
+              {intl.formatMessage({ id: "settings.requestsBookings.addOption" })}
+            </button>
+          );
+        }
+        if (onOptionLabelChange && onRemoveOption) {
+          return (
+            <ChoiceOptionsEditor
+              options={options}
+              variant="checkbox"
+              editable
+              allowRemoveAnyOption
+              onOptionLabelChange={onOptionLabelChange}
+              onRemoveOption={onRemoveOption}
+              onAddOption={onAddOption}
+            />
+          );
+        }
+      }
+      if (checkboxInline) {
+        const inlineLabel =
+          (required && isLive) ? `${questionTitle} *` : (questionTitle || "");
+        return (
+          <SyncfusionCheckbox
+            disabled={inputDisabled}
+            checked={false}
+            label={inlineLabel}
+            enableRtl={isRtl}
+            labelPosition="After"
+          />
+        );
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          {options.map((opt) => (
+            <SyncfusionCheckbox
+              key={opt.id}
+              disabled={inputDisabled}
+              checked={false}
+              label={opt.label}
+            />
+          ))}
+        </div>
+      );
+
+    case "radio":
+      if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
+        return (
+          <ChoiceOptionsEditor
+            options={options}
+            variant="radio"
+            editable
+            onOptionLabelChange={onOptionLabelChange}
+            onRemoveOption={onRemoveOption}
+            onAddOption={onAddOption}
+          />
+        );
+      }
+      return (
+        <div className="flex flex-col gap-2">
+          {options.map((opt, index) => (
+            <SyncfusionFieldRadio
+              key={opt.id}
+              disabled={inputDisabled}
+              checked={index === 0 && displayMode !== "live"}
+              name={`preview-radio-${fieldKey}`}
+              value={opt.id}
+              label={opt.label}
+              enableRtl={isRtl}
+              labelPosition="After"
+            />
+          ))}
+        </div>
+      );
+
     case "short_answer":
       return (
         <SyncfusionInput
@@ -113,65 +344,19 @@ function renderControl(
       );
     case "long_answer":
       return (
-        <SyncfusionInput
-          fullWidth
-          disabled={inputDisabled}
-          multiline
-          rows={4}
-          placeholder={ph("settings.requestsBookings.preview.textareaPlaceholder")}
-        />
-      );
-    case "dropdown_single":
-    case "dropdown_multiple":
-      return (
-        <SyncfusionSelect
-          enabled={!inputDisabled}
-          placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")}
-          dataSource={[
-            {
-              value: "1",
-              text: intl.formatMessage({ id: "settings.requestsBookings.preview.sampleOption" }),
-            },
-          ]}
-          fields={{ text: "text", value: "value" }}
-          className="w-full"
-        />
-      );
-    case "checkbox":
-      return (
-        <div className="flex flex-col gap-2">
-          <SyncfusionCheckbox
+        <div
+          className={
+            isLive
+              ? "[&_.e-input-group]:!h-auto [&_textarea]:!min-h-[120px] [&_textarea]:resize-y"
+              : undefined
+          }
+        >
+          <SyncfusionInput
+            fullWidth
             disabled={inputDisabled}
-            checked={false}
-            label={intl.formatMessage({ id: "settings.requestsBookings.preview.sampleOption" })}
-          />
-          <SyncfusionCheckbox
-            disabled={inputDisabled}
-            checked={false}
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.preview.sampleOptionTwo",
-            })}
-          />
-        </div>
-      );
-    case "radio":
-      return (
-        <div className="flex flex-col gap-2">
-          <SyncfusionFieldRadio
-            disabled={inputDisabled}
-            checked={true}
-            name={`preview-radio-${fieldKey}`}
-            value="1"
-            label={intl.formatMessage({ id: "settings.requestsBookings.preview.sampleOption" })}
-          />
-          <SyncfusionFieldRadio
-            disabled={inputDisabled}
-            checked={false}
-            name={`preview-radio-${fieldKey}`}
-            value="2"
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.preview.sampleOptionTwo",
-            })}
+            multiline
+            rows={isLive ? 5 : 4}
+            placeholder={ph("settings.requestsBookings.preview.textareaPlaceholder")}
           />
         </div>
       );
@@ -185,23 +370,18 @@ function renderControl(
         />
       );
     case "image_upload":
-      return (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-white px-4 py-8">
-          <SyncfusionButton variant="outline" disabled className="rounded-lg">
-            {intl.formatMessage({ id: "settings.requestsBookings.preview.selectImages" })}
-          </SyncfusionButton>
-          <p className="text-xs text-[#9CA3AF] text-center">
-            {intl.formatMessage({ id: "settings.requestsBookings.preview.uploadHint" })}
-          </p>
-        </div>
-      );
+      return <FormBuilderImageUploadField interactive={isLive} />;
     case "yes_no":
       return (
         <div className="flex items-center gap-3">
           <span className="text-sm text-[#6B7280]">
             {intl.formatMessage({ id: "settings.requestsBookings.preview.no" })}
           </span>
-          <SyncfusionSwitch checked={false} disabled change={() => undefined} />
+          <SyncfusionSwitch
+            checked={false}
+            disabled={inputDisabled}
+            change={() => undefined}
+          />
           <span className="text-sm text-[#6B7280]">
             {intl.formatMessage({ id: "settings.requestsBookings.preview.yes" })}
           </span>
@@ -236,12 +416,12 @@ function StandardizedPreview({
   type,
   intl,
   inputDisabled,
-  focusInControls,
+  isFocusIn,
 }: {
   type: string;
   intl: ReturnType<typeof useIntl>;
   inputDisabled: boolean;
-  focusInControls: boolean;
+  isFocusIn: boolean;
 }) {
   const ph = (id: string) => intl.formatMessage({ id });
 
@@ -287,7 +467,11 @@ function StandardizedPreview({
           fullWidth
           disabled={inputDisabled}
           type="email"
-          label={focusInControls ? intl.formatMessage({ id: "settings.requestsBookings.palette.email" }) : undefined}
+          label={
+            isFocusIn
+              ? intl.formatMessage({ id: "settings.requestsBookings.palette.email" })
+              : undefined
+          }
           placeholder={ph("settings.requestsBookings.preview.emailPlaceholder")}
         />
       );
@@ -302,22 +486,15 @@ function StandardizedPreview({
       );
     case "lead_source":
       return (
-        <SyncfusionSelect
-          enabled={!inputDisabled}
-          placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")}
-          dataSource={[
-            {
-              value: "referral",
-              text: intl.formatMessage({ id: "settings.requestsBookings.preview.leadReferral" }),
-            },
-          ]}
-          fields={{ text: "text", value: "value" }}
-          className="w-full"
-        />
+        <CollapsedSelectField placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")} />
       );
     default:
       return (
-        <SyncfusionInput fullWidth disabled={inputDisabled} placeholder={ph("settings.requestsBookings.preview.textPlaceholder")} />
+        <SyncfusionInput
+          fullWidth
+          disabled={inputDisabled}
+          placeholder={ph("settings.requestsBookings.preview.textPlaceholder")}
+        />
       );
   }
 }
@@ -335,14 +512,10 @@ function ActionPreview({
     case "add_products_services":
       return (
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
-          <SyncfusionSelect
-            enabled={!inputDisabled}
+          <CollapsedSelectField
             placeholder={intl.formatMessage({
               id: "settings.requestsBookings.preview.selectServicePlaceholder",
             })}
-            dataSource={[]}
-            fields={{ text: "text", value: "value" }}
-            className="w-full"
           />
         </div>
       );
@@ -350,18 +523,16 @@ function ActionPreview({
     case "add_assessment_booking":
       return (
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 flex flex-col gap-3">
-          <SyncfusionSelect
-            enabled={!inputDisabled}
+          <CollapsedSelectField
             placeholder={intl.formatMessage({
               id: "settings.requestsBookings.preview.selectServicePlaceholder",
             })}
-            dataSource={[]}
-            fields={{ text: "text", value: "value" }}
-            className="w-full"
           />
           <SyncfusionDatePicker
             disabled={inputDisabled}
-            placeholder={intl.formatMessage({ id: "settings.requestsBookings.preview.datePlaceholder" })}
+            placeholder={intl.formatMessage({
+              id: "settings.requestsBookings.preview.datePlaceholder",
+            })}
             className="w-full"
           />
         </div>

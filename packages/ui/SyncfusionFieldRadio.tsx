@@ -14,6 +14,8 @@ export interface SyncfusionFieldRadioProps {
   className?: string;
   id?: string;
   enableRtl?: boolean;
+  /** Syncfusion label position relative to the radio circle. */
+  labelPosition?: "Before" | "After";
 }
 
 /**
@@ -31,6 +33,7 @@ export function SyncfusionFieldRadio({
   className = "",
   id,
   enableRtl = false,
+  labelPosition = "After",
 }: SyncfusionFieldRadioProps) {
   return (
     <div className={`syncfusion-field-radio-wrapper ${className}`.trim()}>
@@ -39,6 +42,7 @@ export function SyncfusionFieldRadio({
         name={name}
         value={value}
         label={label}
+        labelPosition={labelPosition}
         checked={checked}
         disabled={disabled}
         enableRtl={enableRtl}
