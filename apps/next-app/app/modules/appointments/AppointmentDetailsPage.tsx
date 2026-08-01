@@ -2,13 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BadgeCheck,
-  Clock,
-  User,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Clock, User } from "lucide-react";
 import { toast } from "react-toastify";
 import { useTranslation } from "react-i18next";
 import { StatusPill } from "@/app/components/StatusPill";
@@ -130,9 +124,11 @@ export function AppointmentDetailsPage() {
           {isPending ? (
             <span className="inline-block h-5 w-64 animate-pulse rounded bg-gray-200" />
           ) : (
-            <>
-              {t("appointments.details.heading")} {headingDate}
-            </>
+            headingDate && (
+              <>
+                {t("appointments.details.heading")} {headingDate}
+              </>
+            )
           )}
         </h1>
       </div>
@@ -142,7 +138,10 @@ export function AppointmentDetailsPage() {
           <AppointmentDetailSkeleton />
         ) : appointment ? (
           <>
-            <SummaryCard title={appointment.address.title || "—"} lines={[appointment.location]} />
+            <SummaryCard
+              title={appointment.address.title || "—"}
+              lines={[appointment.location]}
+            />
 
             <DetailsSurface
               title={t("appointments.details.overview")}
@@ -175,10 +174,7 @@ export function AppointmentDetailsPage() {
                           {t("appointments.details.time")}
                         </div>
                         <div className="text-sm text-gray-900 flex items-center gap-1.5">
-                          <Clock
-                            size={14}
-                            strokeWidth={1.8}
-                          />
+                          <Clock size={14} strokeWidth={1.8} />
                           {appointment.startTime}
                         </div>
                       </div>
