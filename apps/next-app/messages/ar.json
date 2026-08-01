@@ -137,7 +137,8 @@
     "salesPerson": "المندوب المبيعات",
     "description": "الوصف",
     "shareImages": "شارك صور العمل المنجز",
-    "noImagesUploaded": "لا توجد صور مرفوعة"
+    "noImagesUploaded": "لا توجد صور مرفوعة",
+    "title": "تفاصيل الطلب"
   },
   "addRequest": {
     "title": "طلب جديد",
@@ -238,7 +239,7 @@
   "appointments": {
     "title": "المواعيد",
     "subtitle": "زيارات الخدمة القادمة والسابقة",
-    "emptyState": "لا توجد مواعيد بعد",
+    "emptyState": "ليس لديك مواعيد بعد",
     "emptyStateHint": "ستظهر زيارات الخدمة المجدولة هنا.",
     "noSearchResults": "لا توجد مواعيد تطابق بحثك.",
     "noSearchResultsHint": "جرّب مصطلح بحث مختلف أو امسح عوامل التصفية.",

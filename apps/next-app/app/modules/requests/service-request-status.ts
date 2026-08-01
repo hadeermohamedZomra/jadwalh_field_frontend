@@ -1,4 +1,5 @@
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+import type { StatusPillVariant } from "@/app/components/StatusPill";
 
 export const ServiceRequestStatusEnum = {
   Archived: 1,
@@ -24,3 +25,32 @@ export const SERVICE_REQUEST_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] = 
   { value: String(ServiceRequestStatusEnum.Converted), label: "Converted" },
   { value: String(ServiceRequestStatusEnum.New), label: "New" },
 ];
+
+const REQUEST_STATUS_PILL_BY_KEY: Record<number, StatusPillVariant> = {
+  [ServiceRequestStatusEnum.Archived]: "default",
+  [ServiceRequestStatusEnum.AssessmentComplete]: "success",
+  [ServiceRequestStatusEnum.Converted]: "success",
+  [ServiceRequestStatusEnum.New]: "info",
+  [ServiceRequestStatusEnum.Overdue]: "danger",
+  [ServiceRequestStatusEnum.Today]: "warning",
+  [ServiceRequestStatusEnum.Unscheduled]: "default",
+  [ServiceRequestStatusEnum.Upcoming]: "neutral",
+};
+
+/** Status pill colors for list + detail (Upcoming = gray, Done / complete = green). */
+export function requestStatusPillVariant(
+  statusKey: number,
+  statusValue?: string,
+): StatusPillVariant {
+  const normalized = statusValue?.trim().toLowerCase();
+  if (normalized === "upcoming") return "neutral";
+  if (
+    normalized === "done" ||
+    normalized === "completed" ||
+    normalized === "assessment complete" ||
+    normalized === "assessment_complete"
+  ) {
+    return "success";
+  }
+  return REQUEST_STATUS_PILL_BY_KEY[statusKey] ?? "default";
+}

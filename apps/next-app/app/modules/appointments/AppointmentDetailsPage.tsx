@@ -159,7 +159,10 @@ export function AppointmentDetailsPage() {
               <div className="mb-5 flex flex-wrap items-center gap-3">
                 <StatusPill
                   label={appointment.statusLabel}
-                  variant={mapStatusToVariant(appointment.statusKey)}
+                  variant={mapStatusToVariant(
+                    appointment.statusKey,
+                    appointment.statusLabel,
+                  )}
                 />
               </div>
 

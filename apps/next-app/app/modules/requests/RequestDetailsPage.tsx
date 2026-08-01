@@ -4,26 +4,15 @@ import { useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { StatusPill } from "@/app/components/StatusPill";
-import type { StatusPillVariant } from "@/app/components/StatusPill";
 import { DetailsSurface } from "@/app/components/DetailsSurface";
 import { SummaryCard } from "@/app/components/SummaryCard";
+import { requestStatusPillVariant } from "./service-request-status";
 import { useLayout } from "@/app/contexts/LayoutContext";
 import { useTranslation } from "react-i18next";
 import { useLang } from "@/app/contexts/LangContext";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useServiceRequestDetail } from "@/app/services";
 import { RequestDetailSkeleton } from "./RequestDetailSkeleton";
-
-const statusVariantMap: Record<number, StatusPillVariant> = {
-  1: "default",
-  2: "success",
-  3: "success",
-  4: "info",
-  5: "danger",
-  6: "warning",
-  7: "default",
-  8: "info",
-};
 
 export function RequestDetailsPage() {
   const router = useRouter();
@@ -35,8 +24,6 @@ export function RequestDetailsPage() {
 
   const { setHideSidebar } = useLayout();
   const { data: request, isPending } = useServiceRequestDetail(requestId);
-
-  console.log(request, "request");
 
   useEffect(() => {
     setHideSidebar(true);
@@ -65,7 +52,7 @@ export function RequestDetailsPage() {
           {isPending ? (
             <span className="inline-block h-5 w-48 animate-pulse rounded bg-gray-200" />
           ) : (
-            (request?.title)
+            (request?.title) || t("requestDetails.title")
           )}
         </h1>
       </div>
@@ -88,7 +75,10 @@ export function RequestDetailsPage() {
               <div className="mb-5">
                 <StatusPill
                   label={request.status_value}
-                  variant={statusVariantMap[request.status_key] ?? "default"}
+                  variant={requestStatusPillVariant(
+                    request.status_key,
+                    request.status_value,
+                  )}
                 />
               </div>
 

@@ -96,7 +96,8 @@
     "salesPerson": "Sales person",
     "description": "Description",
     "shareImages": "Share images of the work to be done",
-    "noImagesUploaded": "No images uploaded"
+    "noImagesUploaded": "No images uploaded",
+    "title": "Request details"
   },
   "requests": {
     "title": "Requests",
@@ -238,7 +239,7 @@
   "appointments": {
     "title": "Appointments",
     "subtitle": "Your upcoming and past service visits",
-    "emptyState": "No appointments yet",
+    "emptyState": "You have no appointments yet",
     "emptyStateHint": "Scheduled service visits will appear here.",
     "noSearchResults": "No appointments match your search.",
     "noSearchResultsHint": "Try a different search term or clear your filters.",

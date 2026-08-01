@@ -3,6 +3,7 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
+import type { StatusPillVariant } from '@/app/components/StatusPill'
 import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
 
 export interface GetAppointmentsParams {
@@ -72,11 +73,22 @@ function mapVisitDetailToAppointmentDetail(row: VisitDetailApiRow): AppointmentD
 
 function mapStatusToVariant(
   statusKey: number,
-): 'warning' | 'success' | 'danger' | 'info' | 'neutral' {
+  statusLabel?: string,
+): StatusPillVariant {
+  const normalized = statusLabel?.trim().toLowerCase()
+  if (normalized === 'upcoming') return 'neutral'
+  if (
+    normalized === 'completed' ||
+    normalized === 'complete' ||
+    normalized === 'done'
+  ) {
+    return 'success'
+  }
+
   if (statusKey === 1) return 'danger'
   if (statusKey === 2) return 'warning'
-  if (statusKey === 3) return 'neutral'
-  if (statusKey === 4) return 'success'
+  if (statusKey === 3) return 'success'
+  if (statusKey === 4) return 'neutral'
   return 'neutral'
 }
 

@@ -9,20 +9,7 @@ import { useInfiniteServiceRequests } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
 import type { Request } from "./types";
-
-const statusVariantMap: Record<
-  number,
-  "warning" | "success" | "danger" | "info" | "default"
-> = {
-  1: "default",
-  2: "success",
-  3: "success",
-  4: "info",
-  5: "danger",
-  6: "warning",
-  7: "default",
-  8: "info",
-};
+import { requestStatusPillVariant } from "./service-request-status";
 
 function formatAddress(addr: Request["address"]): string {
   return `${addr.street} ${addr.city} ${addr.province}`;
@@ -100,7 +87,7 @@ export function RequestsPageList({
               refCode={r.title}
               status={{
                 label: r.status_value,
-                variant: statusVariantMap[r.status_key] ?? "default",
+                variant: requestStatusPillVariant(r.status_key, r.status_value),
               }}
               metaItems={[
                 {

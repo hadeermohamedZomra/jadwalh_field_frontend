@@ -91,11 +91,11 @@ export function AppointmentsPage() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <ListPageSearchBar
+          {/* <ListPageSearchBar
             value={localSearch}
             onChange={handleSearchChange}
             onClear={clearSearch}
-          />
+          /> */}
           <div ref={statusDropdownRef} className="relative">
             <button
               type="button"
