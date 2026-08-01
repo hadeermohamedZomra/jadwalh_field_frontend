@@ -2,6 +2,11 @@
 @import "../../../packages/fonts/fonts.css";
 @source "../../../packages/ui";
 
+/* Google Places autocomplete dropdown (service area modal and similar) */
+.pac-container {
+  z-index: 100002 !important;
+}
+
 /* Tailwind theme: design tokens as utility classes (text-foreground, bg-primary, border-border, etc.) */
 @theme {
   --font-sans: 'Vazirmatn', sans-serif;

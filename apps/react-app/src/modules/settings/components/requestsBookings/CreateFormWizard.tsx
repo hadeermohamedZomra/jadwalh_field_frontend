@@ -8,6 +8,11 @@ import {
   Modal,
 } from "@jadwalh-field/ui";
 import { useCreateForm, type FormType } from "@/services/forms-service";
+import {
+  ServiceAreaMapEditor,
+  SERVICE_AREA_DEFAULT_CENTER,
+  type ServiceAreaCenter,
+} from "./ServiceAreaMapEditor";
 
 interface CreateFormWizardProps {
   onBack: () => void;
@@ -32,6 +37,19 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
   const [showServiceAreaPopup, setShowServiceAreaPopup] = useState(false);
   const [searchLocation, setSearchLocation] = useState("");
   const [zoneRadius, setZoneRadius] = useState(5);
+  const [serviceAreaCenter, setServiceAreaCenter] =
+    useState<ServiceAreaCenter>(SERVICE_AREA_DEFAULT_CENTER);
+
+  const openServiceAreaPopup = () => {
+    setZoneRadius(serviceAreaRadiusKm);
+    setShowServiceAreaPopup(true);
+  };
+
+  const resetServiceAreaDraft = () => {
+    setServiceAreaCenter(SERVICE_AREA_DEFAULT_CENTER);
+    setZoneRadius(5);
+    setSearchLocation("");
+  };
 
   const createMutation = useCreateForm();
 
@@ -203,7 +221,8 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                   </p>
                   {serviceAreaEnabled && (
                     <button
-                      onClick={() => setShowServiceAreaPopup(true)}
+                      type="button"
+                      onClick={openServiceAreaPopup}
                       className="text-sm text-[#4F46E5] hover:underline text-start cursor-pointer mt-1"
                     >
                       {intl.formatMessage({ id: "settings.requestsBookings.editServiceArea" })}
@@ -384,43 +403,16 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
           },
         ]}
       >
-        <div className="flex flex-col gap-4">
-          <SyncfusionInput
-            width="100%"
-            fullWidth
-            placeholder={intl.formatMessage({ id: "settings.requestsBookings.searchLocationPlaceholder" })}
-            value={searchLocation}
-            input={(e: { value?: string }) => setSearchLocation(e.value ?? "")}
-          />
-          <div className="h-[300px] bg-[#F3F4F6] rounded-lg flex items-center justify-center text-sm text-[#9CA3AF]">
-            {intl.formatMessage({ id: "settings.requestsBookings.mapPlaceholder" })}
-          </div>
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium text-[#374151] whitespace-nowrap">
-              {intl.formatMessage({ id: "settings.requestsBookings.zoneRadiusLabel" })}
-            </label>
-            <SyncfusionInput
-              width={100}
-              type="number"
-              value={String(zoneRadius)}
-              input={(e: { value?: string }) => {
-                const v = Number(e.value ?? 5);
-                setZoneRadius(Math.max(1, Math.min(500, v || 5)));
-              }}
-              htmlAttributes={{ min: "1", max: "500", step: "1" } as unknown as Record<string, string>}
-            />
-            <span className="text-sm text-[#6B7280]">
-              {intl.formatMessage({ id: "settings.requestsBookings.km" })}
-            </span>
-            <SyncfusionButton
-              variant="outline"
-              onClick={() => setZoneRadius(5)}
-              className="ml-auto"
-            >
-              {intl.formatMessage({ id: "settings.requestsBookings.resetArea" })}
-            </SyncfusionButton>
-          </div>
-        </div>
+        <ServiceAreaMapEditor
+          active={showServiceAreaPopup}
+          searchText={searchLocation}
+          onSearchTextChange={setSearchLocation}
+          center={serviceAreaCenter}
+          onCenterChange={setServiceAreaCenter}
+          radiusKm={zoneRadius}
+          onRadiusKmChange={setZoneRadius}
+          onReset={resetServiceAreaDraft}
+        />
       </Modal>
     </>
   );
