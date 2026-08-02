@@ -139,6 +139,24 @@ export const formsService = {
 
   async get(id: number | string): Promise<FormListItem> {
     const numId = Number(id);
+    try {
+      const { data } = await instance.get<{ data: FormListItem } | FormListItem>(
+        formUrl(id),
+      );
+      const raw = (data as { data?: FormListItem })?.data ?? data;
+      if (raw && typeof raw === "object") {
+        const item = normalizeFormListItem(raw);
+        const idx = mockForms.findIndex((f) => f.id === item.id);
+        if (idx >= 0) {
+          mockForms = mockForms.map((f, i) => (i === idx ? item : f));
+        } else {
+          mockForms = [...mockForms, item];
+        }
+        return item;
+      }
+    } catch {
+      // fall through to mock store
+    }
     const found = mockGet(numId);
     if (!found) throw new Error("Form not found");
     return { ...found };

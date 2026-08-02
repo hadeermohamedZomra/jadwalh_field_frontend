@@ -75,7 +75,7 @@ export function isFormQuestionTypeValue(type: string): type is FormQuestionTypeV
   return Object.values(FormQuestionType).includes(type as FormQuestionTypeValue);
 }
 
-/** Email / phone use a fixed field label; question title is not edited in the builder. */
+/** Email and phone use a fixed field label; question title is not edited in the builder. */
 export function isFixedLabelStandardizedType(type: string): boolean {
   const normalized = normalizeFormQuestionType(type);
   return (

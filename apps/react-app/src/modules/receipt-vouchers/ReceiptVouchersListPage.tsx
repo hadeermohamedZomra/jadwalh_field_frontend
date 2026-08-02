@@ -2,10 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, DeleteConfirmationModal, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import { ReceiptVouchersFilterToolbar } from "./ReceiptVouchersFilterToolbar";
 import type { ReceiptVoucherListItem } from "./types";
-import { useReceiptVouchersList } from "@/services/receipt-vouchers-service";
+import {
+  useReceiptVouchersList,
+  useDeleteReceiptVoucher,
+} from "@/services/receipt-vouchers-service";
 import { getProfileData } from "@/store/profile.slice";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
@@ -26,6 +30,11 @@ export function ReceiptVouchersListPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [accumulated, setAccumulated] = useState<ReceiptVoucherListItem[]>([]);
+  const queryClient = useQueryClient();
+  const deleteMutation = useDeleteReceiptVoucher(() => {
+    setAccumulated([]);
+    void queryClient.invalidateQueries({ queryKey: ["receipt-vouchers", "list"] });
+  });
 
   const search = searchParams.get(SEARCH_PARAM_SEARCH) ?? "";
   const clientFilter = searchParams.get(SEARCH_PARAM_CLIENT) ?? "";
@@ -185,8 +194,11 @@ export function ReceiptVouchersListPage() {
   };
 
   const handleDeleteConfirm = useCallback(() => {
+    if (deleteConfirmId == null) return;
+    const id = deleteConfirmId;
     setDeleteConfirmId(null);
-  }, []);
+    deleteMutation.mutate(id);
+  }, [deleteMutation, deleteConfirmId]);
 
   const formatAmount = (item: ReceiptVoucherListItem) => {
     if (item.amountDisplay) return item.amountDisplay;
@@ -365,6 +377,7 @@ export function ReceiptVouchersListPage() {
         onClose={() => setDeleteConfirmId(null)}
         confirmLabel={intl.formatMessage({ id: "receiptVouchers.action.confirmDelete" })}
         cancelLabel={intl.formatMessage({ id: "receiptVouchers.action.cancel" })}
+        confirmDisabled={deleteMutation.isPending}
       />
     </div>
   );

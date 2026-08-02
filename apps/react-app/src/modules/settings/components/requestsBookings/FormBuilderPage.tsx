@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { SyncfusionButton } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import { useGetForm } from "@/services/forms-service";
 import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
 import {
@@ -32,6 +33,7 @@ import {
 import {
   defaultFormConfirmationMessageConfig,
   isConfirmationMessageQuestionType,
+  isValidConfirmationRedirectUrl,
   type FormConfirmationMessageConfig,
 } from "./form-builder-confirmation";
 import {
@@ -141,6 +143,19 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     [sections],
   );
 
+  const openBuilderPreview = useCallback(() => {
+    const redirect = confirmationMessage.redirectUrl.trim();
+    if (redirect && !isValidConfirmationRedirectUrl(confirmationMessage.redirectUrl)) {
+      toast.error(
+        intl.formatMessage({
+          id: "settings.requestsBookings.confirmation.redirectUrlInvalid",
+        }),
+      );
+      return;
+    }
+    setBuilderSurface("preview");
+  }, [confirmationMessage.redirectUrl, intl]);
+
   const buildQuestion = useCallback(
     ({ category, type }: FormBuilderAddQuestionPayload): FormQuestion => {
       const questionType = normalizeFormQuestionType(type);
@@ -155,11 +170,15 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         type: questionType,
         label,
         questionTitle:
-          questionCategory === "standardized"
-            ? label
-            : intl.formatMessage({
-                id: "settings.requestsBookings.defaultQuestionTitle",
-              }),
+          questionType === FormQuestionType.Address
+            ? intl.formatMessage({
+                id: "settings.requestsBookings.preview.streetPlaceholder",
+              })
+            : questionCategory === "standardized"
+              ? label
+              : intl.formatMessage({
+                  id: "settings.requestsBookings.defaultQuestionTitle",
+                }),
         required: false,
         options: questionTypeUsesOptions(questionType)
           ? createDefaultQuestionOptions(intl, questionType)
@@ -760,7 +779,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
             </button>
             <button
               type="button"
-              onClick={() => setBuilderSurface("preview")}
+              onClick={openBuilderPreview}
               className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
                 builderSurface === "preview"
                   ? "bg-[#111827] text-white shadow-sm"
@@ -913,6 +932,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               formPagesEnabled={formPagesEnabled}
               viewMode={viewMode}
               confirmationMessage={confirmationMessage}
+              showPostalCodeIntro
             />
           </div>
         </div>

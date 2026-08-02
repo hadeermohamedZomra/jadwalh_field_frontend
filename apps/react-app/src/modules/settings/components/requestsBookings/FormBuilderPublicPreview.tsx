@@ -1,164 +1,430 @@
 import { useMemo, useState } from "react";
+
 import { useIntl } from "react-intl";
+
 import { SyncfusionButton } from "@jadwalh-field/ui";
+
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
+
+import { FormQuestionType, normalizeFormQuestionType } from "./form-question-type-enum";
+
 import type { FormBuilderCanvasSection } from "./FormBuilderCanvas";
+
 import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
+
 import { FormBuilderConfirmationPreview } from "./FormBuilderConfirmationPreview";
 
+import { FormBuilderPreviewPostalCodeStep } from "./FormBuilderPreviewPostalCodeStep";
+
+
+
 export interface FormBuilderPublicPreviewProps {
+
   formTitle: string;
+
   sections: FormBuilderCanvasSection[];
+
   formPagesEnabled: boolean;
+
   viewMode: "desktop" | "mobile";
+
   confirmationMessage: FormConfirmationMessageConfig;
+
+  /** Booking forms: postal/zip step before questions. */
+
+  showPostalCodeIntro?: boolean;
+
 }
+
+
 
 function sectionsWithQuestions(all: FormBuilderCanvasSection[]) {
+
   return all.filter((s) => s.questions.length > 0);
+
 }
+
+
 
 export function FormBuilderPublicPreview({
+
   formTitle,
+
   sections,
+
   formPagesEnabled,
+
   viewMode,
+
   confirmationMessage,
+
+  showPostalCodeIntro = true,
+
 }: FormBuilderPublicPreviewProps) {
+
   const intl = useIntl();
+
   const [stepIndex, setStepIndex] = useState(0);
 
+  const [pastPostalIntro, setPastPostalIntro] = useState(false);
+
+
+
   const populatedSections = useMemo(
+
     () => sectionsWithQuestions(sections),
+
     [sections],
+
   );
+
+
+
+  const onPostalStep = showPostalCodeIntro && !pastPostalIntro;
 
   const totalSteps = populatedSections.length;
+
   const safeStep = formPagesEnabled
+
     ? Math.min(stepIndex, Math.max(0, totalSteps - 1))
+
     : 0;
 
-  const visibleSections = formPagesEnabled
-    ? populatedSections.slice(safeStep, safeStep + 1)
-    : populatedSections;
 
-  const showStepNav = formPagesEnabled && totalSteps > 1;
-  const isLastStep = safeStep >= totalSteps - 1;
-  const isFirstStep = safeStep <= 0;
+
+  const visibleSections = onPostalStep
+
+    ? []
+
+    : formPagesEnabled
+
+      ? populatedSections.slice(safeStep, safeStep + 1)
+
+      : populatedSections;
+
+
+
+  const showSectionStepDots =
+
+    !onPostalStep && formPagesEnabled && totalSteps > 0;
+
+
+
+  const isLastQuestionStep = safeStep >= totalSteps - 1;
+
+  const isFirstQuestionStep = safeStep <= 0;
+
+
+
+  const showFooterNav =
+
+    onPostalStep ||
+
+    totalSteps > 0 ||
+
+    (!onPostalStep && populatedSections.length === 0 && !showPostalCodeIntro);
+
+
+
+  const handleNext = () => {
+
+    if (onPostalStep) {
+
+      setPastPostalIntro(true);
+
+      setStepIndex(0);
+
+      return;
+
+    }
+
+    if (formPagesEnabled && !isLastQuestionStep) {
+
+      setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
+
+    }
+
+  };
+
+
+
+  const handleBack = () => {
+
+    if (pastPostalIntro && isFirstQuestionStep && showPostalCodeIntro) {
+
+      setPastPostalIntro(false);
+
+      setStepIndex(0);
+
+      return;
+
+    }
+
+    if (formPagesEnabled && !isFirstQuestionStep) {
+
+      setStepIndex((i) => Math.max(0, i - 1));
+
+    }
+
+  };
+
+
+
+  const showBackButton =
+
+    onPostalStep
+
+      ? false
+
+      : showPostalCodeIntro && isFirstQuestionStep
+
+        ? pastPostalIntro
+
+        : formPagesEnabled && !isFirstQuestionStep;
+
+
+
+  const nextLabelId = onPostalStep
+
+    ? "settings.requestsBookings.previewNext"
+
+    : !formPagesEnabled || isLastQuestionStep
+
+      ? "settings.requestsBookings.previewSubmit"
+
+      : "settings.requestsBookings.previewNext";
+
+
 
   return (
+
     <div
+
       className={`mx-auto w-full min-w-0 self-start overflow-hidden bg-white rounded-lg border border-[#E5E7EB] shadow-sm ${
+
         viewMode === "mobile" ? "max-w-[375px]" : "max-w-[720px]"
+
       }`}
+
     >
+
       <div className="px-6 pt-8 pb-4 text-center border-b border-[#E5E7EB]">
+
         <h1 className="text-xl font-semibold text-[#111827]">{formTitle}</h1>
-        {formPagesEnabled && totalSteps > 0 ? (
+
+        {showSectionStepDots ? (
+
           <div
+
             className="mt-5 flex gap-1.5 justify-center"
+
             role="tablist"
+
             aria-label={intl.formatMessage({
+
               id: "settings.requestsBookings.previewStepsAria",
+
             })}
+
           >
+
             {populatedSections.map((section, index) => (
+
               <div
+
                 key={section.id}
+
                 role="tab"
+
                 aria-selected={index === safeStep}
+
                 className={`h-1.5 flex-1 max-w-[72px] rounded-full transition-colors ${
+
                   index === safeStep ? "bg-[#1E3A5F]" : "bg-[#E5E7EB]"
+
                 }`}
+
               />
+
             ))}
+
           </div>
+
         ) : null}
+
       </div>
+
+
 
       <div className="px-6 py-6 flex flex-col gap-8 min-w-0 w-full">
-        {visibleSections.length === 0 ? (
+
+        {onPostalStep ? (
+
+          <FormBuilderPreviewPostalCodeStep />
+
+        ) : visibleSections.length === 0 ? (
+
           <p className="text-sm text-center text-[#9CA3AF] py-12">
+
             {intl.formatMessage({
+
               id: "settings.requestsBookings.previewEmptyForm",
+
             })}
+
           </p>
+
         ) : (
+
           visibleSections.map((section) => (
+
             <section
+
               key={section.id}
+
               className="flex flex-col gap-5 min-w-0 w-full"
+
             >
+
               <h2 className="text-base font-semibold text-[#1E3A5F]">
+
                 {section.title}
+
               </h2>
+
               <div className="flex flex-col gap-5 min-w-0 w-full">
+
                 {section.questions.map((question) => (
+
                   <FormBuilderQuestionPreview
+
                     key={question.id}
+
                     questionTitle={question.questionTitle}
+
                     category={question.category}
+
                     type={question.type}
+
                     displayMode="live"
+
                     required={question.required}
+
                     options={question.options}
+
+                    showEmailMarketingConsent={
+
+                      normalizeFormQuestionType(question.type) ===
+
+                      FormQuestionType.Email
+
+                    }
+
                     checkboxStackedOptions={question.checkboxStackedOptions}
+
                   />
+
                 ))}
+
               </div>
+
             </section>
+
           ))
+
         )}
+
       </div>
 
-      <div className="px-6 pb-8 border-t border-[#E5E7EB] pt-6">
-        <p className="text-xs font-medium uppercase tracking-wide text-[#9CA3AF] mb-3 text-center">
-          {intl.formatMessage({
-            id: "settings.requestsBookings.confirmation.afterSubmitLabel",
-          })}
-        </p>
-        <FormBuilderConfirmationPreview config={confirmationMessage} />
-      </div>
+
+
+      {!onPostalStep ? (
+
+        <div className="px-6 pb-8 border-t border-[#E5E7EB] pt-6">
+
+          <p className="text-xs font-medium uppercase tracking-wide text-[#9CA3AF] mb-3 text-center">
+
+            {intl.formatMessage({
+
+              id: "settings.requestsBookings.confirmation.afterSubmitLabel",
+
+            })}
+
+          </p>
+
+          <FormBuilderConfirmationPreview config={confirmationMessage} />
+
+        </div>
+
+      ) : null}
+
+
 
       <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] px-6 py-4">
+
         <p className="text-[10px] font-semibold tracking-wide text-[#9CA3AF] uppercase">
+
           {intl.formatMessage({
+
             id: "settings.requestsBookings.previewPoweredBy",
+
           })}
+
         </p>
-        {showStepNav ? (
+
+        {showFooterNav ? (
+
           <div className="flex items-center gap-2">
-            {!isFirstStep ? (
+
+            {showBackButton ? (
+
               <SyncfusionButton
+
                 variant="outline"
+
                 className="rounded-lg min-w-[88px]"
+
                 style={{ boxShadow: "none" }}
-                onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
+
+                onClick={handleBack}
+
               >
+
                 {intl.formatMessage({
+
                   id: "settings.requestsBookings.previewBack",
+
                 })}
+
               </SyncfusionButton>
+
             ) : null}
+
             <SyncfusionButton
+
               variant="primary"
+
               className="rounded-lg min-w-[88px]"
+
               style={{ boxShadow: "none" }}
-              onClick={() => {
-                if (!isLastStep) {
-                  setStepIndex((i) => Math.min(totalSteps - 1, i + 1));
-                }
-              }}
+
+              onClick={handleNext}
+
             >
-              {intl.formatMessage({
-                id: isLastStep
-                  ? "settings.requestsBookings.previewSubmit"
-                  : "settings.requestsBookings.previewNext",
-              })}
+
+              {intl.formatMessage({ id: nextLabelId })}
+
             </SyncfusionButton>
+
           </div>
+
         ) : null}
+
       </div>
+
     </div>
+
   );
+
 }
+

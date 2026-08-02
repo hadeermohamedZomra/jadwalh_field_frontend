@@ -21,11 +21,15 @@ export function FormBuilderImageUploadField({
       value={files}
       onChange={setFiles}
       disabled={!interactive}
+      hideBrowseWhenFull={interactive}
       browseLabel={intl.formatMessage({
         id: "settings.requestsBookings.preview.selectImages",
       })}
       dropLabel={intl.formatMessage({
         id: "settings.requestsBookings.preview.uploadHint",
+      })}
+      maxFilesReachedMessage={intl.formatMessage({
+        id: "settings.requestsBookings.preview.uploadMaxFilesReached",
       })}
       contentDir={isRtl ? "rtl" : "ltr"}
       className="w-full"

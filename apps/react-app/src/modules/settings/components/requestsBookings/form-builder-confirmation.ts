@@ -1,4 +1,5 @@
 import type { IntlShape } from "react-intl";
+import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import {
   FormQuestionType,
   normalizeFormQuestionType,
@@ -28,10 +29,17 @@ export function defaultFormConfirmationMessageConfig(
   };
 }
 
+export function isValidConfirmationRedirectUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  return FORM_REGEX_VALIDATORS.url.test(trimmed);
+}
+
 export function hasConfirmationRedirect(
   config: FormConfirmationMessageConfig,
 ): boolean {
-  return config.redirectUrl.trim().length > 0;
+  const trimmed = config.redirectUrl.trim();
+  return trimmed.length > 0 && isValidConfirmationRedirectUrl(trimmed);
 }
 
 /** Map API confirmation layout question into editor state. */

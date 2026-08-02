@@ -1,7 +1,11 @@
 import { useIntl } from "react-intl";
 import { FiInfo } from "react-icons/fi";
+import { FieldErrorMessage, SyncfusionInput } from "@jadwalh-field/ui";
 import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
-import { hasConfirmationRedirect } from "./form-builder-confirmation";
+import {
+  hasConfirmationRedirect,
+  isValidConfirmationRedirectUrl,
+} from "./form-builder-confirmation";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
 import { FormQuestionType } from "./form-question-type-enum";
 
@@ -19,6 +23,9 @@ export function FormBuilderConfirmationEditor({
 }: FormBuilderConfirmationEditorProps) {
   const intl = useIntl();
   const redirectActive = hasConfirmationRedirect(config);
+  const redirectTrimmed = config.redirectUrl.trim();
+  const redirectUrlInvalid =
+    redirectTrimmed.length > 0 && !isValidConfirmationRedirectUrl(config.redirectUrl);
 
   const messageTitleLabel = intl.formatMessage({
     id: "settings.requestsBookings.confirmation.messageTitleLabel",
@@ -93,17 +100,29 @@ export function FormBuilderConfirmationEditor({
             })}
           </p>
         </div>
-        <FormBuilderQuestionPreview
-          embed
-          displayMode="live"
-          category="custom"
-          type={FormQuestionType.ShortAnswer}
-          questionTitle=""
-          hideQuestionTitle
-          placeholder={redirectUrlLabel}
-          textValue={config.redirectUrl}
-          onTextValueChange={(value) => onChange({ redirectUrl: value })}
-        />
+        <div className="w-full min-w-0">
+          <SyncfusionInput
+            fullWidth
+            type="url"
+            label={redirectUrlLabel}
+            value={config.redirectUrl}
+            change={(e: { value?: string }) =>
+              onChange({ redirectUrl: String(e.value ?? "") })
+            }
+            placeholder={intl.formatMessage({
+              id: "settings.requestsBookings.confirmation.redirectUrlPlaceholder",
+            })}
+            error={redirectUrlInvalid}
+          />
+          {redirectUrlInvalid ? (
+            <FieldErrorMessage
+              className="mt-1"
+              message={intl.formatMessage({
+                id: "settings.requestsBookings.confirmation.redirectUrlInvalid",
+              })}
+            />
+          ) : null}
+        </div>
       </div>
 
       <div className="flex gap-2 text-xs text-[#6B7280] leading-relaxed">

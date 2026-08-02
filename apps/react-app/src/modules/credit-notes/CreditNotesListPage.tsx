@@ -300,11 +300,11 @@ export function CreditNotesListPage() {
                       onClick={() => handleInvoiceClick(item)}
                       className="w-fit truncate cursor-pointer text-xs text-[#6B7280] whitespace-nowrap hover:underline"
                     >
-                      {item.invoiceNumber || "\u2014"}
+                      #{item.invoiceNumber || "\u2014"}
                     </button>
                   ) : (
                     <span className="text-xs text-[#6B7280] whitespace-nowrap">
-                      {item.invoiceNumber || "\u2014"}
+                      #{item.invoiceNumber || "\u2014"}
                     </span>
                   )}
                 </div>

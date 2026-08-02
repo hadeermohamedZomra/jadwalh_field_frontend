@@ -123,7 +123,10 @@ export function FormBuilderCanvasQuestionBlock({
             category={question.category}
             type={question.type}
             displayMode="focusOut"
-            showEmailMarketingConsent={question.type === "email"}
+            required={required}
+            showEmailMarketingConsent={
+              normalizeFormQuestionType(question.type) === FormQuestionType.Email
+            }
             embed
             hideQuestionTitle
             options={question.options}
@@ -209,7 +212,10 @@ export function FormBuilderCanvasQuestionBlock({
                   category={question.category}
                   type={question.type}
                   displayMode="focusIn"
-                  showEmailMarketingConsent={question.type === "email"}
+                  required={required}
+                  showEmailMarketingConsent={
+              normalizeFormQuestionType(question.type) === FormQuestionType.Email
+            }
                   embed
                   hideQuestionTitle
                   options={question.options}
@@ -272,7 +278,10 @@ export function FormBuilderCanvasQuestionBlock({
           category={question.category}
           type={question.type}
           displayMode="idle"
-          showEmailMarketingConsent={false}
+          required={required}
+          showEmailMarketingConsent={
+            normalizeFormQuestionType(question.type) === FormQuestionType.Email
+          }
           embed
           hideQuestionTitle
           options={question.options}

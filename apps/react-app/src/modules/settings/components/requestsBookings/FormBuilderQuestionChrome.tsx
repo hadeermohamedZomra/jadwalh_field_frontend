@@ -39,6 +39,47 @@ export function AreaDimensionFields({
   );
 }
 
+export function FormBuilderAddressPreviewFields({
+  inputDisabled,
+}: {
+  inputDisabled: boolean;
+}) {
+  const intl = useIntl();
+  const label = (id: string) => intl.formatMessage({ id });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <SyncfusionInput
+        fullWidth
+        disabled={inputDisabled}
+        label={label("settings.requestsBookings.preview.streetPlaceholder")}
+      />
+      <SyncfusionInput
+        fullWidth
+        disabled={inputDisabled}
+        label={label("settings.requestsBookings.preview.addressUnitOptional")}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <SyncfusionInput
+          fullWidth
+          disabled={inputDisabled}
+          label={label("settings.requestsBookings.preview.cityPlaceholder")}
+        />
+        <SyncfusionInput
+          fullWidth
+          disabled={inputDisabled}
+          label={label("settings.requestsBookings.preview.provincePlaceholder")}
+        />
+        <SyncfusionInput
+          fullWidth
+          disabled={inputDisabled}
+          label={label("settings.requestsBookings.preview.postalCodeLabel")}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function QuestionTitleHeading({ title }: { title: string }) {
   return <p className="text-sm font-medium text-[#374151] mb-3">{title}</p>;
 }
