@@ -699,7 +699,7 @@
   "quotes.detail.unarchive": "إلغاء الأرشفة",
   "quotes.detail.previewAsClient": "معاينة كعميل",
   "quotes.detail.printOrSavePdf": "طباعة / حفظ كـ PDF",
-  "quotes.detail.previewComingSoon": "المعاينة غير متاحة حالياً.",
+  "quotes.detail.previewUnavailable": "معاينة مركز العميل غير متاحة لهذا العرض.",
   "quotes.detail.collectSignature": "جمع التوقيع",
   "quotes.detail.collectSignatureModalTitle": "جمع التوقيع",
   "quotes.detail.collectSignatureWriteHint": "اكتب التوقيع",

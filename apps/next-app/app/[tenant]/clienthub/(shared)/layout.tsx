@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { useParams } from 'next/navigation'
+import { useParams, useSearchParams } from 'next/navigation'
 import { useSelector } from 'react-redux'
 import { AppShell } from '@/app/components/AppShell'
 import { ClientHubProfileLoader } from '@/app/components/ClientHubProfileLoader'
@@ -10,6 +10,7 @@ import {
   selectAuthTenant,
   selectIsAuthenticated,
 } from '@/app/store/auth.slice'
+import { isClientHubPreview } from '@/app/utils/client-hub-preview'
 
 export default function ClientHubSharedLayout({
   children,
@@ -18,6 +19,7 @@ export default function ClientHubSharedLayout({
 }) {
   const params = useParams()
   const tenant = params.tenant as string
+  const searchParams = useSearchParams()
   const { isRTL } = useLang()
   const isAuthenticated = useSelector(selectIsAuthenticated)
   const authTenant = useSelector(selectAuthTenant)
@@ -27,8 +29,10 @@ export default function ClientHubSharedLayout({
     setHydrated(true)
   }, [])
 
+  const isPreview = isClientHubPreview(searchParams)
+
   const showAppShell =
-    hydrated && isAuthenticated && authTenant === tenant
+    !isPreview && hydrated && isAuthenticated && authTenant === tenant
 
   if (!hydrated) {
     return null

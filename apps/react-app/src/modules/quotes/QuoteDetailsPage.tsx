@@ -6,6 +6,7 @@ import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
+import { getAuthTenant } from "@jadwalh-field/utils";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
@@ -22,7 +23,8 @@ import {
   useDeleteQuoteMutation,
 } from "@/services/quote-service";
 import { useGetProfileData } from "@/services/client-service";
-import { settingsService } from "@/services/settings-service";
+import { settingsService, useGetClientHubSettings } from "@/services/settings-service";
+import { buildClientHubQuotePreviewUrl } from "./client-hub-preview";
 import {
   globalService,
   useCreateProductService,
@@ -398,6 +400,7 @@ export function QuoteDetailsPage() {
     useState<SendQuoteEmailDefaultsBundle | null>(null);
   const { data: profileData, refetch: refetchProfileData } =
     useGetProfileData();
+  const { data: clientHubSettings } = useGetClientHubSettings();
   const pendingSendEmailAfterVerifyRef = useRef(false);
   const openSendEmailFromNavigationRef = useRef(
     locationState?.openSendEmail === true,
@@ -553,8 +556,29 @@ export function QuoteDetailsPage() {
   }, [numericId]);
 
   const handlePreview = useCallback(() => {
-    toast.info(intl.formatMessage({ id: "quotes.detail.previewComingSoon" }));
-  }, [intl]);
+    const uuid = quote?.uuid;
+    const loginUrl = clientHubSettings?.client_hub_login_url;
+    const tenant = getAuthTenant();
+    if (!uuid || !loginUrl || !tenant) {
+      toast.warn(intl.formatMessage({ id: "quotes.detail.previewUnavailable" }));
+      return;
+    }
+    let origin = "";
+    try {
+      origin = new URL(loginUrl).origin;
+    } catch {
+      origin = "";
+    }
+    if (!origin) {
+      toast.warn(intl.formatMessage({ id: "quotes.detail.previewUnavailable" }));
+      return;
+    }
+    window.open(
+      buildClientHubQuotePreviewUrl(origin, tenant, uuid),
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, [quote?.uuid, clientHubSettings?.client_hub_login_url, intl]);
 
   const handlePrint = openQuotePdfInNewTab;
 

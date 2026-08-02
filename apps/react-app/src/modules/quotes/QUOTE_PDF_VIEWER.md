@@ -15,7 +15,7 @@ The solution is a dedicated in-app route (`/quotes/:quoteId/pdf`) that re-fetche
 | UI action | Menu label (i18n key) | Handler | Behavior |
 |-----------|----------------------|---------|----------|
 | Quote detail → More → **Print / Save as PDF** | `quotes.detail.printOrSavePdf` | `handlePrint` in `QuoteDetailsPage.tsx` | Opens `/quotes/{id}/pdf` in a new tab |
-| Quote detail → More → **Preview as client** | `quotes.detail.previewAsClient` | `handlePreview` | Shows a “coming soon” toast — **not** wired to the PDF viewer |
+| Quote detail → More → **Preview as client** | `quotes.detail.previewAsClient` | `handlePreview` | Opens `{clientHubOrigin}/{tenant}/clienthub/quotes/{uuid}?preview=1` in a new tab (see below) |
 
 Wiring chain:
 
@@ -161,6 +161,22 @@ Three layers prevent stale PDFs:
 2. **No query cache** — `staleTime: 0`, `gcTime: 0`, `refetchOnMount: "always"`.
 3. **No HTTP cache** — Every API call uses a unique `_=` timestamp and `cache: "no-store"`.
 
+## Preview as client (Client Hub)
+
+`handlePreview` in `QuoteDetailsPage.tsx` opens the Client Hub quote detail in a new tab in bare preview mode:
+
+```
+QuoteDetailsHeaderActions (preview_as_client)
+  → onPreview
+  → QuoteDetailsPage.handlePreview()
+  → window.open(`{origin}/{tenant}/clienthub/quotes/{uuid}?preview=1`, "_blank")
+```
+
+- `origin` = origin of `client_hub_login_url` from `useGetClientHubSettings()`.
+- `{tenant}` = current staff tenant (`getAuthTenant()`).
+- `{uuid}` = quote `uuid` from the show/view API (`mapApiToQuoteListItem` → `flat.uuid`).
+- If the quote has no `uuid`, or `client_hub_login_url`/tenant is missing, a warning toast (`quotes.detail.previewUnavailable`) is shown instead.
+
 ## Related code (separate flow)
 
 `SendQuoteEmailModal` also calls `fetchQuotePdfAsBlob`, but opens a one-time `blob:` URL directly (revoked after 60 seconds). That path does **not** use `QuotePdfViewerPage` and does not support refresh. The shared fetcher and `QuotePdfError` are backward compatible with that modal.
@@ -184,4 +200,4 @@ Three layers prevent stale PDFs:
 2. Refresh that tab → Network tab shows a new `GET …/pdf?_={newTimestamp}` (not from disk cache).
 3. Edit the quote in another tab, refresh the PDF tab → updated content appears on first refresh.
 4. Open `/quotes/999999/pdf` → not-found error with Try again.
-5. **Preview as client** still shows the coming-soon toast only.
+5. **Preview as client** opens the Client Hub quote in a new tab with `?preview=1` (bare, read-only). If the quote `uuid` or Client Hub login URL is missing, a warning toast appears instead.

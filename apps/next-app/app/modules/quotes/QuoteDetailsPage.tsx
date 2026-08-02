@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useRouter, useParams } from 'next/navigation'
+import { useRouter, useParams, useSearchParams } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Download, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { StatusPill } from '@/app/components/StatusPill'
@@ -16,9 +16,14 @@ import { useLayout } from '@/app/contexts/LayoutContext'
 import { useLang } from '@/app/contexts/LangContext'
 import { useTenant } from '@/app/hooks/useTenant'
 import { useProfileCurrencyLabel } from '@/app/hooks/useProfileCurrencyLabel'
-import { useQuoteDetail } from '@/app/services'
+import { QuoteDetailError, useQuoteDetail } from '@/app/services'
 import { useSelector } from 'react-redux'
 import { selectClientHubSettings } from '@/app/store/profile.slice'
+import {
+  selectAuthTenant,
+  selectIsAuthenticated,
+} from '@/app/store/auth.slice'
+import { isClientHubPreview } from '@/app/utils/client-hub-preview'
 import { QuoteDetailSkeleton } from './QuoteDetailSkeleton'
 import { QuotesAccessDeniedPage } from './QuotesAccessDeniedPage'
 import { ApproveQuoteModal } from './ApproveQuoteModal'
@@ -63,17 +68,47 @@ export function QuoteDetailsPage() {
   const router = useRouter()
   const params = useParams()
   const quoteId = params?.quoteId as string
+  const searchParams = useSearchParams()
   const { t } = useTranslation()
-  const { path } = useTenant()
+  const { path, tenant } = useTenant()
   const { lang, isRTL } = useLang()
   const currencyLabel = useProfileCurrencyLabel()
   const clientHubSettings = useSelector(selectClientHubSettings)
   const settingsReady = clientHubSettings != null
+  const isAuthenticated = useSelector(selectIsAuthenticated)
+  const authTenant = useSelector(selectAuthTenant)
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
+
+  const isPreview = isClientHubPreview(searchParams)
+  const hasValidSession =
+    isAuthenticated && authTenant === tenant
+
+  useEffect(() => {
+    if (hydrated && !isPreview && !hasValidSession) {
+      router.replace(path('/clienthub/login'))
+    }
+  }, [hydrated, isPreview, hasValidSession, path, router])
 
   const { setHideSidebar } = useLayout()
-  const { data: quote, isPending, isError } = useQuoteDetail(quoteId, {
-    enabled: settingsReady && !!clientHubSettings.show_quotes_invoices_menu,
-  })
+  const { data: quote, isPending, isError, error } = useQuoteDetail(
+    tenant,
+    quoteId,
+    {
+      enabled:
+        isPreview ||
+        (settingsReady && !!clientHubSettings.show_quotes_invoices_menu),
+    },
+  )
+  const errorKind =
+    error instanceof QuoteDetailError
+      ? error.kind
+      : isError
+        ? 'error'
+        : null
 
   const [selectedLineIds, setSelectedLineIds] = useState<Set<string>>(new Set())
   const [approveModalOpen, setApproveModalOpen] = useState(false)
@@ -93,9 +128,10 @@ export function QuoteDetailsPage() {
   }, [quote])
 
   useEffect(() => {
+    if (isPreview || !hasValidSession) return
     setHideSidebar(true)
     return () => setHideSidebar(false)
-  }, [setHideSidebar])
+  }, [setHideSidebar, isPreview, hasValidSession])
 
   const handleBack = useCallback(() => {
     router.push(path('/clienthub/quotes'))
@@ -155,11 +191,11 @@ export function QuoteDetailsPage() {
 
   const statusKey = quote?.status_key ?? QUOTE_STATUS_KEY.Draft
   const isAwaiting = statusKey === QUOTE_STATUS_KEY.AwaitingResponse
-  const showApprove = isAwaiting
+  const showApprove = isAwaiting && !isPreview
   const showRequestChanges =
-    isAwaiting && !!clientHubSettings?.allow_request_changes_on_quote
+    isAwaiting && !isPreview && !!clientHubSettings?.allow_request_changes_on_quote
   const showActions = showApprove || showRequestChanges
-  const showOptionalToggles = isAwaiting
+  const showOptionalToggles = isAwaiting && !isPreview
   const statusLabel = t(quoteStatusI18nKey(statusKey))
 
   const computedFinancials = useMemo(() => {
@@ -187,15 +223,23 @@ export function QuoteDetailsPage() {
       (quote.deposit.schedule_rows?.length ?? 0) > 0,
   )
 
-  if (!settingsReady) {
-    return (
-      <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
-        <QuoteDetailSkeleton />
-      </div>
-    )
+  if (!isPreview) {
+    if (!hydrated || !hasValidSession) {
+      return null
+    }
+    if (!settingsReady) {
+      return (
+        <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
+          <QuoteDetailSkeleton />
+        </div>
+      )
+    }
+    if (!clientHubSettings.show_quotes_invoices_menu) {
+      return <QuotesAccessDeniedPage />
+    }
   }
 
-  if (!clientHubSettings.show_quotes_invoices_menu) {
+  if (errorKind === 'forbidden') {
     return <QuotesAccessDeniedPage />
   }
 
@@ -241,42 +285,50 @@ export function QuoteDetailsPage() {
 
   return (
     <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
-      <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-[#EEEEEE] px-4 py-3 md:mx-0 md:px-0">
-        <button
-          onClick={handleBack}
-          aria-label="Back"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-gray-700 hover:bg-gray-100"
-        >
-          {isRTL ? (
-            <ArrowRight size={20} strokeWidth={1.8} />
-          ) : (
-            <ArrowLeft size={20} strokeWidth={1.8} />
-          )}
-        </button>
-        <h1 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-gray-900 sm:text-[20px]">
-          {isPending ? (
-            <span className="inline-block h-5 w-32 max-w-full animate-pulse rounded bg-gray-200 sm:w-48" />
-          ) : (
-            t('quotes.details.title')
-          )}
-        </h1>
+      {!isPreview ? (
+        <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-[#EEEEEE] px-4 py-3 md:mx-0 md:px-0">
+          <button
+            onClick={handleBack}
+            aria-label="Back"
+            className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-gray-700 hover:bg-gray-100"
+          >
+            {isRTL ? (
+              <ArrowRight size={20} strokeWidth={1.8} />
+            ) : (
+              <ArrowLeft size={20} strokeWidth={1.8} />
+            )}
+          </button>
+          <h1 className="min-w-0 flex-1 truncate text-base font-bold tracking-tight text-gray-900 sm:text-[20px]">
+            {isPending ? (
+              <span className="inline-block h-5 w-32 max-w-full animate-pulse rounded bg-gray-200 sm:w-48" />
+            ) : (
+              t('quotes.details.title')
+            )}
+          </h1>
 
-        <button
-          type="button"
-          onClick={handleOpenPdf}
-          disabled={isPending || isError}
-          className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4 sm:text-sm"
-        >
-          <Download size={14} strokeWidth={1.8} className="shrink-0 sm:size-4" />
-          <span className="truncate">{t('quotes.details.downloadPdf')}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={handleOpenPdf}
+            disabled={isPending || isError}
+            className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4 sm:text-sm"
+          >
+            <Download size={14} strokeWidth={1.8} className="shrink-0 sm:size-4" />
+            <span className="truncate">{t('quotes.details.downloadPdf')}</span>
+          </button>
+        </div>
+      ) : null}
 
       <div className="relative">
         <div className="flex flex-col gap-6">
         {isPending ? (
           <QuoteDetailSkeleton />
-        ) : isError ? (
+        ) : errorKind === 'notFound' ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-20 text-center">
+            <p className="text-base font-medium text-gray-900">
+              {t('quotes.details.notFound')}
+            </p>
+          </div>
+        ) : errorKind === 'error' ? (
           <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-6 py-20 text-center">
             <p className="text-base font-medium text-gray-900">
               {t('quotes.details.loadError')}

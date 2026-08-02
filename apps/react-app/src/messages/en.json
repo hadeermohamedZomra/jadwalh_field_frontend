@@ -690,7 +690,7 @@
   "quotes.detail.unarchive": "Un-Archive",
   "quotes.detail.previewAsClient": "Preview as Client",
   "quotes.detail.printOrSavePdf": "Print or Save as PDF",
-  "quotes.detail.previewComingSoon": "Preview is not available yet.",
+  "quotes.detail.previewUnavailable": "Client Hub preview is not available for this quote.",
   "quotes.detail.collectSignature": "Collect Signature",
   "quotes.detail.collectSignatureModalTitle": "Collect Signature",
   "quotes.detail.collectSignatureWriteHint": "Write signature",

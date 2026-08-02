@@ -208,6 +208,10 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     >,
   );
   const id = Number(flat.id ?? flat.quote_id) || 0;
+  const uuid =
+    flat.uuid != null && String(flat.uuid).trim() !== ""
+      ? String(flat.uuid).trim()
+      : undefined;
   const quoteStatus = resolveQuoteStatus({
     status_key: flat.status_key,
     status_value: flat.status_value,
@@ -399,6 +403,7 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 
   return {
     id,
+    ...(uuid ? { uuid } : {}),
     status: quoteStatus.status,
     statusKey: quoteStatus.statusKey,
     statusLabel: quoteStatus.statusLabel,
