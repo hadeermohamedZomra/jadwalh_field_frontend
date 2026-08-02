@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { MapPin, BadgeCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BlackTooltip } from "@jadwalh-field/ui";
@@ -9,6 +9,7 @@ import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useAppointments } from "@/app/services";
 import { mapStatusToVariant } from "@/app/services/appointment-service";
 import { useTenant } from "@/app/hooks/useTenant";
+import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
 import type { Appointment } from "./types";
 
 export interface AppointmentsPageListProps {
@@ -46,20 +47,13 @@ export function AppointmentsPageList({
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || !hasNextPage || isFetchingNextPage) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) void fetchNextPage();
-      },
-      { rootMargin: "100px", threshold: 0.1 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  useInfiniteScrollLoadMore({
+    loadMoreRef,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    itemCount: appointments.length,
+  });
 
   const showInitialSkeleton = isPending && appointments.length === 0;
   const isSearchFetching =
@@ -112,7 +106,7 @@ export function AppointmentsPageList({
 
         <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
 
-        {isFetchingNextPage && (
+        {hasNextPage && isFetchingNextPage && (
           <div className="flex justify-center py-4">
             <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
           </div>

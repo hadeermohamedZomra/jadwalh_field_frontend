@@ -5,6 +5,10 @@ import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
 import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
+import {
+  getInfiniteListNextPageParam,
+  parseListPageMeta,
+} from '../utils/list-pagination-meta'
 
 export interface GetAppointmentsParams {
   search?: string
@@ -115,13 +119,7 @@ async function fetchAppointmentsPage(
     ? (raw.data as VisitApiRow[])
     : []
 
-  const metaRaw = raw.meta as Record<string, unknown> | undefined
-  const meta: AppointmentsPageMeta = {
-    current_page: Number(metaRaw?.current_page) || 1,
-    last_page: Number(metaRaw?.last_page) || 1,
-    per_page: Number(metaRaw?.per_page) || 20,
-    total: Number(metaRaw?.total) || rows.length,
-  }
+  const meta = parseListPageMeta(body, rows.length) as AppointmentsPageMeta
 
   return {
     data: rows.map(mapVisitToAppointment),
@@ -142,15 +140,8 @@ export function useAppointments(
     placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
-      const m = lastPage.meta
-      if (m.current_page >= m.last_page) {
-        const calcLast = m.total > 0 && m.per_page > 0
-          ? Math.ceil(m.total / m.per_page)
-          : m.last_page
-        if (m.current_page >= calcLast) return undefined
-        return m.current_page + 1
-      }
-      return m.current_page + 1
+      if (lastPage.data.length === 0) return undefined
+      return getInfiniteListNextPageParam(lastPage.meta)
     },
   })
 }
