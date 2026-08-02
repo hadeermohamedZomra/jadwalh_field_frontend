@@ -146,6 +146,28 @@ export const router = createBrowserRouter([
                 ),
               },
               {
+                path: 'receipt-vouchers/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.receiptVoucherAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'receipt-vouchers/:voucherId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.receiptVoucherEdit.component}
+                  </RequirePermission>
+                ),
+              },
+              {
                 path: 'quotes/new',
                 element: (
                   <RequirePermission

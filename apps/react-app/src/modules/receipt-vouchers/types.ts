@@ -55,3 +55,47 @@ export interface ReceiptVouchersListMeta {
   limit: number;
   total: number;
 }
+
+/** Header fields for add/edit receipt voucher form (react-hook-form). */
+export interface AddReceiptVoucherFormData {
+  voucher_number: string;
+  description: string;
+  client_id: string;
+  issued_date: string;
+  voucher_amount: string;
+}
+
+/** Local allocation row on the form (not RHF). */
+export interface ReceiptVoucherAllocationRow {
+  /** Stable row key for React lists. */
+  rowId: string;
+  invoiceId: number;
+  invoiceNumber: string;
+  invoiceTitle?: string;
+  invoiceTotal: number;
+  issueDate: string | null;
+  invoiceBalance: number;
+  distributedAmount: number;
+}
+
+/** Create/update payload — ready for backend swap. */
+export interface ReceiptVoucherSavePayload {
+  voucher_number: string;
+  description?: string;
+  client_id: number;
+  client_name: string;
+  client_title?: string;
+  client_first_name?: string;
+  client_last_name?: string;
+  issued_date: string;
+  amount: number;
+  invoices: Array<{
+    invoice_id: number;
+    invoice_number: string;
+    invoice_title?: string;
+    invoice_total?: number;
+    issue_date?: string | null;
+    invoice_balance: number;
+    distributed_amount: number;
+  }>;
+}
