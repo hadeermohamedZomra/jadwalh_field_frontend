@@ -1,6 +1,7 @@
 'use client'
 
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import axios from 'axios'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
@@ -18,6 +19,44 @@ export class QuotePdfError extends Error {
     this.name = 'QuotePdfError'
     this.status = status
   }
+}
+
+export type QuoteDetailErrorKind = 'forbidden' | 'notFound' | 'error'
+
+export class QuoteDetailError extends Error {
+  kind: QuoteDetailErrorKind
+  status: number
+
+  constructor(kind: QuoteDetailErrorKind, status: number, message?: string) {
+    super(message ?? `Quote detail fetch failed (${status})`)
+    this.name = 'QuoteDetailError'
+    this.kind = kind
+    this.status = status
+  }
+}
+
+function classifyQuoteDetailError(err: unknown): QuoteDetailError {
+  if (err instanceof QuoteDetailError) return err
+
+  const status = axios.isAxiosError(err)
+    ? Number(err.response?.status ?? 0)
+    : 0
+  const message =
+    axios.isAxiosError(err) &&
+    typeof err.response?.data === 'object' &&
+    err.response.data != null &&
+    'message' in err.response.data &&
+    typeof (err.response.data as { message?: unknown }).message === 'string'
+      ? (err.response.data as { message: string }).message
+      : undefined
+
+  if (status === 403 || status === 401) {
+    return new QuoteDetailError('forbidden', status || 403, message)
+  }
+  if (status === 404) {
+    return new QuoteDetailError('notFound', 404, message)
+  }
+  return new QuoteDetailError('error', status || 0, message)
 }
 
 export interface GetQuotesParams {
@@ -64,25 +103,33 @@ function mapQuoteApiRow(row: QuoteApiRow): Quote {
   }
 }
 
-async function fetchQuoteDetail(uuid: string): Promise<QuoteDetail> {
-  const tenant = getAuthTenant()
-  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${uuid}`
-  const { data: body } = await instance.get(url)
-  const payload = (body ?? {}) as Record<string, unknown>
-  let nested =
-    payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
-      ? (payload.data as Record<string, unknown>)
-      : payload
-  // Some client-hub responses nest the quote under a second `data` key
-  if (
-    nested.data &&
-    typeof nested.data === 'object' &&
-    !Array.isArray(nested.data) &&
-    (nested.uuid == null && nested.status == null)
-  ) {
-    nested = nested.data as Record<string, unknown>
+async function fetchQuoteDetail(
+  tenant: string,
+  uuid: string,
+): Promise<QuoteDetail> {
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/quotes/${encodeURIComponent(uuid)}`
+  try {
+    const { data: body } = await instance.get(url, {
+      skipGlobalErrorToast: true,
+    })
+    const payload = (body ?? {}) as Record<string, unknown>
+    let nested =
+      payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+        ? (payload.data as Record<string, unknown>)
+        : payload
+    // Some client-hub responses nest the quote under a second `data` key
+    if (
+      nested.data &&
+      typeof nested.data === 'object' &&
+      !Array.isArray(nested.data) &&
+      (nested.uuid == null && nested.status == null)
+    ) {
+      nested = nested.data as Record<string, unknown>
+    }
+    return mapQuoteDetail(nested)
+  } catch (err: unknown) {
+    throw classifyQuoteDetailError(err)
   }
-  return mapQuoteDetail(nested)
 }
 
 export async function fetchQuotePdfAsBlob(
@@ -124,13 +171,15 @@ export async function fetchQuotePdfAsBlob(
 }
 
 export function useQuoteDetail(
+  tenant: string,
   uuid: string | undefined,
   options?: { enabled?: boolean },
 ) {
   return useQuery({
-    queryKey: ['quotes', 'detail', uuid],
-    queryFn: () => fetchQuoteDetail(uuid!),
-    enabled: !!uuid && options?.enabled !== false,
+    queryKey: ['quotes', 'detail', tenant, uuid],
+    queryFn: () => fetchQuoteDetail(tenant, uuid!),
+    enabled: !!tenant && !!uuid && options?.enabled !== false,
+    retry: false,
   })
 }
 

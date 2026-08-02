@@ -22,6 +22,8 @@ export interface PaymentSchedule {
 
 export interface QuoteListItem {
   id: number;
+  /** UUID from the show/view API — used for Client Hub "Preview as Client" links. */
+  uuid?: string;
   status: StatusBadgeStatus;
   statusKey: number;
   statusLabel: string;

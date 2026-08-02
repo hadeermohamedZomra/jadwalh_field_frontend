@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { FiAlertTriangle, FiLoader } from 'react-icons/fi'
 import { useLayout } from '@/app/contexts/LayoutContext'
+import { useTenant } from '@/app/hooks/useTenant'
 import {
   getAuthTenant,
   getAuthToken,
@@ -32,6 +33,7 @@ export function QuotePdfViewerPage() {
   const params = useParams()
   const searchParams = useSearchParams()
   const quoteId = (params?.quoteId as string) || ''
+  const { tenant } = useTenant()
   const lang = resolveLanguage(searchParams)
   const numberFromQuery = searchParams.get('number')
   const { t } = useTranslation()
@@ -47,7 +49,7 @@ export function QuotePdfViewerPage() {
   // Only fetch detail when the quote number wasn't passed from the details page.
   const needsQuoteDetail = !sanitizeQuoteNumber(numberFromQuery)
   const { data: quote, isError: isQuoteError, isPending: isQuotePending } =
-    useQuoteDetail(validId, { enabled: needsQuoteDetail })
+    useQuoteDetail(tenant, validId, { enabled: needsQuoteDetail })
 
   const quoteNumber =
     sanitizeQuoteNumber(numberFromQuery) ||
