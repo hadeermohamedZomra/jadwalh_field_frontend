@@ -2896,6 +2896,9 @@
   "settings.requestsBookings.dismissField": "إغلاق محرر الحقل",
   "settings.requestsBookings.reorderQuestion": "إعادة ترتيب السؤال",
   "settings.requestsBookings.reorderSection": "إعادة ترتيب القسم",
+  "settings.requestsBookings.moveSectionUp": "نقل لأعلى",
+  "settings.requestsBookings.moveSectionDown": "نقل لأسفل",
+  "settings.requestsBookings.sectionActions": "إجراءات القسم",
   "settings.requestsBookings.layoutToolbar": "خيارات التخطيط",
   "settings.requestsBookings.emailMarketingConsent": "أرغب في تلقي رسائل تسويقية عبر البريد. يمكن إلغاء الاشتراك في أي وقت.",
   "settings.requestsBookings.preview.selectServicePlaceholder": "اختر خدمة"

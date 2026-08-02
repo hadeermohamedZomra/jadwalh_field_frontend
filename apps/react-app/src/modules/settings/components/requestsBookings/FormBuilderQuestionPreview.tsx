@@ -176,13 +176,14 @@ export function FormBuilderQuestionPreview({
           })}
         </div>
       ) : null}
-      {showEmailMarketingConsent &&
-      (isLive || isFocusIn || displayMode === "focusOut" || displayMode === "idle") ? (
-        <div className="mt-3">
+      {showEmailMarketingConsent ? (
+        <div className={`mt-3 ${isLive ? "" : "pointer-events-none"}`}>
           <SyncfusionCheckbox
-            disabled={!(isLive || isFocusIn || displayMode === "focusOut" || displayMode === "idle")}
+            disabled={!isLive}
             checked={emailMarketingConsent}
-            change={() => setEmailMarketingConsent((v) => !v)}
+            change={
+              isLive ? () => setEmailMarketingConsent((v) => !v) : undefined
+            }
             label={intl.formatMessage({ id: "settings.requestsBookings.emailMarketingConsent" })}
           />
         </div>

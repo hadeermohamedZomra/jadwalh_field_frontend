@@ -2892,6 +2892,9 @@
   "settings.requestsBookings.dismissField": "Close field editor",
   "settings.requestsBookings.reorderQuestion": "Reorder question",
   "settings.requestsBookings.reorderSection": "Reorder section",
+  "settings.requestsBookings.moveSectionUp": "Move up",
+  "settings.requestsBookings.moveSectionDown": "Move down",
+  "settings.requestsBookings.sectionActions": "Section actions",
   "settings.requestsBookings.layoutToolbar": "Layout options",
   "settings.requestsBookings.emailMarketingConsent": "I'd like to receive marketing emails from my business. Unsubscribe at any time.",
   "settings.requestsBookings.preview.selectServicePlaceholder": "Select a service"

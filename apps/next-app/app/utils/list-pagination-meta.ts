@@ -20,6 +20,42 @@ function readMetaRecord(raw: Record<string, unknown>): Record<string, unknown> |
   return undefined
 }
 
+/** Laravel paginator fields often sit on the JSON root next to `data`. */
+function readRootPaginationFields(raw: Record<string, unknown>): Record<string, unknown> {
+  const keys = [
+    'current_page',
+    'currentPage',
+    'page',
+    'last_page',
+    'lastPage',
+    'total_pages',
+    'per_page',
+    'perPage',
+    'limit',
+    'page_size',
+    'pageSize',
+    'total',
+    'total_count',
+    'totalCount',
+    'from',
+    'to',
+  ] as const
+
+  const out: Record<string, unknown> = {}
+  for (const key of keys) {
+    if (raw[key] !== undefined && raw[key] !== null) {
+      out[key] = raw[key]
+    }
+  }
+  return out
+}
+
+function mergePaginationSources(raw: Record<string, unknown>): Record<string, unknown> {
+  const root = readRootPaginationFields(raw)
+  const nested = readMetaRecord(raw) ?? {}
+  return { ...root, ...nested }
+}
+
 /** Normalize Laravel-style list meta from assorted response shapes. */
 export function parseListPageMeta(
   body: unknown,
@@ -30,7 +66,7 @@ export function parseListPageMeta(
       ? (body as Record<string, unknown>)
       : {}
 
-  const metaRaw = readMetaRecord(raw) ?? {}
+  const metaRaw = mergePaginationSources(raw)
 
   const per_page =
     Number(

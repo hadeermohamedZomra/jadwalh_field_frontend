@@ -558,6 +558,19 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     });
   }, []);
 
+  const moveSection = useCallback((sectionId: string, direction: -1 | 1) => {
+    setSections((prev) => {
+      const oldIdx = prev.findIndex((s) => s.id === sectionId);
+      if (oldIdx === -1) return prev;
+      const newIdx = oldIdx + direction;
+      if (newIdx < 0 || newIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(oldIdx, 1);
+      copy.splice(newIdx, 0, item);
+      return copy;
+    });
+  }, []);
+
   const handleDragEnd = (event: DragEndEvent) => {
     setActiveDrag(null);
     setActiveSectionDrag(null);
@@ -853,6 +866,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               questionSortIdsBySection={questionSortIdsBySection}
               onDeleteSection={deleteSection}
               onUpdateSectionTitle={updateSectionTitle}
+              onMoveSection={moveSection}
               onDeleteQuestion={deleteQuestion}
               onAddSection={addSection}
               focusedQuestion={focusedQuestion}

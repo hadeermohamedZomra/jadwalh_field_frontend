@@ -3,7 +3,8 @@ import { useDndContext, useDroppable } from "@dnd-kit/core";
 import { useSortable, SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useIntl } from "react-intl";
-import { FiPlus, FiTrash2, FiMenu, FiEdit3, FiX } from "react-icons/fi";
+import { FiPlus, FiTrash2, FiMenu, FiEdit3, FiX, FiMoreHorizontal, FiArrowUp, FiArrowDown } from "react-icons/fi";
+import { DropdownMenu } from "@jadwalh-field/ui";
 import {
   ADD_SECTION_DRAG_ID,
   FORM_CANVAS_DROP_ID,
@@ -45,6 +46,7 @@ interface FormBuilderCanvasProps {
   questionSortIdsBySection: Record<string, string[]>;
   onDeleteSection: (sectionId: string) => void;
   onUpdateSectionTitle: (sectionId: string, title: string) => void;
+  onMoveSection: (sectionId: string, direction: -1 | 1) => void;
   onDeleteQuestion: (sectionId: string, questionId: string) => void;
   onAddSection: (afterIndex: number) => void;
   focusedQuestion: { sectionId: string; questionId: string; mode: "in" | "out" } | null;
@@ -118,6 +120,7 @@ export function FormBuilderCanvas({
   questionSortIdsBySection,
   onDeleteSection,
   onUpdateSectionTitle,
+  onMoveSection,
   onDeleteQuestion,
   onAddSection,
   focusedQuestion,
@@ -206,9 +209,12 @@ export function FormBuilderCanvas({
                 />
                 <SortableSection
                   section={section}
+                  sectionIndex={sectionIndex}
+                  sectionCount={sections.length}
                   questionSortIds={questionSortIdsBySection[section.id] ?? []}
                   onDeleteSection={onDeleteSection}
                   onUpdateSectionTitle={onUpdateSectionTitle}
+                  onMoveSection={onMoveSection}
                   onDeleteQuestion={onDeleteQuestion}
                   focusedQuestion={focusedQuestion}
                   onQuestionFocusIn={onQuestionFocusIn}
@@ -333,11 +339,79 @@ function QuestionGapDropZone({
   );
 }
 
+function SectionActionsMenu({
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
+}: {
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+}) {
+  const intl = useIntl();
+  if (!canMoveUp && !canMoveDown) return null;
+
+  return (
+    <DropdownMenu
+      width={200}
+      trigger={
+        <button
+          type="button"
+          className="shrink-0 flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer bg-transparent border-0"
+          aria-label={intl.formatMessage({
+            id: "settings.requestsBookings.sectionActions",
+          })}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <FiMoreHorizontal size={16} />
+        </button>
+      }
+    >
+      {(close) => (
+        <div className="py-1">
+          {canMoveUp ? (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onMoveUp();
+              }}
+              className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+            >
+              <FiArrowUp size={14} className="shrink-0 text-gray-500" />
+              {intl.formatMessage({ id: "settings.requestsBookings.moveSectionUp" })}
+            </button>
+          ) : null}
+          {canMoveDown ? (
+            <button
+              type="button"
+              onClick={() => {
+                close();
+                onMoveDown();
+              }}
+              className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+            >
+              <FiArrowDown size={14} className="shrink-0 text-gray-500" />
+              {intl.formatMessage({ id: "settings.requestsBookings.moveSectionDown" })}
+            </button>
+          ) : null}
+        </div>
+      )}
+    </DropdownMenu>
+  );
+}
+
 function SortableSection({
   section,
+  sectionIndex,
+  sectionCount,
   questionSortIds,
   onDeleteSection,
   onUpdateSectionTitle,
+  onMoveSection,
   onDeleteQuestion,
   focusedQuestion,
   focusedSection,
@@ -358,9 +432,12 @@ function SortableSection({
   onStartEditingTitleConsumed,
 }: {
   section: FormBuilderCanvasSection;
+  sectionIndex: number;
+  sectionCount: number;
   questionSortIds: string[];
   onDeleteSection: (sectionId: string) => void;
   onUpdateSectionTitle: (sectionId: string, title: string) => void;
+  onMoveSection: (sectionId: string, direction: -1 | 1) => void;
   onDeleteQuestion: (sectionId: string, questionId: string) => void;
   focusedQuestion: { sectionId: string; questionId: string; mode: "in" | "out" } | null;
   focusedSection: { sectionId: string; mode: "in" | "out" } | null;
@@ -470,6 +547,9 @@ function SortableSection({
       </p>
     );
 
+  const canMoveSectionUp = sectionIndex > 0;
+  const canMoveSectionDown = sectionIndex < sectionCount - 1;
+
   const sectionCard = (
     <div
       ref={setNodeRef}
@@ -531,9 +611,17 @@ function SortableSection({
           onClick={beginEditingTitle}
           className="shrink-0 text-[#9CA3AF] hover:text-[#6B7280] cursor-pointer bg-transparent border-0 p-0"
           title={intl.formatMessage({ id: "settings.requestsBookings.renameSection" })}
+          onPointerDown={(e) => e.stopPropagation()}
         >
           <FiEdit3 size={14} />
         </button>
+
+        <SectionActionsMenu
+          canMoveUp={canMoveSectionUp}
+          canMoveDown={canMoveSectionDown}
+          onMoveUp={() => onMoveSection(section.id, -1)}
+          onMoveDown={() => onMoveSection(section.id, 1)}
+        />
 
         <button
           type="button"
