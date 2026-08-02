@@ -36,7 +36,7 @@ const clearBtnClass =
 const dashedLineClass =
   'pointer-events-none absolute inset-x-3 bottom-[22px] border-t border-dashed border-[#D1D5DB]'
 const padHintClass =
-  'pointer-events-none absolute inset-x-0 bottom-[6px] text-center text-[11px] text-[#9CA3AF]'
+  'pointer-events-none absolute bottom-[6px] left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap text-center text-[11px] text-[#9CA3AF]'
 const disclaimerClass = 'text-[11px] italic leading-[1.5] text-[#6B7280]'
 const textInputClass =
   'h-10 w-full rounded-[8px] border border-[#D1D5DB] px-3 text-[13px] text-[#111827] outline-none focus:border-black'
@@ -344,11 +344,11 @@ export function ApproveQuoteModal({
           border-bottom: 1px solid #E5E7EB !important;
         }
         .e-dialog.custom-modal-dialog.approve-quote-modal .e-dlg-content {
-          padding: 12px !important;
+          padding: 12px 12px 0 !important;
         }
         .e-dialog.custom-modal-dialog.approve-quote-modal .modal-scroll-footer {
           border-top: none !important;
-          padding: 0 12px 12px !important;
+          padding: 16px 12px 12px !important;
           margin-top: 0 !important;
         }
         .e-dialog.custom-modal-dialog.approve-quote-modal .approve-quote-modal-content > div:first-child {

@@ -4,13 +4,12 @@ import { useMemo, useRef } from "react";
 import { Calendar, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { InfiniteData } from "@tanstack/react-query";
-import { useSelector } from "react-redux";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useQuotes, type QuotesPageMeta } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
-import { selectCurrency } from "@/app/store/profile.slice";
+import { useProfileCurrencyLabel } from "@/app/hooks/useProfileCurrencyLabel";
 import type { Quote } from "./types";
 
 const statusVariantMap: Record<
@@ -45,14 +44,9 @@ export function QuotesPageList({
   hasActiveFilters,
   enabled,
 }: QuotesPageListProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { path } = useTenant();
-  const currency = useSelector(selectCurrency);
-  const currencyLabel = currency
-    ? i18n.language === "ar"
-      ? currency.symbol
-      : currency.code
-    : undefined;
+  const currencyLabel = useProfileCurrencyLabel() || undefined;
 
   const apiParams = useMemo(
     () => ({

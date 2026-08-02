@@ -24,7 +24,7 @@ const clearBtnClass =
 const dashedLineClass =
   "pointer-events-none absolute inset-x-3 bottom-[22px] border-t border-dashed border-[#D1D5DB]";
 const padHintClass =
-  "pointer-events-none absolute inset-x-0 bottom-[6px] text-center text-[11px] text-[#9CA3AF]";
+  "pointer-events-none absolute bottom-[6px] left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap text-center text-[11px] text-[#9CA3AF]";
 
 function refreshSignaturePad(signature: SignatureComponent | null | undefined) {
   signature?.refresh();

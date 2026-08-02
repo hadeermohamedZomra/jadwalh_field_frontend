@@ -213,14 +213,14 @@ function SignaturePreview({ requireSignature }: { requireSignature: boolean }) {
               </span>
             </div>
             {/* Signature pad: 84 px tall, relative for absolute children */}
-            <div className="relative h-[84px] rounded-[8px] border border-[#D1D5DB]">
-              <span className="absolute right-2 top-[6px] rounded-[4px] border border-[#D1D5DB] bg-white px-[6px] py-[1px] text-[11px] text-[#6B7280]">
+            <div className="relative h-[84px] overflow-hidden rounded-[8px] border border-[#D1D5DB]">
+              <span className="absolute end-2 top-[6px] rounded-[4px] border border-[#D1D5DB] bg-white px-[6px] py-[1px] text-[11px] text-[#6B7280]">
                 {intl.formatMessage({ id: "settings.clientHub.clear" })}
               </span>
               {/* Signature line: dashed, 22 px from bottom */}
-              <div className="absolute inset-x-3 bottom-[22px] border-t border-dashed border-[#D1D5DB]" />
-              {/* Hint text: 6 px from bottom */}
-              <span className="absolute inset-x-0 bottom-[6px] text-center text-[11px] text-[#9CA3AF]">
+              <div className="pointer-events-none absolute inset-x-3 bottom-[22px] border-t border-dashed border-[#D1D5DB]" />
+              {/* Hint text: centered under the line (matches client-hub approve modal) */}
+              <span className="pointer-events-none absolute bottom-[6px] left-1/2 z-[1] -translate-x-1/2 whitespace-nowrap text-center text-[11px] text-[#9CA3AF]">
                 {intl.formatMessage({
                   id: "settings.clientHub.writeSignature",
                 })}

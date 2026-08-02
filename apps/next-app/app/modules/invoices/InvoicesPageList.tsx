@@ -3,13 +3,12 @@
 import { useMemo, useRef } from "react";
 import { Calendar, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useSelector } from "react-redux";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
 import { useInvoices } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
-import { selectCurrency } from "@/app/store/profile.slice";
+import { useProfileCurrencyLabel } from "@/app/hooks/useProfileCurrencyLabel";
 import type { Invoice } from "./types";
 import { invoiceStatusVariantMap } from "./invoice-detail-types";
 
@@ -26,14 +25,9 @@ export function InvoicesPageList({
   hasActiveFilters,
   enabled,
 }: InvoicesPageListProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { path } = useTenant();
-  const currency = useSelector(selectCurrency);
-  const currencyLabel = currency
-    ? i18n.language === "ar"
-      ? currency.symbol
-      : currency.code
-    : undefined;
+  const currencyLabel = useProfileCurrencyLabel() || undefined;
 
   const apiParams = useMemo(
     () => ({

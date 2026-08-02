@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "@jadwalh-field/fonts/fonts.css";
+@import "react-toastify/dist/ReactToastify.css";
+@import "./providers/toastProvider.css";
 @source "../../../packages/ui";
 
 :root {

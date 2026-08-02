@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { ArrowLeft, ArrowRight, Download, FileText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'react-toastify'
 import { StatusPill } from '@/app/components/StatusPill'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
 import { DetailsSurface } from '@/app/components/DetailsSurface'
@@ -16,6 +15,7 @@ import {
 import { useLayout } from '@/app/contexts/LayoutContext'
 import { useLang } from '@/app/contexts/LangContext'
 import { useTenant } from '@/app/hooks/useTenant'
+import { useProfileCurrencyLabel } from '@/app/hooks/useProfileCurrencyLabel'
 import { useQuoteDetail } from '@/app/services'
 import { useSelector } from 'react-redux'
 import { selectClientHubSettings } from '@/app/store/profile.slice'
@@ -23,6 +23,7 @@ import { QuoteDetailSkeleton } from './QuoteDetailSkeleton'
 import { QuotesAccessDeniedPage } from './QuotesAccessDeniedPage'
 import { ApproveQuoteModal } from './ApproveQuoteModal'
 import { RequestChangesModal } from './RequestChangesModal'
+import { RequestChangesSuccessModal } from './RequestChangesSuccessModal'
 import {
   QUOTE_STATUS_KEY,
   computeQuoteFinancials,
@@ -46,13 +47,16 @@ const EM_DASH = '—'
 /** Section labels inside the quotation card — matches design: 12px / gray-500 */
 const SECTION_LABEL_CLASS = 'm-0 text-[12px] font-normal text-[var(--gray-500)]'
 
-function formatMoney(amount: number | null | undefined, currency = 'SAR'): string {
+function formatMoney(
+  amount: number | null | undefined,
+  currencyLabel: string,
+): string {
   if (amount == null || !Number.isFinite(amount)) return EM_DASH
   const formatted = amount.toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
-  return `${formatted} ${currency}`
+  return currencyLabel ? `${formatted} ${currencyLabel}` : formatted
 }
 
 export function QuoteDetailsPage() {
@@ -62,6 +66,7 @@ export function QuoteDetailsPage() {
   const { t } = useTranslation()
   const { path } = useTenant()
   const { lang, isRTL } = useLang()
+  const currencyLabel = useProfileCurrencyLabel()
   const clientHubSettings = useSelector(selectClientHubSettings)
   const settingsReady = clientHubSettings != null
 
@@ -73,6 +78,8 @@ export function QuoteDetailsPage() {
   const [selectedLineIds, setSelectedLineIds] = useState<Set<string>>(new Set())
   const [approveModalOpen, setApproveModalOpen] = useState(false)
   const [requestChangesModalOpen, setRequestChangesModalOpen] = useState(false)
+  const [requestChangesSuccessOpen, setRequestChangesSuccessOpen] =
+    useState(false)
 
   useEffect(() => {
     if (quote) {
@@ -124,9 +131,18 @@ export function QuoteDetailsPage() {
   }, [])
 
   const handleRequestChangesSuccess = useCallback(() => {
-    toast.success(t('quotes.requestChanges.success'))
+    setRequestChangesModalOpen(false)
+    setRequestChangesSuccessOpen(true)
+  }, [])
+
+  const handleCloseRequestChangesSuccess = useCallback(() => {
+    setRequestChangesSuccessOpen(false)
+  }, [])
+
+  const handleViewAllQuotes = useCallback(() => {
+    setRequestChangesSuccessOpen(false)
     router.push(path('/clienthub/quotes'))
-  }, [router, path, t])
+  }, [router, path])
 
   const toggleLine = useCallback((lineId: string) => {
     setSelectedLineIds((prev) => {
@@ -193,7 +209,7 @@ export function QuoteDetailsPage() {
             <div className="min-w-0">
               <span className="text-xs text-gray-500">{t('quotes.details.total')}</span>
               <div className="text-base font-bold tabular-nums text-gray-900 sm:text-lg">
-                {formatMoney(computedFinancials.total)}
+                {formatMoney(computedFinancials.total, currencyLabel)}
               </div>
             </div>
           ) : null}
@@ -275,7 +291,7 @@ export function QuoteDetailsPage() {
         ) : (
           <>
             {showActionsPanel ? (
-              <div className="lg:hidden">{renderActionsPanel()}</div>
+              <div className="min-[1271px]:hidden">{renderActionsPanel()}</div>
             ) : null}
 
             <SummaryCard
@@ -508,23 +524,11 @@ export function QuoteDetailsPage() {
                     <div className={`mb-3 ${SECTION_LABEL_CLASS}`}>
                       {t('quotes.details.signature')}
                     </div>
-                    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-                      <img
-                        src={quote.signature.image_url}
-                        alt={t('quotes.details.signature')}
-                        className="max-h-28 max-w-[220px] object-contain"
-                      />
-                      {quote.approved_at || quote.signature?.date ? (
-                        <div className="min-w-0">
-                          <div className={SECTION_LABEL_CLASS}>
-                            {t('quotes.details.approvedOn')}
-                          </div>
-                          <div className="mt-1.5 text-sm font-semibold text-gray-900">
-                            {quote.approved_at || quote.signature?.date}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
+                    <img
+                      src={quote.signature.image_url}
+                      alt={t('quotes.details.signature')}
+                      className="max-h-28 max-w-[220px] object-contain"
+                    />
                   </div>
                 ) : null}
             </DetailsSurface>
@@ -551,13 +555,19 @@ export function QuoteDetailsPage() {
                 onSuccess={handleRequestChangesSuccess}
               />
             ) : null}
+
+            <RequestChangesSuccessModal
+              isOpen={requestChangesSuccessOpen}
+              onClose={handleCloseRequestChangesSuccess}
+              onViewAllQuotes={handleViewAllQuotes}
+            />
           </>
         )}
         </div>
 
         {showActionsPanel ? (
           <aside
-            className={`absolute top-0 hidden w-[240px] lg:block ${
+            className={`absolute top-0 hidden w-[240px] min-[1271px]:block ${
               isRTL ? 'right-full mr-6' : 'left-full ml-6'
             }`}
           >
@@ -582,6 +592,7 @@ function LineItemCard({
   onToggle: (id: string) => void
   clientView: QuoteDetail['client_view']
 }) {
+  const currencyLabel = useProfileCurrencyLabel()
   const displayPrice = item.unit_price || 0
   const displayTotal =
     item.line_total > 0 ? item.line_total : item.qty * displayPrice
@@ -592,9 +603,28 @@ function LineItemCard({
   const showPricingRow =
     hasPricing && (showQuantities || showUnitPrices || showLineTotals)
 
+  const images = item.images ?? []
+  const primaryImage = images[0]
+  const extraImages = images.slice(1)
+
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-start gap-3">
+        {primaryImage ? (
+          <a
+            href={primaryImage.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={primaryImage.name?.trim() || undefined}
+            className="size-14 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-gray-50"
+          >
+            <img
+              src={primaryImage.url}
+              alt={primaryImage.name || item.name}
+              className="size-full object-cover"
+            />
+          </a>
+        ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             {showCheckbox ? (
@@ -616,45 +646,55 @@ function LineItemCard({
               {item.description}
             </p>
           )}
+
+          {showPricingRow && (
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-gray-700">
+              {showQuantities ? (
+                <span>{item.qty.toLocaleString()}</span>
+              ) : null}
+              {showQuantities && showUnitPrices ? (
+                <span className="text-gray-400" aria-hidden>
+                  x
+                </span>
+              ) : null}
+              {showUnitPrices ? (
+                <span>{formatMoney(displayPrice, currencyLabel)}</span>
+              ) : null}
+              {(showQuantities || showUnitPrices) && showLineTotals ? (
+                <span className="text-gray-400" aria-hidden>
+                  =
+                </span>
+              ) : null}
+              {showLineTotals ? (
+                <span className="font-semibold text-gray-900">
+                  {formatMoney(displayTotal, currencyLabel)}
+                </span>
+              ) : null}
+            </div>
+          )}
+
+          {extraImages.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {extraImages.map((img, i) => (
+                <a
+                  key={`${img.url}-${i}`}
+                  href={img.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={img.name?.trim() || undefined}
+                  className="size-12 shrink-0 overflow-hidden rounded-md border border-gray-200 bg-gray-50"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.name || item.name}
+                    className="size-full object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-
-      {showPricingRow && (
-        <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm tabular-nums text-gray-700">
-          {showQuantities ? (
-            <span>{item.qty.toLocaleString()}</span>
-          ) : null}
-          {showQuantities && showUnitPrices ? (
-            <span className="text-gray-400" aria-hidden>
-              x
-            </span>
-          ) : null}
-          {showUnitPrices ? <span>{formatMoney(displayPrice)}</span> : null}
-          {(showQuantities || showUnitPrices) && showLineTotals ? (
-            <span className="text-gray-400" aria-hidden>
-              =
-            </span>
-          ) : null}
-          {showLineTotals ? (
-            <span className="font-semibold text-gray-900">
-              {formatMoney(displayTotal)}
-            </span>
-          ) : null}
-        </div>
-      )}
-
-      {item.images && item.images.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {item.images.map((img, i) => (
-            <img
-              key={i}
-              src={img.url}
-              alt={img.name}
-              className="size-16 rounded object-cover"
-            />
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -673,6 +713,7 @@ function QuoteFinancialSummary({
   showDepositSummary?: boolean
 }) {
   const { t } = useTranslation()
+  const currencyLabel = useProfileCurrencyLabel()
   const deposit = quote.deposit
   const depositPercentLabel =
     deposit?.value_type === '1' && deposit.value != null
@@ -686,18 +727,18 @@ function QuoteFinancialSummary({
           <>
             <SummaryRow
               label={t('quotes.details.subtotal')}
-              value={formatMoney(computed.subtotal)}
+              value={formatMoney(computed.subtotal, currencyLabel)}
             />
             {quote.financial.discount ? (
               <SummaryRow
                 label={t('quotes.details.discount')}
-                value={formatMoney(computed.discountValue)}
+                value={formatMoney(computed.discountValue, currencyLabel)}
               />
             ) : null}
             {quote.financial.tax ? (
               <SummaryRow
                 label={t('quotes.details.tax')}
-                value={formatMoney(computed.taxAmount)}
+                value={formatMoney(computed.taxAmount, currencyLabel)}
               />
             ) : null}
 
@@ -705,7 +746,7 @@ function QuoteFinancialSummary({
 
             <SummaryRow
               label={t('quotes.details.total')}
-              value={formatMoney(computed.total)}
+              value={formatMoney(computed.total, currencyLabel)}
               labelClassName="text-sm font-bold text-gray-900 sm:text-base"
               valueClassName="shrink-0 text-end text-sm font-bold tabular-nums tracking-tight text-gray-900 sm:text-base"
             />
@@ -715,14 +756,20 @@ function QuoteFinancialSummary({
         {showDepositSummary && deposit ? (
           <SummaryRow
             label={`${t('quotes.details.depositRequired')}${depositPercentLabel}`}
-            value={formatMoney(depositMonetary ?? deposit.monetary_value)}
+            value={formatMoney(
+              depositMonetary ?? deposit.monetary_value,
+              currencyLabel,
+            )}
           />
         ) : null}
 
         {showDepositSummary && deposit ? (
           <div className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
             {t('quotes.details.depositNotice', {
-              amount: formatMoney(depositMonetary ?? deposit.monetary_value),
+              amount: formatMoney(
+                depositMonetary ?? deposit.monetary_value,
+                currencyLabel,
+              ),
             })}
           </div>
         ) : null}
@@ -758,6 +805,7 @@ function QuotePaymentSchedule({
   computedTotal: number
 }) {
   const { t } = useTranslation()
+  const currencyLabel = useProfileCurrencyLabel()
   const deposit = quote.deposit!
   const isPercent = deposit.value_type === '1'
   const rows = deposit.schedule_rows ?? []
@@ -796,14 +844,14 @@ function QuotePaymentSchedule({
         <thead>
           <tr className="border-b border-gray-200">
             {isPercent ? (
-              <th className="pb-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <th className="pb-2 text-start text-xs font-semibold uppercase tracking-wider text-gray-500">
                 %
               </th>
             ) : null}
-            <th className="pb-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="pb-2 text-start text-xs font-semibold uppercase tracking-wider text-gray-500">
               {t('quotes.details.paymentScheduleColDescription')}
             </th>
-            <th className="pb-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <th className="pb-2 text-end text-xs font-semibold uppercase tracking-wider text-gray-500">
               {t('quotes.details.paymentScheduleColTotal')}
             </th>
           </tr>
@@ -812,11 +860,11 @@ function QuotePaymentSchedule({
           {computedRows.map((row) => (
             <tr key={row.index} className="border-b border-gray-100">
               {isPercent ? (
-                <td className="py-3 text-sm tabular-nums text-gray-700">
+                <td className="py-3 text-start text-sm tabular-nums text-gray-700">
                   {row.value != null ? `${row.value}%` : EM_DASH}
                 </td>
               ) : null}
-              <td className="py-3">
+              <td className="py-3 text-start">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-sm text-gray-700">
                     {row.description ||
@@ -829,8 +877,8 @@ function QuotePaymentSchedule({
                   ) : null}
                 </div>
               </td>
-              <td className="py-3 text-right text-sm font-semibold tabular-nums text-gray-900">
-                {formatMoney(row.monetary_value)}
+              <td className="py-3 text-end text-sm font-semibold tabular-nums text-gray-900">
+                {formatMoney(row.monetary_value, currencyLabel)}
               </td>
             </tr>
           ))}

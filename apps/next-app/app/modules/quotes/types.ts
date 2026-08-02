@@ -481,6 +481,88 @@ function readMediaUrl(raw: unknown): string | undefined {
   )
 }
 
+function mapMediaImageEntry(
+  raw: unknown,
+  fallbackName = 'image',
+): { url: string; name: string } | null {
+  if (typeof raw === 'string') {
+    const url = raw.trim()
+    if (!url) return null
+    return {
+      url,
+      name: url.split('/').filter(Boolean).pop() || fallbackName,
+    }
+  }
+  const record = asRecord(raw)
+  if (!record) return null
+  const url =
+    readMediaUrl(record) ??
+    coerceStr(record.image_url) ??
+    coerceStr(record.src)
+  if (!url) return null
+  return {
+    url,
+    name:
+      coerceStr(record.name ?? record.image_name) ??
+      url.split('/').filter(Boolean).pop() ??
+      fallbackName,
+  }
+}
+
+/**
+ * Normalize line-item product/service images from client-hub quote API shapes.
+ * Mirrors react-app hydrate: arrays (`images` / `product_attachments` / `attachments`)
+ * then singular `image_url` / `image_file` / `image`, including nested product objects.
+ */
+function mapLineItemImages(
+  item: Record<string, unknown>,
+): { url: string; name: string }[] {
+  const fromArrays: { url: string; name: string }[] = []
+  for (const key of ['images', 'product_attachments', 'attachments'] as const) {
+    const list = item[key]
+    if (!Array.isArray(list)) continue
+    for (const entry of list) {
+      const mapped = mapMediaImageEntry(entry)
+      if (mapped) fromArrays.push(mapped)
+    }
+  }
+  if (fromArrays.length > 0) return fromArrays
+
+  const sources: Record<string, unknown>[] = [item]
+  const nested =
+    asRecord(item.product) ??
+    asRecord(item.product_service) ??
+    asRecord(item.service) ??
+    asRecord(item.products_and_services)
+  if (nested) sources.push(nested)
+
+  for (const source of sources) {
+    const imageUrl = coerceStr(source.image_url)
+    if (imageUrl) {
+      return [
+        {
+          url: imageUrl,
+          name:
+            coerceStr(source.image_name) ??
+            imageUrl.split('/').filter(Boolean).pop() ??
+            'image',
+        },
+      ]
+    }
+
+    const imageFile = asRecord(source.image_file)
+    if (imageFile) {
+      const fromFile = mapMediaImageEntry(imageFile)
+      if (fromFile) return [fromFile]
+    }
+
+    const fromImage = mapMediaImageEntry(source.image)
+    if (fromImage) return [fromImage]
+  }
+
+  return []
+}
+
 function mapQuoteIntroduction(
   raw: Record<string, unknown>,
 ): QuoteDetail['intro'] {
@@ -593,12 +675,7 @@ export function mapQuoteDetail(raw: Record<string, unknown>): QuoteDetail {
         ? coerceBool(item.is_selected ?? item.selected)
         : true,
       is_text: coerceBool(item.is_text ?? item.text_only ?? item.text),
-      images: ((item.images ?? []) as Record<string, unknown>[])
-        .map((img) => ({
-          url: coerceStr(img.url ?? img.src) ?? '',
-          name: coerceStr(img.name) ?? '',
-        }))
-        .filter((i) => i.url),
+      images: mapLineItemImages(item),
     })),
     financial: {
       subtotal: coerceNum(raw.subtotal ?? raw.sub_total),

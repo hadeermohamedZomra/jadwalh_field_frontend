@@ -2,8 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { ToastContainer, cssTransition } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import './toastProvider.css'
+/* Toast CSS loaded from globals.css (ReactToastify + overrides) for stable order */
 
 /* Exit = same animation as enter, reversed (slide up in, slide down out) */
 const toastSlideTransition = cssTransition({
