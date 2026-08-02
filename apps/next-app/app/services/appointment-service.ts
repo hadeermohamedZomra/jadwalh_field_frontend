@@ -8,6 +8,7 @@ import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } f
 import {
   getInfiniteListNextPageParam,
   parseListPageMeta,
+  type ListPageMeta,
 } from '../utils/list-pagination-meta'
 
 export interface GetAppointmentsParams {
@@ -119,11 +120,14 @@ async function fetchAppointmentsPage(
     ? (raw.data as VisitApiRow[])
     : []
 
-  const meta = parseListPageMeta(body, rows.length) as AppointmentsPageMeta
+  const parsed = parseListPageMeta(body, rows.length)
 
   return {
     data: rows.map(mapVisitToAppointment),
-    meta,
+    meta: {
+      ...parsed,
+      current_page: page,
+    },
   }
 }
 
@@ -139,9 +143,13 @@ export function useAppointments(
     enabled,
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       if (lastPage.data.length === 0) return undefined
-      return getInfiniteListNextPageParam(lastPage.meta)
+      const meta: ListPageMeta = {
+        ...lastPage.meta,
+        current_page: lastPageParam as number,
+      }
+      return getInfiniteListNextPageParam(meta)
     },
   })
 }
