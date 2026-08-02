@@ -50,7 +50,9 @@ export function FormBuilderConfirmationEditor({
         </p>
       </div>
 
-      <div className={`flex flex-col ${variant === "canvas" ? "gap-5" : "gap-4"} w-full min-w-0`}>
+      <div
+        className={`flex flex-col ${variant === "canvas" ? "gap-5" : "gap-4"} w-full min-w-0`}
+      >
         <FormBuilderQuestionPreview
           embed
           displayMode="live"

@@ -32,7 +32,11 @@ export function CancelInvoiceConfirmationModal({
       closeButtonLabel={goBackLabel}
       footer={
         <>
-          <SyncfusionButton variant="outline" onClick={onClose} disabled={isPending}>
+          <SyncfusionButton
+            variant="outline"
+            onClick={onClose}
+            disabled={isPending}
+          >
             {goBackLabel}
           </SyncfusionButton>
           <button

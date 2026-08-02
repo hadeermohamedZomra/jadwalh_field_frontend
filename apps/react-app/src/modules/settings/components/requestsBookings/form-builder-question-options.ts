@@ -26,7 +26,9 @@ export function createDefaultQuestionOptions(
   return [
     {
       id: `opt_${base}_1`,
-      label: intl.formatMessage({ id: "settings.requestsBookings.preview.sampleOption" }),
+      label: intl.formatMessage({
+        id: "settings.requestsBookings.preview.sampleOption",
+      }),
     },
     {
       id: `opt_${base}_2`,

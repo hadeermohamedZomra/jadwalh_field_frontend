@@ -85,7 +85,10 @@ export function FormBuilderPublicPreview({
           </p>
         ) : (
           visibleSections.map((section) => (
-            <section key={section.id} className="flex flex-col gap-5 min-w-0 w-full">
+            <section
+              key={section.id}
+              className="flex flex-col gap-5 min-w-0 w-full"
+            >
               <h2 className="text-base font-semibold text-[#1E3A5F]">
                 {section.title}
               </h2>
