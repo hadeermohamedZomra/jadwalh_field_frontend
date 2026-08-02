@@ -26,7 +26,11 @@ import {
   AddTemplateForm,
 } from "../modules/quotes";
 import { CreditNotesListPage } from "../modules/credit-notes";
-import { ReceiptVouchersListPage, ReceiptVoucherDetailsPage } from "../modules/receipt-vouchers";
+import {
+  ReceiptVouchersListPage,
+  ReceiptVoucherDetailsPage,
+  AddReceiptVoucherForm,
+} from "../modules/receipt-vouchers";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import { RequestsBookingsFormBuilderRoute } from "../modules/settings/components/requestsBookings/RequestsBookingsFormBuilderRoute";
 import NotFound from "../modules/notFound";
@@ -235,6 +239,37 @@ export const routeConfig: RouteConfigMap = {
     ],
     title: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVoucherAdd: {
+    component: <AddReceiptVoucherForm />,
+    path: "/receipt-vouchers/new",
+    privileges: true,
+    to: () => "/receipt-vouchers/new",
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "receiptVouchers.form.pageTitleNew" }) },
+    ],
+    title: (intl) =>
+      intl.formatMessage({ id: "receiptVouchers.form.pageTitleNew" }),
+    sidebarTitle: (intl) =>
+      intl.formatMessage({ id: "sidebar.receiptVouchers" }),
+    sideBarActiveState: "sales",
+  },
+  receiptVoucherEdit: {
+    component: <AddReceiptVoucherForm />,
+    path: "/receipt-vouchers/:voucherId/edit",
+    privileges: true,
+    to: ({ voucherId }: { voucherId: string | number }) =>
+      `/receipt-vouchers/${voucherId}/edit`,
+    fullTitle: (intl) => [
+      {
+        name: intl.formatMessage({ id: "receiptVouchers.form.pageTitleEdit" }),
+      },
+    ],
+    title: (intl) =>
+      intl.formatMessage({ id: "receiptVouchers.form.pageTitleEdit" }),
+    sidebarTitle: (intl) =>
+      intl.formatMessage({ id: "sidebar.receiptVouchers" }),
     sideBarActiveState: "sales",
   },
   jobAdd: {
