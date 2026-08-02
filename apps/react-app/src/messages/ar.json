@@ -2966,5 +2966,7 @@
   "settings.requestsBookings.sectionActions": "إجراءات القسم",
   "settings.requestsBookings.layoutToolbar": "خيارات التخطيط",
   "settings.requestsBookings.emailMarketingConsent": "أرغب في تلقي رسائل تسويقية عبر البريد. يمكن إلغاء الاشتراك في أي وقت.",
+  "settings.requestsBookings.phoneSmsTransactionalDisclosure": "بتقديم رقم هاتفك، فإنك توافق على تلقي تذكيرات الزيارات ورسائل SMS المعاملاتية الأخرى من نشاطك التجاري. يمكنك إلغاء الاشتراك في أي وقت بالرد بـ STOP. قد تُطبَّق رسوم الرسائل والبيانات. وتختلف وتيرة الرسائل. ارد بـ HELP للمساعدة أو STOP للإلغاء.",
+  "settings.requestsBookings.phoneSmsMarketingConsent": "أوافق أيضًا على تلقي رسائل SMS تسويقية من نشاطي التجاري. ارد بـ STOP MKT لإلغاء الاشتراك في الرسائل التسويقية.",
   "settings.requestsBookings.preview.selectServicePlaceholder": "اختر خدمة"
 }

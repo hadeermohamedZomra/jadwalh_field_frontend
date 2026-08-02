@@ -13,7 +13,7 @@ export interface TeamMember {
 }
 
 export interface VisitApiRow {
-  uuid: string
+  uuid: string | null
   status: VisitStatus
   start_date: string | null
   start_time: string | null

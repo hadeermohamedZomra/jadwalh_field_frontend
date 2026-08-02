@@ -127,6 +127,9 @@ export function FormBuilderCanvasQuestionBlock({
             showEmailMarketingConsent={
               normalizeFormQuestionType(question.type) === FormQuestionType.Email
             }
+            showPhoneSmsConsent={
+              normalizeFormQuestionType(question.type) === FormQuestionType.Phone
+            }
             embed
             hideQuestionTitle
             options={question.options}
@@ -214,8 +217,11 @@ export function FormBuilderCanvasQuestionBlock({
                   displayMode="focusIn"
                   required={required}
                   showEmailMarketingConsent={
-              normalizeFormQuestionType(question.type) === FormQuestionType.Email
-            }
+                    normalizeFormQuestionType(question.type) === FormQuestionType.Email
+                  }
+                  showPhoneSmsConsent={
+                    normalizeFormQuestionType(question.type) === FormQuestionType.Phone
+                  }
                   embed
                   hideQuestionTitle
                   options={question.options}
@@ -281,6 +287,9 @@ export function FormBuilderCanvasQuestionBlock({
           required={required}
           showEmailMarketingConsent={
             normalizeFormQuestionType(question.type) === FormQuestionType.Email
+          }
+          showPhoneSmsConsent={
+            normalizeFormQuestionType(question.type) === FormQuestionType.Phone
           }
           embed
           hideQuestionTitle

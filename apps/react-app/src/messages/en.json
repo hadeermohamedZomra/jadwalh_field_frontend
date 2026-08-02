@@ -2962,5 +2962,7 @@
   "settings.requestsBookings.sectionActions": "Section actions",
   "settings.requestsBookings.layoutToolbar": "Layout options",
   "settings.requestsBookings.emailMarketingConsent": "I'd like to receive marketing emails from my business. Unsubscribe at any time.",
+  "settings.requestsBookings.phoneSmsTransactionalDisclosure": "By providing your phone number, you agree to receive visit reminders and other transactional text messages (SMS) from your business. You can unsubscribe at any time by replying STOP. Message and data rates may apply. Message frequency varies. Reply HELP for help or STOP to cancel.",
+  "settings.requestsBookings.phoneSmsMarketingConsent": "I also agree to receive marketing SMS from your business. Reply STOP MKT to opt out of marketing SMS.",
   "settings.requestsBookings.preview.selectServicePlaceholder": "Select a service"
 }

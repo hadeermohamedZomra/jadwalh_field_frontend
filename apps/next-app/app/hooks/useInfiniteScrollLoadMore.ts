@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 
 const ROUTE_SCROLL_SELECTOR = '[data-route-scroll-container]'
 
@@ -32,6 +32,8 @@ export function useInfiniteScrollLoadMore(options: {
   fetchNextPage: () => unknown
   /** Re-attach when list length changes so the sentinel is observed after new rows mount. */
   itemCount?: number
+  /** When true, do not auto-trigger further loads (e.g. after a failed fetchNextPage). */
+  loadMoreDisabled?: boolean
 }) {
   const {
     loadMoreRef,
@@ -39,16 +41,28 @@ export function useInfiniteScrollLoadMore(options: {
     isFetchingNextPage,
     fetchNextPage,
     itemCount,
+    loadMoreDisabled = false,
   } = options
+
+  const fetchInFlightRef = useRef(false)
+
+  useEffect(() => {
+    fetchInFlightRef.current = isFetchingNextPage
+  }, [isFetchingNextPage])
 
   useEffect(() => {
     const el = loadMoreRef.current
-    if (!el || !hasNextPage || isFetchingNextPage) return
+    if (!el || !hasNextPage || isFetchingNextPage || loadMoreDisabled) return
 
     const root = resolveScrollRoot(el)
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) void fetchNextPage()
+        if (!entries[0]?.isIntersecting) return
+        if (fetchInFlightRef.current) return
+        fetchInFlightRef.current = true
+        Promise.resolve(fetchNextPage()).finally(() => {
+          fetchInFlightRef.current = false
+        })
       },
       {
         root: root instanceof Element ? root : null,
@@ -65,5 +79,6 @@ export function useInfiniteScrollLoadMore(options: {
     hasNextPage,
     isFetchingNextPage,
     itemCount,
+    loadMoreDisabled,
   ])
 }

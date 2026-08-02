@@ -34,7 +34,7 @@ export function AppointmentsPageList({
     [search, status],
   );
 
-  const { data, isPending, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
+  const { data, isPending, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, isFetchNextPageError } =
     useAppointments(apiParams);
 
   const appointments = useMemo(
@@ -53,6 +53,7 @@ export function AppointmentsPageList({
     isFetchingNextPage,
     fetchNextPage,
     itemCount: appointments.length,
+    loadMoreDisabled: isFetchNextPageError,
   });
 
   const showInitialSkeleton = isPending && appointments.length === 0;

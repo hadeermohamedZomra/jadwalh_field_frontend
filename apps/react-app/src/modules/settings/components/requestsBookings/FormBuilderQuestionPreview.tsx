@@ -40,6 +40,7 @@ export interface FormBuilderQuestionPreviewProps {
   type: string;
   displayMode?: "idle" | "focusIn" | "focusOut" | "live";
   showEmailMarketingConsent?: boolean;
+  showPhoneSmsConsent?: boolean;
   embed?: boolean;
   hideQuestionTitle?: boolean;
   required?: boolean;
@@ -62,6 +63,7 @@ export function FormBuilderQuestionPreview({
   type,
   displayMode = "idle",
   showEmailMarketingConsent = false,
+  showPhoneSmsConsent = false,
   embed = false,
   hideQuestionTitle = false,
   required = false,
@@ -86,6 +88,7 @@ export function FormBuilderQuestionPreview({
       ? category
       : resolveFormQuestionCategory(questionType);
   const [emailMarketingConsent, setEmailMarketingConsent] = useState(false);
+  const [phoneMarketingSmsConsent, setPhoneMarketingSmsConsent] = useState(false);
   const fieldKey = `${questionCategory}:${questionType}`;
   const isLive = displayMode === "live";
   const isFocusIn = displayMode === "focusIn";
@@ -185,6 +188,27 @@ export function FormBuilderQuestionPreview({
               isLive ? () => setEmailMarketingConsent((v) => !v) : undefined
             }
             label={intl.formatMessage({ id: "settings.requestsBookings.emailMarketingConsent" })}
+          />
+        </div>
+      ) : null}
+      {showPhoneSmsConsent ? (
+        <div className={`mt-3 space-y-3 ${isLive ? "" : "pointer-events-none select-none"}`}>
+          <p className="text-xs leading-relaxed text-[#4A5568] sm:text-[13px]">
+            {intl.formatMessage({
+              id: "settings.requestsBookings.phoneSmsTransactionalDisclosure",
+            })}
+          </p>
+          <SyncfusionCheckbox
+            disabled={!isLive}
+            checked={phoneMarketingSmsConsent}
+            change={
+              isLive
+                ? () => setPhoneMarketingSmsConsent((v) => !v)
+                : undefined
+            }
+            label={intl.formatMessage({
+              id: "settings.requestsBookings.phoneSmsMarketingConsent",
+            })}
           />
         </div>
       ) : null}

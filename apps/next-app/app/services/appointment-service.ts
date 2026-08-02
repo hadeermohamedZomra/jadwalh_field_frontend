@@ -6,9 +6,7 @@ import { getAuthTenant } from '../utils/cookie-helper'
 import type { StatusPillVariant } from '@/app/components/StatusPill'
 import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
 import {
-  getInfiniteListNextPageParam,
   parseListPageMeta,
-  type ListPageMeta,
 } from '../utils/list-pagination-meta'
 
 export interface GetAppointmentsParams {
@@ -31,7 +29,12 @@ function getAuthApiBase(): string {
   return base.replace(/\/$/, '')
 }
 
-function mapVisitToAppointment(row: VisitApiRow): Appointment {
+function resolveVisitRowId(row: VisitApiRow, fallbackKey: string): string {
+  const uuid = row.uuid?.trim()
+  return uuid || fallbackKey
+}
+
+function mapVisitToAppointment(row: VisitApiRow, fallbackKey: string): Appointment {
   const parts: string[] = []
   if (row.address?.street) parts.push(row.address.street)
   if (row.address?.city) parts.push(row.address.city)
@@ -41,9 +44,15 @@ function mapVisitToAppointment(row: VisitApiRow): Appointment {
   if (row.start_date) dateParts.push(row.start_date)
   if (row.start_time) dateParts.push(row.start_time)
 
+  const id = resolveVisitRowId(row, fallbackKey)
+  const refCode =
+    row.uuid?.trim()
+      ? `APT-${row.uuid.trim().slice(0, 8).toUpperCase()}`
+      : 'APT-UNKNOWN'
+
   return {
-    id: row.uuid,
-    refCode: `APT-${row.uuid.slice(0, 8).toUpperCase()}`,
+    id,
+    refCode,
     statusLabel: row.status.value,
     statusKey: row.status.key,
     dateTime: dateParts.join(' · ') || ' ',
@@ -62,8 +71,10 @@ function mapVisitDetailToAppointmentDetail(row: VisitDetailApiRow): AppointmentD
   if (row.start_date) dateParts.push(row.start_date)
   if (row.start_time) dateParts.push(row.start_time)
   return {
-    id: row.uuid,
-    refCode: row.uuid.slice(0, 8).toUpperCase(),
+    id: resolveVisitRowId(row, 'visit-missing-detail'),
+    refCode: row.uuid?.trim()
+      ? row.uuid.trim().slice(0, 8).toUpperCase()
+      : 'UNKNOWN',
     statusLabel: row.status.value,
     statusKey: Number(row.status.key),
     dateTime: dateParts.join(' · ') || ' ',
@@ -123,7 +134,9 @@ async function fetchAppointmentsPage(
   const parsed = parseListPageMeta(body, rows.length)
 
   return {
-    data: rows.map(mapVisitToAppointment),
+    data: rows.map((row, index) =>
+      mapVisitToAppointment(row, `visit-missing-${page}-${index}`),
+    ),
     meta: {
       ...parsed,
       current_page: page,
@@ -145,11 +158,16 @@ export function useAppointments(
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       if (lastPage.data.length === 0) return undefined
-      const meta: ListPageMeta = {
-        ...lastPage.meta,
-        current_page: lastPageParam as number,
-      }
-      return getInfiniteListNextPageParam(meta)
+      const page = lastPageParam as number
+      const { last_page, total, per_page } = lastPage.meta
+      const effectiveLastPage =
+        last_page > 0
+          ? last_page
+          : total > 0 && per_page > 0
+            ? Math.ceil(total / per_page)
+            : page
+      if (page >= effectiveLastPage) return undefined
+      return page + 1
     },
   })
 }

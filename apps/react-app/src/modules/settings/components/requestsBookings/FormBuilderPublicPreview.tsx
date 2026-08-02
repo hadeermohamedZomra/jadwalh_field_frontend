@@ -320,6 +320,14 @@ export function FormBuilderPublicPreview({
 
                     }
 
+                    showPhoneSmsConsent={
+
+                      normalizeFormQuestionType(question.type) ===
+
+                      FormQuestionType.Phone
+
+                    }
+
                     checkboxStackedOptions={question.checkboxStackedOptions}
 
                   />
