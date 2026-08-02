@@ -1,33 +1,11 @@
-import { useEffect } from "react";
 import { useIntl } from "react-intl";
-import { Modal } from "@jadwalh-field/ui";
+import { Modal, SyncfusionButton } from "@jadwalh-field/ui";
 
 export interface CancelInvoiceConfirmationModalProps {
   isOpen: boolean;
   isPending?: boolean;
   onConfirm: () => void;
   onClose: () => void;
-}
-
-const CANCEL_CONFIRM_STYLE_ID = "cancel-invoice-confirm-style";
-
-function ensureCancelConfirmStyles() {
-  if (document.getElementById(CANCEL_CONFIRM_STYLE_ID)) return;
-  const style = document.createElement("style");
-  style.id = CANCEL_CONFIRM_STYLE_ID;
-  style.textContent = `
-    #cancel-invoice-confirm-btn {
-      background-color: #dc2626 !important;
-      border-color: #dc2626 !important;
-      color: #fff !important;
-    }
-  `;
-  document.head.appendChild(style);
-}
-
-function removeCancelConfirmStyles() {
-  const el = document.getElementById(CANCEL_CONFIRM_STYLE_ID);
-  if (el) el.remove();
 }
 
 export function CancelInvoiceConfirmationModal({
@@ -38,10 +16,12 @@ export function CancelInvoiceConfirmationModal({
 }: CancelInvoiceConfirmationModalProps) {
   const intl = useIntl();
 
-  useEffect(() => {
-    ensureCancelConfirmStyles();
-    return () => removeCancelConfirmStyles();
-  }, []);
+  const goBackLabel = intl.formatMessage({
+    id: "invoices.detail.cancelConfirmGoBack",
+  });
+  const confirmLabel = intl.formatMessage({
+    id: "invoices.detail.cancelConfirmYes",
+  });
 
   return (
     <Modal
@@ -49,29 +29,24 @@ export function CancelInvoiceConfirmationModal({
       onClose={onClose}
       title={intl.formatMessage({ id: "invoices.detail.cancelConfirmTitle" })}
       maxWidth="560px"
-      closeButtonLabel={intl.formatMessage({ id: "invoices.detail.cancelConfirmGoBack" })}
-      buttons={[
-        {
-          click: onClose,
-          buttonModel: {
-            content: intl.formatMessage({
-              id: "invoices.detail.cancelConfirmGoBack",
-            }),
-          },
-        },
-        {
-          click: onConfirm,
-          buttonModel: {
-            content: intl.formatMessage({
-              id: "invoices.detail.cancelConfirmYes",
-            }),
-            id: "cancel-invoice-confirm-btn",
-            disabled: isPending,
-          },
-        },
-      ]}
+      closeButtonLabel={goBackLabel}
+      footer={
+        <>
+          <SyncfusionButton variant="outline" onClick={onClose} disabled={isPending}>
+            {goBackLabel}
+          </SyncfusionButton>
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={isPending}
+            className="inline-flex h-[38px] min-w-[88px] cursor-pointer items-center justify-center rounded-lg border border-[#dc2626] bg-[#dc2626] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#b91c1c] hover:border-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {confirmLabel}
+          </button>
+        </>
+      }
     >
-      <p className="m-0 whitespace-pre-line text-sm text-[#374151]">
+      <p className="m-0 whitespace-pre-line mb-4 text-sm text-[#374151]">
         {intl.formatMessage({ id: "invoices.detail.cancelConfirmBody" })}
       </p>
     </Modal>

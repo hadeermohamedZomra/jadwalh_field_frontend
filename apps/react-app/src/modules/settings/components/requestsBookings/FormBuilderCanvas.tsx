@@ -23,6 +23,9 @@ import {
   type FormBuilderCanvasQuestion,
   type QuestionFocusMode,
 } from "./FormBuilderCanvasQuestionBlock";
+import type { FormQuestionOption } from "./form-builder-question-options";
+import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
+import { FormBuilderConfirmationCanvasBlock } from "./FormBuilderConfirmationCanvasBlock";
 
 export type SectionFocusMode = "none" | "in" | "out";
 
@@ -65,9 +68,19 @@ interface FormBuilderCanvasProps {
     optionId: string,
   ) => void;
   onAddQuestionOption: (sectionId: string, questionId: string) => void;
+  canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
+  onLeadSourceOptionsChange: (
+    sectionId: string,
+    questionId: string,
+    options: FormQuestionOption[],
+  ) => void;
   onCanvasBackgroundClick: () => void;
   pendingSectionTitleEditId?: string | null;
   onPendingSectionTitleEditConsumed?: () => void;
+  confirmationMessage: FormConfirmationMessageConfig;
+  onConfirmationMessageChange: (
+    patch: Partial<FormConfirmationMessageConfig>,
+  ) => void;
 }
 
 const DROP_PLACEHOLDER_BASE =
@@ -119,9 +132,13 @@ export function FormBuilderCanvas({
   onUpdateQuestionOptionLabel,
   onRemoveQuestionOption,
   onAddQuestionOption,
+  canDeleteQuestion,
+  onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
   pendingSectionTitleEditId = null,
   onPendingSectionTitleEditConsumed,
+  confirmationMessage,
+  onConfirmationMessageChange,
 }: FormBuilderCanvasProps) {
   const intl = useIntl();
   const { setNodeRef, isOver } = useDroppable({ id: FORM_CANVAS_DROP_ID });
@@ -201,6 +218,8 @@ export function FormBuilderCanvas({
                   onUpdateQuestionOptionLabel={onUpdateQuestionOptionLabel}
                   onRemoveQuestionOption={onRemoveQuestionOption}
                   onAddQuestionOption={onAddQuestionOption}
+                  canDeleteQuestion={canDeleteQuestion}
+                  onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                   onCanvasBackgroundClick={onCanvasBackgroundClick}
                   focusedSection={focusedSection}
                   onSectionFocusIn={onSectionFocusIn}
@@ -218,6 +237,10 @@ export function FormBuilderCanvas({
           </div>
         </SortableContext>
       )}
+      <FormBuilderConfirmationCanvasBlock
+        config={confirmationMessage}
+        onChange={onConfirmationMessageChange}
+      />
     </div>
   );
 }
@@ -328,6 +351,8 @@ function SortableSection({
   onUpdateQuestionOptionLabel,
   onRemoveQuestionOption,
   onAddQuestionOption,
+  canDeleteQuestion,
+  onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
   startEditingTitle,
   onStartEditingTitleConsumed,
@@ -358,6 +383,12 @@ function SortableSection({
     optionId: string,
   ) => void;
   onAddQuestionOption: (sectionId: string, questionId: string) => void;
+  canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
+  onLeadSourceOptionsChange: (
+    sectionId: string,
+    questionId: string,
+    options: FormQuestionOption[],
+  ) => void;
   onCanvasBackgroundClick: () => void;
   startEditingTitle?: boolean;
   onStartEditingTitleConsumed?: () => void;
@@ -571,6 +602,10 @@ function SortableSection({
                       onRemoveQuestionOption(section.id, q.id, optionId)
                     }
                     onAddOption={() => onAddQuestionOption(section.id, q.id)}
+                    canDelete={canDeleteQuestion(section.id, q.id)}
+                    onLeadSourceOptionsChange={(options) =>
+                      onLeadSourceOptionsChange(section.id, q.id, options)
+                    }
                   />
                 </Fragment>
               ))}
@@ -623,6 +658,8 @@ function SortableQuestionRow({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  canDelete,
+  onLeadSourceOptionsChange,
 }: {
   sectionId: string;
   question: FormBuilderCanvasQuestion;
@@ -635,6 +672,8 @@ function SortableQuestionRow({
   onOptionLabelChange: (optionId: string, label: string) => void;
   onRemoveOption: (optionId: string) => void;
   onAddOption: () => void;
+  canDelete: boolean;
+  onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
 }) {
   const {
     attributes,
@@ -669,6 +708,8 @@ function SortableQuestionRow({
         onOptionLabelChange={onOptionLabelChange}
         onRemoveOption={onRemoveOption}
         onAddOption={onAddOption}
+        canDelete={canDelete}
+        onLeadSourceOptionsChange={onLeadSourceOptionsChange}
         sortableListeners={listeners}
         sortableAttributes={attributes}
       />

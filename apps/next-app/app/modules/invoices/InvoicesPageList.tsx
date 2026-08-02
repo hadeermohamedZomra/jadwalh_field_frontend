@@ -43,8 +43,14 @@ export function InvoicesPageList({
     [search, status],
   );
 
-  const { data, isPending, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
-    useInvoices(apiParams, { enabled });
+  const {
+    data,
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInvoices(apiParams, { enabled });
 
   const invoices = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
@@ -92,7 +98,10 @@ export function InvoicesPageList({
                     ? inv.due_date
                     : t("common.status.noDueYet"),
               },
-              ...(inv.billing_address
+              ...(inv.billing_address &&
+              (inv.billing_address.street ||
+                inv.billing_address.city ||
+                inv.billing_address.province)
                 ? [
                     {
                       icon: <MapPin size={12.5} strokeWidth={2} />,

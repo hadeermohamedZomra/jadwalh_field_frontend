@@ -8,6 +8,11 @@ import {
   SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import type { FormQuestionCategory } from "./form-builder-catalog";
+import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+  resolveFormQuestionCategory,
+} from "./form-question-type-enum";
 import { AreaDimensionFields } from "./FormBuilderQuestionChrome";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import {
@@ -20,6 +25,8 @@ import {
   LiveDropdownMultiField,
   LiveDropdownSingleField,
 } from "./FormBuilderDropdownFields";
+import { FormBuilderLeadSourceQuestionEditor } from "./FormBuilderLeadSourceQuestionEditor";
+import { FormBuilderStandardizedPhonePreview } from "./FormBuilderStandardizedPhonePreview";
 import { FormBuilderImageUploadField } from "./FormBuilderImageUploadField";
 
 export interface FormBuilderQuestionPreviewProps {
@@ -36,6 +43,12 @@ export interface FormBuilderQuestionPreviewProps {
   onOptionLabelChange?: (optionId: string, label: string) => void;
   onRemoveOption?: (optionId: string) => void;
   onAddOption?: () => void;
+  onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
+  textValue?: string;
+  onTextValueChange?: (value: string) => void;
+  fieldLabel?: string;
+  disabled?: boolean;
+  placeholder?: string;
 }
 
 export function FormBuilderQuestionPreview({
@@ -52,14 +65,28 @@ export function FormBuilderQuestionPreview({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  onLeadSourceOptionsChange,
+  textValue,
+  onTextValueChange,
+  fieldLabel,
+  disabled: disabledProp,
+  placeholder,
 }: FormBuilderQuestionPreviewProps) {
   const intl = useIntl();
-  const fieldKey = `${category}:${type}`;
+  const questionType = normalizeFormQuestionType(type);
+  const questionCategory =
+    category === "custom" ||
+    category === "standardized" ||
+    category === "action"
+      ? category
+      : resolveFormQuestionCategory(questionType);
+  const fieldKey = `${questionCategory}:${questionType}`;
   const isLive = displayMode === "live";
   const isFocusIn = displayMode === "focusIn";
   const isCollapsedDropdown =
     (displayMode === "focusOut" || displayMode === "idle") &&
-    (type === "dropdown_single" || type === "dropdown_multiple");
+    (questionType === FormQuestionType.DropdownSingle ||
+      questionType === FormQuestionType.DropdownMultiple);
 
   const subdued = displayMode === "focusOut";
   const previewFieldClass = isLive
@@ -71,21 +98,28 @@ export function FormBuilderQuestionPreview({
         : "pointer-events-none select-none opacity-90";
 
   const skipAreaBody =
-    category === "custom" && type === "area" && isFocusIn && hideQuestionTitle;
+    questionCategory === "custom" &&
+    questionType === FormQuestionType.Area &&
+    isFocusIn &&
+    hideQuestionTitle;
 
   const resolvedOptions =
-    options.length > 0 ? options : createDefaultQuestionOptions(intl, type);
+    options.length > 0 ? options : createDefaultQuestionOptions(intl, questionType);
 
-  const checkboxOptionCount = type === "checkbox" ? options.length : resolvedOptions.length;
+  const checkboxOptionCount =
+    questionType === FormQuestionType.Checkbox ? options.length : resolvedOptions.length;
 
   const checkboxInline = isCheckboxInlineLayout(
-    type,
+    questionType,
     checkboxStackedOptions,
     checkboxOptionCount,
   );
 
   const titleNode =
-    !hideQuestionTitle && !isFocusIn && !checkboxInline ? (
+    !hideQuestionTitle &&
+    !fieldLabel &&
+    !isFocusIn &&
+    !checkboxInline ? (
       <p
         className={`text-sm font-medium mb-2 ${
           isLive ? "text-[#1E3A5F]" : "text-[#374151]"
@@ -108,18 +142,27 @@ export function FormBuilderQuestionPreview({
           {renderControl({
             required,
             fieldKey,
-            category,
-            type,
+            category: questionCategory,
+            type: questionType,
             intl,
             isLive,
             isFocusIn,
             displayMode,
-            options: resolvedOptions,
+            options:
+              questionType === FormQuestionType.LeadSource
+                ? options
+                : resolvedOptions,
             checkboxInline,
             questionTitle,
             onOptionLabelChange,
             onRemoveOption,
             onAddOption,
+            onLeadSourceOptionsChange,
+            textValue,
+            onTextValueChange,
+            fieldLabel,
+            disabled: disabledProp,
+            placeholder,
           })}
         </div>
       ) : null}
@@ -169,6 +212,12 @@ function renderControl({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  onLeadSourceOptionsChange,
+  textValue,
+  onTextValueChange,
+  fieldLabel,
+  disabled: disabledProp,
+  placeholder,
 }: {
   fieldKey: string;
   category: FormQuestionCategory;
@@ -184,9 +233,15 @@ function renderControl({
   onOptionLabelChange?: (optionId: string, label: string) => void;
   onRemoveOption?: (optionId: string) => void;
   onAddOption?: () => void;
+  onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
+  textValue?: string;
+  onTextValueChange?: (value: string) => void;
+  fieldLabel?: string;
+  disabled?: boolean;
+  placeholder?: string;
 }): ReactNode {
   const ph = (id: string) => intl.formatMessage({ id });
-  const inputDisabled = !isLive;
+  const inputDisabled = disabledProp ?? !isLive;
   const isRtl = intl.locale === "ar";
   const chooseOptions = ph("settings.requestsBookings.preview.chooseOptions");
   const selectPlaceholder = ph("settings.requestsBookings.preview.selectPlaceholder");
@@ -202,12 +257,14 @@ function renderControl({
         intl={intl}
         inputDisabled={inputDisabled}
         isFocusIn={isFocusIn}
+        options={options}
+        onLeadSourceOptionsChange={onLeadSourceOptionsChange}
       />
     );
   }
 
   switch (type) {
-    case "dropdown_single":
+    case FormQuestionType.DropdownSingle:
       if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
         return (
           <ChoiceOptionsEditor
@@ -229,7 +286,7 @@ function renderControl({
         <CollapsedSelectField placeholder={chooseOptions} />
       );
 
-    case "dropdown_multiple":
+    case FormQuestionType.DropdownMultiple:
       if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
         return (
           <ChoiceOptionsEditor
@@ -251,7 +308,7 @@ function renderControl({
         <CollapsedSelectField placeholder={chooseOptions} />
       );
 
-    case "checkbox":
+    case FormQuestionType.Checkbox:
       if (isFocusIn && onAddOption) {
         if (checkboxInline) {
           return (
@@ -304,7 +361,7 @@ function renderControl({
         </div>
       );
 
-    case "radio":
+    case FormQuestionType.Radio:
       if (isFocusIn && onOptionLabelChange && onRemoveOption && onAddOption) {
         return (
           <ChoiceOptionsEditor
@@ -334,15 +391,25 @@ function renderControl({
         </div>
       );
 
-    case "short_answer":
+    case FormQuestionType.ShortAnswer:
       return (
         <SyncfusionInput
           fullWidth
           disabled={inputDisabled}
-          placeholder={ph("settings.requestsBookings.preview.textPlaceholder")}
+          label={fieldLabel}
+          value={textValue}
+          change={(e: { value?: string }) =>
+            onTextValueChange?.(String(e.value ?? ""))
+          }
+          placeholder={
+            placeholder ??
+            (fieldLabel
+              ? undefined
+              : ph("settings.requestsBookings.preview.textPlaceholder"))
+          }
         />
       );
-    case "long_answer":
+    case FormQuestionType.LongAnswer:
       return (
         <div
           className={
@@ -356,11 +423,20 @@ function renderControl({
             disabled={inputDisabled}
             multiline
             rows={isLive ? 5 : 4}
-            placeholder={ph("settings.requestsBookings.preview.textareaPlaceholder")}
+            label={fieldLabel}
+            value={textValue}
+            change={(e: { value?: string }) =>
+              onTextValueChange?.(String(e.value ?? ""))
+            }
+            placeholder={
+              fieldLabel
+                ? undefined
+                : ph("settings.requestsBookings.preview.textareaPlaceholder")
+            }
           />
         </div>
       );
-    case "numerical":
+    case FormQuestionType.Numerical:
       return (
         <SyncfusionInput
           fullWidth
@@ -369,9 +445,9 @@ function renderControl({
           placeholder={ph("settings.requestsBookings.preview.numberPlaceholder")}
         />
       );
-    case "image_upload":
+    case FormQuestionType.UploadImages:
       return <FormBuilderImageUploadField interactive={isLive} />;
-    case "yes_no":
+    case FormQuestionType.YesNo:
       return (
         <div className="flex items-center gap-3">
           <span className="text-sm text-[#6B7280]">
@@ -387,7 +463,7 @@ function renderControl({
           </span>
         </div>
       );
-    case "date_picker":
+    case FormQuestionType.Date:
       return (
         <SyncfusionDatePicker
           disabled={inputDisabled}
@@ -395,7 +471,7 @@ function renderControl({
           className="w-full"
         />
       );
-    case "area":
+    case FormQuestionType.Area:
       return (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <AreaDimensionFields inputDisabled={inputDisabled} />
@@ -417,16 +493,29 @@ function StandardizedPreview({
   intl,
   inputDisabled,
   isFocusIn,
+  options,
+  onLeadSourceOptionsChange,
 }: {
   type: string;
   intl: ReturnType<typeof useIntl>;
   inputDisabled: boolean;
   isFocusIn: boolean;
+  options: FormQuestionOption[];
+  onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
 }) {
   const ph = (id: string) => intl.formatMessage({ id });
 
   switch (type) {
-    case "address":
+    case FormQuestionType.FirstName:
+    case FormQuestionType.LastName:
+      return (
+        <SyncfusionInput
+          fullWidth
+          disabled={inputDisabled}
+          placeholder={ph("settings.requestsBookings.preview.textPlaceholder")}
+        />
+      );
+    case FormQuestionType.Address:
       return (
         <div className="flex flex-col gap-3">
           <SyncfusionInput
@@ -453,7 +542,7 @@ function StandardizedPreview({
           </div>
         </div>
       );
-    case "company_name":
+    case FormQuestionType.CompanyName:
       return (
         <SyncfusionInput
           fullWidth
@@ -461,30 +550,37 @@ function StandardizedPreview({
           placeholder={ph("settings.requestsBookings.preview.companyPlaceholder")}
         />
       );
-    case "email":
+    case FormQuestionType.Email:
       return (
         <SyncfusionInput
           fullWidth
           disabled={inputDisabled}
           type="email"
-          label={
-            isFocusIn
-              ? intl.formatMessage({ id: "settings.requestsBookings.palette.email" })
-              : undefined
-          }
+          label={intl.formatMessage({
+            id: "settings.requestsBookings.palette.email",
+          })}
           placeholder={ph("settings.requestsBookings.preview.emailPlaceholder")}
         />
       );
-    case "phone_number":
-      return (
-        <SyncfusionInput
-          fullWidth
-          disabled={inputDisabled}
-          type="tel"
-          placeholder={ph("settings.requestsBookings.preview.phonePlaceholder")}
-        />
-      );
-    case "lead_source":
+    case FormQuestionType.Phone:
+      return <FormBuilderStandardizedPhonePreview disabled={inputDisabled} />;
+    case FormQuestionType.LeadSource:
+      if (isFocusIn && onLeadSourceOptionsChange) {
+        return (
+          <FormBuilderLeadSourceQuestionEditor
+            options={options}
+            onOptionsChange={onLeadSourceOptionsChange}
+          />
+        );
+      }
+      if (options.length > 0) {
+        return (
+          <LiveDropdownSingleField
+            options={options}
+            placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")}
+          />
+        );
+      }
       return (
         <CollapsedSelectField placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")} />
       );
@@ -509,7 +605,7 @@ function ActionPreview({
   inputDisabled: boolean;
 }) {
   switch (type) {
-    case "add_products_services":
+    case FormQuestionType.ProductsServices:
       return (
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
           <CollapsedSelectField
@@ -519,8 +615,8 @@ function ActionPreview({
           />
         </div>
       );
-    case "add_job_booking":
-    case "add_assessment_booking":
+    case FormQuestionType.JobBooking:
+    case FormQuestionType.AssessmentBooking:
       return (
         <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 flex flex-col gap-3">
           <CollapsedSelectField

@@ -73,7 +73,6 @@ function mapClient(raw: Record<string, unknown>): ClientHubClient {
 }
 
 function mapProfileResponse(payload: unknown): ClientHubProfileResponse {
-  debugger
   const raw = (payload ?? {}) as Record<string, unknown>
   const clientRaw = (raw.client ?? {}) as Record<string, unknown>
   const settingsRaw = (raw.settings ?? {}) as Record<string, unknown>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useIntl } from "react-intl";
 
@@ -11,8 +11,12 @@ import { SyncfusionSwitch } from "@jadwalh-field/ui";
 
 import { useGetForm } from "@/services/forms-service";
 
+import type { FormType } from "@/services/forms-service";
+
 import {
   FORM_BUILDER_CUSTOM_ITEMS,
+  FORM_BUILDER_STANDARDIZED_ITEMS,
+  getFormBuilderActionItems,
 } from "./form-builder-catalog";
 
 import { FormBuilderPaletteItemRow } from "./FormBuilderPaletteItemRow";
@@ -27,25 +31,30 @@ type ManagePanelTab = "addQuestions" | "settings";
 
 interface FormBuilderManagePanelProps {
   formId: number;
+  formType?: FormType;
+  usedStandardizedTypes: Set<string>;
   onAddSection: () => void;
-  /** Custom question types from the palette (may be added unlimited times). */
-  onAddCustomQuestion: (payload: FormBuilderAddQuestionPayload) => void;
+  onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
   formPagesEnabled: boolean;
   onFormPagesEnabledChange: (enabled: boolean) => void;
+  activeTab: ManagePanelTab;
+  onActiveTabChange: (tab: ManagePanelTab) => void;
   className?: string;
 }
 
 export function FormBuilderManagePanel({
   formId,
+  formType,
+  usedStandardizedTypes,
   onAddSection,
-  onAddCustomQuestion,
+  onAddQuestion,
   formPagesEnabled,
   onFormPagesEnabledChange,
+  activeTab,
+  onActiveTabChange,
   className,
 }: FormBuilderManagePanelProps) {
   const intl = useIntl();
-
-  const [activeTab, setActiveTab] = useState<ManagePanelTab>("addQuestions");
 
   const { data: form } = useGetForm(formId);
 
@@ -71,7 +80,7 @@ export function FormBuilderManagePanel({
           <button
             type="button"
             className={tabClass("addQuestions")}
-            onClick={() => setActiveTab("addQuestions")}
+            onClick={() => onActiveTabChange("addQuestions")}
           >
             {intl.formatMessage({
               id: "settings.requestsBookings.manageFormTabAddQuestions",
@@ -81,7 +90,7 @@ export function FormBuilderManagePanel({
           <button
             type="button"
             className={tabClass("settings")}
-            onClick={() => setActiveTab("settings")}
+            onClick={() => onActiveTabChange("settings")}
           >
             {intl.formatMessage({
               id: "settings.requestsBookings.manageFormTabSettings",
@@ -108,11 +117,51 @@ export function FormBuilderManagePanel({
               id: "settings.requestsBookings.customQuestionsHint",
             })}
           >
-            <CustomQuestionsPalette onAddQuestion={onAddCustomQuestion} />
+            <CustomQuestionsPalette onAddQuestion={onAddQuestion} />
+          </PaletteSection>
+
+          <PaletteSection
+            title={intl.formatMessage({
+              id: "settings.requestsBookings.standardizedQuestionsTitle",
+            })}
+            hint={intl.formatMessage({
+              id: "settings.requestsBookings.standardizedQuestionsHint",
+            })}
+          >
+            <ul className="flex flex-col gap-0.5">
+              {FORM_BUILDER_STANDARDIZED_ITEMS.map((item) => (
+                <FormBuilderPaletteItemRow
+                  key={`${item.category}-${item.type}`}
+                  item={item}
+                  disabled={usedStandardizedTypes.has(item.type)}
+                  onClickAdd={onAddQuestion}
+                />
+              ))}
+            </ul>
+          </PaletteSection>
+
+          <PaletteSection
+            title={intl.formatMessage({
+              id: "settings.requestsBookings.actionQuestionsTitle",
+            })}
+            hint={intl.formatMessage({
+              id: "settings.requestsBookings.actionQuestionsHint",
+            })}
+          >
+            <ActionQuestionsPalette
+              formType={formType}
+              onAddQuestion={onAddQuestion}
+            />
           </PaletteSection>
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-5">
+          <p className="text-xs text-[#6B7280] leading-relaxed m-0">
+            {intl.formatMessage({
+              id: "settings.requestsBookings.confirmation.editOnCanvasHint",
+            })}
+          </p>
+
           <SettingsRow
             label={intl.formatMessage({
               id: "settings.requestsBookings.formPagesToggle",
@@ -194,6 +243,38 @@ function PaletteSection({
 
       {children}
     </section>
+  );
+}
+
+function ActionQuestionsPalette({
+  formType,
+  onAddQuestion,
+}: {
+  formType?: FormType;
+  onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
+}) {
+  const intl = useIntl();
+  const items = getFormBuilderActionItems(formType);
+  if (items.length === 0) {
+    return (
+      <p className="text-xs text-[#9CA3AF] m-0">
+        {intl.formatMessage({
+          id: "settings.requestsBookings.actionQuestionsEmpty",
+        })}
+      </p>
+    );
+  }
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {items.map((item) => (
+        <FormBuilderPaletteItemRow
+          key={`${item.category}-${item.type}`}
+          item={item}
+          variant="action"
+          onClickAdd={onAddQuestion}
+        />
+      ))}
+    </ul>
   );
 }
 

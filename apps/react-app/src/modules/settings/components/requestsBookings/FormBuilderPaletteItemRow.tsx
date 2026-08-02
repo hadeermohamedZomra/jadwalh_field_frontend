@@ -9,6 +9,7 @@ import type { FormBuilderAddQuestionPayload } from "./form-builder-dnd";
 interface FormBuilderPaletteItemRowProps {
   item: FormBuilderPaletteItem;
   variant?: "default" | "action";
+  disabled?: boolean;
   onClickAdd?: (payload: FormBuilderAddQuestionPayload) => void;
 }
 
@@ -66,12 +67,14 @@ export function PaletteDragPreview({ item }: { item: FormBuilderPaletteItem }) {
 export function FormBuilderPaletteItemRow({
   item,
   variant = "default",
+  disabled = false,
   onClickAdd,
 }: FormBuilderPaletteItemRowProps) {
   const dragId = paletteDragId(item.category, item.type);
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: dragId,
     data: { category: item.category, type: item.type },
+    disabled,
   });
 
   const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
@@ -81,12 +84,17 @@ export function FormBuilderPaletteItemRow({
     <li ref={setNodeRef} style={style} className={isDragging ? "opacity-40" : undefined}>
       <button
         type="button"
-        onClick={() => onClickAdd?.({ category: item.category, type: item.type })}
-        className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-start cursor-grab active:cursor-grabbing transition-colors touch-none ${
-          "text-[#374151] hover:bg-[#F3F4F6]"
+        disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          onClickAdd?.({ category: item.category, type: item.type });
+        }}
+        className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm text-start transition-colors touch-none ${
+          disabled
+            ? "cursor-not-allowed text-[#9CA3AF] opacity-60"
+            : "text-[#374151] hover:bg-[#F3F4F6] cursor-grab active:cursor-grabbing"
         }`}
-        {...listeners}
-        {...attributes}
+        {...(disabled ? {} : { ...listeners, ...attributes })}
       >
         <PaletteItemContent item={item} variant={variant} />
       </button>

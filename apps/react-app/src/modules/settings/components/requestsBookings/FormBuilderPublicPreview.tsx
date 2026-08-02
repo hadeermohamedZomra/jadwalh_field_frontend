@@ -3,12 +3,15 @@ import { useIntl } from "react-intl";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
 import type { FormBuilderCanvasSection } from "./FormBuilderCanvas";
+import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
+import { FormBuilderConfirmationPreview } from "./FormBuilderConfirmationPreview";
 
 export interface FormBuilderPublicPreviewProps {
   formTitle: string;
   sections: FormBuilderCanvasSection[];
   formPagesEnabled: boolean;
   viewMode: "desktop" | "mobile";
+  confirmationMessage: FormConfirmationMessageConfig;
 }
 
 function sectionsWithQuestions(all: FormBuilderCanvasSection[]) {
@@ -20,6 +23,7 @@ export function FormBuilderPublicPreview({
   sections,
   formPagesEnabled,
   viewMode,
+  confirmationMessage,
 }: FormBuilderPublicPreviewProps) {
   const intl = useIntl();
   const [stepIndex, setStepIndex] = useState(0);
@@ -102,6 +106,15 @@ export function FormBuilderPublicPreview({
             </section>
           ))
         )}
+      </div>
+
+      <div className="px-6 pb-8 border-t border-[#E5E7EB] pt-6">
+        <p className="text-xs font-medium uppercase tracking-wide text-[#9CA3AF] mb-3 text-center">
+          {intl.formatMessage({
+            id: "settings.requestsBookings.confirmation.afterSubmitLabel",
+          })}
+        </p>
+        <FormBuilderConfirmationPreview config={confirmationMessage} />
       </div>
 
       <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] px-6 py-4">

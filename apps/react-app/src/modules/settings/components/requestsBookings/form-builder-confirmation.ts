@@ -1,0 +1,65 @@
+import type { IntlShape } from "react-intl";
+import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+} from "./form-question-type-enum";
+
+export interface FormConfirmationMessageConfig {
+  messageTitle: string;
+  messageDescription: string;
+  redirectUrl: string;
+}
+
+export function isConfirmationMessageQuestionType(type: string): boolean {
+  return normalizeFormQuestionType(type) === FormQuestionType.ConfirmationMessage;
+}
+
+export function defaultFormConfirmationMessageConfig(
+  intl: IntlShape,
+): FormConfirmationMessageConfig {
+  return {
+    messageTitle: intl.formatMessage({
+      id: "settings.requestsBookings.confirmation.defaultTitle",
+    }),
+    messageDescription: intl.formatMessage({
+      id: "settings.requestsBookings.confirmation.defaultDescription",
+    }),
+    redirectUrl: "",
+  };
+}
+
+export function hasConfirmationRedirect(
+  config: FormConfirmationMessageConfig,
+): boolean {
+  return config.redirectUrl.trim().length > 0;
+}
+
+/** Map API confirmation layout question into editor state. */
+export function confirmationConfigFromApiQuestion(raw: {
+  type?: string;
+  question_title?: string;
+  questionTitle?: string;
+  message_title?: string;
+  message_description?: string;
+  description?: string;
+  redirect_url?: string;
+  confirmation_redirect_url?: string;
+}): FormConfirmationMessageConfig | null {
+  if (!raw.type || !isConfirmationMessageQuestionType(String(raw.type))) {
+    return null;
+  }
+  const messageTitle = String(
+    raw.message_title ?? raw.question_title ?? raw.questionTitle ?? "",
+  ).trim();
+  const messageDescription = String(
+    raw.message_description ?? raw.description ?? "",
+  ).trim();
+  const redirectUrl = String(
+    raw.redirect_url ?? raw.confirmation_redirect_url ?? "",
+  ).trim();
+  return {
+    messageTitle,
+    messageDescription,
+    redirectUrl,
+  };
+}

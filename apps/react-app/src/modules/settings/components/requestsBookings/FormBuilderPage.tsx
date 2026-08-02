@@ -15,6 +15,11 @@ import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useGetForm } from "@/services/forms-service";
 import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
+import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+  resolveFormQuestionCategory,
+} from "./form-question-type-enum";
 import { FormBuilderManagePanel } from "./FormBuilderManagePanel";
 import { FormBuilderCanvas, type FormBuilderCanvasSection } from "./FormBuilderCanvas";
 import { FormBuilderPublicPreview } from "./FormBuilderPublicPreview";
@@ -24,6 +29,16 @@ import {
   questionTypeUsesOptions,
   type FormQuestionOption,
 } from "./form-builder-question-options";
+import {
+  defaultFormConfirmationMessageConfig,
+  isConfirmationMessageQuestionType,
+  type FormConfirmationMessageConfig,
+} from "./form-builder-confirmation";
+import {
+  canDeleteStandardizedQuestion,
+  collectUsedStandardizedTypes,
+  isStandardizedTypeAvailable,
+} from "./form-builder-standardized-rules";
 import {
   ADD_SECTION_DRAG_ID,
   FORM_CANVAS_DROP_ID,
@@ -96,30 +111,61 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const [pendingSectionTitleEditId, setPendingSectionTitleEditId] = useState<
     string | null
   >(null);
+  const [managePanelTab, setManagePanelTab] = useState<"addQuestions" | "settings">(
+    "addQuestions",
+  );
+  const [confirmationMessage, setConfirmationMessage] =
+    useState<FormConfirmationMessageConfig>(() =>
+      defaultFormConfirmationMessageConfig(intl),
+    );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
+  const usedStandardizedTypes = useMemo(
+    () => collectUsedStandardizedTypes(sections),
+    [sections],
+  );
+
+  const canDeleteQuestion = useCallback(
+    (sectionId: string, questionId: string) => {
+      for (const section of sections) {
+        if (section.id !== sectionId) continue;
+        const question = section.questions.find((q) => q.id === questionId);
+        if (!question) return true;
+        return canDeleteStandardizedQuestion(question.type, sections);
+      }
+      return true;
+    },
+    [sections],
+  );
+
   const buildQuestion = useCallback(
     ({ category, type }: FormBuilderAddQuestionPayload): FormQuestion => {
-      const paletteItem = findPaletteItem(category, type);
+      const questionType = normalizeFormQuestionType(type);
+      const questionCategory = resolveFormQuestionCategory(questionType);
+      const paletteItem = findPaletteItem(category ?? questionCategory, questionType);
       const label = paletteItem
         ? intl.formatMessage({ id: paletteItem.labelKey })
-        : type;
+        : questionType;
       return {
         id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        category,
-        type,
+        category: category ?? questionCategory,
+        type: questionType,
         label,
-        questionTitle: intl.formatMessage({
-          id: "settings.requestsBookings.defaultQuestionTitle",
-        }),
+        questionTitle:
+          questionCategory === "standardized"
+            ? label
+            : intl.formatMessage({
+                id: "settings.requestsBookings.defaultQuestionTitle",
+              }),
         required: false,
-        options: questionTypeUsesOptions(type)
-          ? createDefaultQuestionOptions(intl, type)
+        options: questionTypeUsesOptions(questionType)
+          ? createDefaultQuestionOptions(intl, questionType)
           : [],
-        checkboxStackedOptions: type === "checkbox" ? false : undefined,
+        checkboxStackedOptions:
+          questionType === FormQuestionType.Checkbox ? false : undefined,
       };
     },
     [intl],
@@ -131,9 +177,21 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       payload: FormBuilderAddQuestionPayload,
       insertIndex?: number,
     ) => {
+      if (isConfirmationMessageQuestionType(normalizeFormQuestionType(payload.type))) {
+        return;
+      }
       const question = buildQuestion(payload);
       setFocusedSection(null);
       setSections((prev) => {
+        const used = collectUsedStandardizedTypes(prev);
+        if (
+          !isStandardizedTypeAvailable(
+            normalizeFormQuestionType(payload.type),
+            used,
+          )
+        ) {
+          return prev;
+        }
         let next: FormSection[];
         if (prev.length === 0) {
           next = [
@@ -214,13 +272,21 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   }, []);
 
   const deleteQuestion = useCallback((sectionId: string, questionId: string) => {
-    setSections((prev) =>
-      prev.map((s) =>
+    setSections((prev) => {
+      const section = prev.find((s) => s.id === sectionId);
+      const question = section?.questions.find((q) => q.id === questionId);
+      if (
+        question &&
+        !canDeleteStandardizedQuestion(question.type, prev)
+      ) {
+        return prev;
+      }
+      return prev.map((s) =>
         s.id === sectionId
           ? { ...s, questions: s.questions.filter((q) => q.id !== questionId) }
           : s,
-      ),
-    );
+      );
+    });
     setFocusedQuestion((prev) =>
       prev?.questionId === questionId ? null : prev,
     );
@@ -274,6 +340,13 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       return null;
     });
   }, []);
+
+  const handleConfirmationMessageChange = useCallback(
+    (patch: Partial<FormConfirmationMessageConfig>) => {
+      setConfirmationMessage((prev) => ({ ...prev, ...patch }));
+    },
+    [],
+  );
 
   const toggleQuestionRequired = useCallback(
     (sectionId: string, questionId: string, required: boolean) => {
@@ -407,6 +480,24 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       );
     },
     [intl],
+  );
+
+  const updateLeadSourceOptions = useCallback(
+    (sectionId: string, questionId: string, options: FormQuestionOption[]) => {
+      setSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId
+            ? {
+                ...s,
+                questions: s.questions.map((q) =>
+                  q.id === questionId ? { ...q, options } : q,
+                ),
+              }
+            : s,
+        ),
+      );
+    },
+    [],
   );
 
   const consumePendingSectionTitleEdit = useCallback(() => {
@@ -612,7 +703,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const canvasSections: FormBuilderCanvasSection[] = sections.map((s) => ({
     id: s.id,
     title: s.title,
-    questions: s.questions.map((q) => ({
+    questions: s.questions
+      .filter((q) => !isConfirmationMessageQuestionType(q.type))
+      .map((q) => ({
       id: q.id,
       label: q.label,
       questionTitle: q.questionTitle,
@@ -631,7 +724,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const questionSortIdsBySection = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const s of sections) {
-      map[s.id] = s.questions.map((q) => `ques:${s.id}:${q.id}`);
+      map[s.id] = s.questions
+        .filter((q) => !isConfirmationMessageQuestionType(q.type))
+        .map((q) => `ques:${s.id}:${q.id}`);
     }
     return map;
   }, [sections]);
@@ -754,17 +849,25 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               onRemoveQuestionOption={removeQuestionOption}
               onAddQuestionOption={addQuestionOption}
               onCanvasBackgroundClick={handleCanvasBackgroundClick}
+              canDeleteQuestion={canDeleteQuestion}
+              onLeadSourceOptionsChange={updateLeadSourceOptions}
               pendingSectionTitleEditId={pendingSectionTitleEditId}
               onPendingSectionTitleEditConsumed={consumePendingSectionTitleEdit}
+              confirmationMessage={confirmationMessage}
+              onConfirmationMessageChange={handleConfirmationMessageChange}
             />
           </div>
 
           <FormBuilderManagePanel
             formId={formId}
+            formType={form?.type}
+            usedStandardizedTypes={usedStandardizedTypes}
             onAddSection={() => addSection()}
-            onAddCustomQuestion={(payload) => addQuestionToSection(null, payload)}
+            onAddQuestion={(payload) => addQuestionToSection(null, payload)}
             formPagesEnabled={formPagesEnabled}
             onFormPagesEnabledChange={setFormPagesEnabled}
+            activeTab={managePanelTab}
+            onActiveTabChange={setManagePanelTab}
             className={viewMode === "mobile" ? "hidden" : undefined}
           />
         </div>
@@ -809,6 +912,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               sections={canvasSections}
               formPagesEnabled={formPagesEnabled}
               viewMode={viewMode}
+              confirmationMessage={confirmationMessage}
             />
           </div>
         </div>

@@ -110,10 +110,12 @@ export function QuotesPageList({
                 icon: <Calendar size={12.5} strokeWidth={2} />,
                 text: q.createdAt,
               },
-              {
-                icon: <MapPin size={12.5} strokeWidth={2} />,
-                text: formatLocation(q),
-              },
+              ...(q.street || q.city || q.province ? [
+                {
+                  icon: <MapPin size={12.5} strokeWidth={2} />,
+                  text: formatLocation(q),
+                },
+              ] : []),
             ]}
             amount={`${q.amount} ${currencyLabel}`}
           />

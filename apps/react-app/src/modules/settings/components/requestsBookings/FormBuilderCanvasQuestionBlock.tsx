@@ -22,6 +22,7 @@ import {
 import type { FormQuestionCategory } from "./form-builder-catalog";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import { isCheckboxInlineLayout } from "./form-builder-question-options";
+import { FormQuestionType, normalizeFormQuestionType, isFixedLabelStandardizedType } from "./form-question-type-enum";
 
 export interface FormBuilderCanvasQuestion {
   id: string;
@@ -48,6 +49,8 @@ interface FormBuilderCanvasQuestionBlockProps {
   onOptionLabelChange: (optionId: string, label: string) => void;
   onRemoveOption: (optionId: string) => void;
   onAddOption: () => void;
+  canDelete?: boolean;
+  onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
   sortableListeners?: SyntheticListenerMap;
   sortableAttributes?: DraggableAttributes;
 }
@@ -64,15 +67,36 @@ export function FormBuilderCanvasQuestionBlock({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  canDelete = true,
+  onLeadSourceOptionsChange,
   sortableListeners,
   sortableAttributes,
 }: FormBuilderCanvasQuestionBlockProps) {
   const intl = useIntl();
-  const isAreaQuestion = question.category === "custom" && question.type === "area";
+  const questionType = normalizeFormQuestionType(question.type);
+  const isAreaQuestion =
+    question.category === "custom" && questionType === FormQuestionType.Area;
   const checkboxInline = isCheckboxInlineLayout(
-    question.type,
+    questionType,
     question.checkboxStackedOptions,
     question.options.length,
+  );
+  const fixedFieldLabel =
+    question.category === "standardized" &&
+    isFixedLabelStandardizedType(question.type);
+
+  const reorderButton = (
+    <button
+      type="button"
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB] ${
+        fixedFieldLabel ? "" : "mt-6"
+      }`}
+      aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
+      {...sortableListeners}
+      {...sortableAttributes}
+    >
+      <RxDragHandleDots2 size={18} />
+    </button>
   );
 
   if (focusMode === "out") {
@@ -91,7 +115,7 @@ export function FormBuilderCanvasQuestionBlock({
           className="relative rounded-lg border-2 border-[#4F46E5] bg-white p-4 cursor-pointer"
         >
           <FormBuilderSelectionHandles />
-          {!checkboxInline ? (
+          {!checkboxInline && !fixedFieldLabel ? (
             <QuestionTitleHeading title={question.questionTitle} />
           ) : null}
           <FormBuilderQuestionPreview
@@ -137,6 +161,10 @@ export function FormBuilderCanvasQuestionBlock({
                 <RxDragHandleDots2 size={18} />
               </button>
             </div>
+          ) : fixedFieldLabel ? (
+            <div className="flex items-start justify-end gap-2 mb-3">
+              {reorderButton}
+            </div>
           ) : (
             <div className="flex items-start gap-2 mb-3">
               <div className="flex-1 min-w-0">
@@ -145,15 +173,7 @@ export function FormBuilderCanvasQuestionBlock({
                   onChange={onQuestionTitleChange}
                 />
               </div>
-              <button
-                type="button"
-                className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
-                aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
-                {...sortableListeners}
-                {...sortableAttributes}
-              >
-                <RxDragHandleDots2 size={18} />
-              </button>
+              {reorderButton}
             </div>
           )}
 
@@ -170,7 +190,12 @@ export function FormBuilderCanvasQuestionBlock({
               <button
                 type="button"
                 onClick={onDelete}
-                className="mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
+                disabled={!canDelete}
+                className={`mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white ${
+                  canDelete
+                    ? "text-red-500 hover:bg-red-50 cursor-pointer"
+                    : "text-[#D1D5DB] cursor-not-allowed opacity-60"
+                }`}
                 aria-label={intl.formatMessage({ id: "settings.requestsBookings.deleteQuestion" })}
               >
                 <FiTrash2 size={16} />
@@ -192,8 +217,10 @@ export function FormBuilderCanvasQuestionBlock({
                   onOptionLabelChange={onOptionLabelChange}
                   onRemoveOption={onRemoveOption}
                   onAddOption={onAddOption}
+                  onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                 />
               </div>
+              {canDelete ? (
               <button
                 type="button"
                 onClick={onDelete}
@@ -202,6 +229,7 @@ export function FormBuilderCanvasQuestionBlock({
               >
                 <FiTrash2 size={16} />
               </button>
+              ) : null}
             </div>
           )}
 
@@ -236,7 +264,7 @@ export function FormBuilderCanvasQuestionBlock({
         onClick={onFocusIn}
         className="w-full text-start rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors cursor-pointer"
       >
-        {!checkboxInline ? (
+        {!checkboxInline && !fixedFieldLabel ? (
           <QuestionTitleHeading title={question.questionTitle} />
         ) : null}
         <FormBuilderQuestionPreview

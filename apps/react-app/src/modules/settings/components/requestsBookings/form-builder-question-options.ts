@@ -1,4 +1,5 @@
 import type { IntlShape } from "react-intl";
+import { FormQuestionType } from "./form-question-type-enum";
 
 export interface FormQuestionOption {
   id: string;
@@ -7,10 +8,10 @@ export interface FormQuestionOption {
 
 export function questionTypeUsesOptions(type: string): boolean {
   return (
-    type === "dropdown_single" ||
-    type === "dropdown_multiple" ||
-    type === "radio" ||
-    type === "checkbox"
+    type === FormQuestionType.DropdownSingle ||
+    type === FormQuestionType.DropdownMultiple ||
+    type === FormQuestionType.Radio ||
+    type === FormQuestionType.Checkbox
   );
 }
 
@@ -18,7 +19,7 @@ export function createDefaultQuestionOptions(
   intl: IntlShape,
   questionType?: string,
 ): FormQuestionOption[] {
-  if (questionType === "checkbox") {
+  if (questionType === FormQuestionType.Checkbox) {
     return [];
   }
   const base = Date.now();
@@ -47,7 +48,7 @@ export function isCheckboxInlineLayout(
   checkboxStackedOptions?: boolean,
   optionCount = 0,
 ): boolean {
-  if (type !== "checkbox") return false;
+  if (type !== FormQuestionType.Checkbox) return false;
   if (optionCount === 0) return true;
   return !checkboxStackedOptions;
 }

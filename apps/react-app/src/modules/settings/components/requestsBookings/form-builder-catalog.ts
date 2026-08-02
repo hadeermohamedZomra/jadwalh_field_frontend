@@ -1,6 +1,12 @@
 import type { IconType } from "react-icons";
 import type { FormType } from "@/services/forms-service";
 import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+  resolveFormQuestionCategory,
+  type FormQuestionCategory,
+} from "./form-question-type-enum";
+import {
   FiCalendar,
   FiCheckSquare,
   FiChevronDown,
@@ -20,7 +26,7 @@ import {
   FiHome,
 } from "react-icons/fi";
 
-export type FormQuestionCategory = "standardized" | "custom" | "action";
+export type { FormQuestionCategory } from "./form-question-type-enum";
 
 export interface FormBuilderPaletteItem {
   type: string;
@@ -34,67 +40,67 @@ export interface FormBuilderPaletteItem {
 
 export const FORM_BUILDER_CUSTOM_ITEMS: FormBuilderPaletteItem[] = [
   {
-    type: "short_answer",
+    type: FormQuestionType.ShortAnswer,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.shortAnswer",
     icon: FiAlignLeft,
   },
   {
-    type: "long_answer",
+    type: FormQuestionType.LongAnswer,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.longAnswer",
     icon: FiType,
   },
   {
-    type: "dropdown_multiple",
+    type: FormQuestionType.DropdownMultiple,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.dropdownMultiple",
     icon: FiChevronDown,
   },
   {
-    type: "dropdown_single",
+    type: FormQuestionType.DropdownSingle,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.dropdownSingle",
     icon: FiChevronDown,
   },
   {
-    type: "checkbox",
+    type: FormQuestionType.Checkbox,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.checkbox",
     icon: FiCheckSquare,
   },
   {
-    type: "radio",
+    type: FormQuestionType.Radio,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.radio",
     icon: FiCircle,
   },
   {
-    type: "numerical",
+    type: FormQuestionType.Numerical,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.numerical",
     icon: FiHash,
   },
   {
-    type: "image_upload",
+    type: FormQuestionType.UploadImages,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.uploadImages",
     icon: FiImage,
   },
   {
-    type: "yes_no",
+    type: FormQuestionType.YesNo,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.yesNo",
     icon: FiToggleLeft,
   },
   {
-    type: "date_picker",
+    type: FormQuestionType.Date,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.datePicker",
     icon: FiCalendar,
   },
   {
-    type: "area",
+    type: FormQuestionType.Area,
     category: "custom",
     labelKey: "settings.requestsBookings.palette.area",
     icon: FiMaximize2,
@@ -103,31 +109,31 @@ export const FORM_BUILDER_CUSTOM_ITEMS: FormBuilderPaletteItem[] = [
 
 export const FORM_BUILDER_STANDARDIZED_ITEMS: FormBuilderPaletteItem[] = [
   {
-    type: "address",
+    type: FormQuestionType.Address,
     category: "standardized",
     labelKey: "settings.requestsBookings.palette.address",
     icon: FiMapPin,
   },
   {
-    type: "company_name",
+    type: FormQuestionType.CompanyName,
     category: "standardized",
     labelKey: "settings.requestsBookings.palette.companyName",
     icon: FiHome,
   },
   {
-    type: "email",
+    type: FormQuestionType.Email,
     category: "standardized",
     labelKey: "settings.requestsBookings.palette.email",
     icon: FiMail,
   },
   {
-    type: "phone_number",
+    type: FormQuestionType.Phone,
     category: "standardized",
     labelKey: "settings.requestsBookings.palette.phoneNumber",
     icon: FiPhone,
   },
   {
-    type: "lead_source",
+    type: FormQuestionType.LeadSource,
     category: "standardized",
     labelKey: "settings.requestsBookings.palette.leadSource",
     icon: FiTag,
@@ -136,13 +142,13 @@ export const FORM_BUILDER_STANDARDIZED_ITEMS: FormBuilderPaletteItem[] = [
 
 export const FORM_BUILDER_ACTION_ITEMS: FormBuilderPaletteItem[] = [
   {
-    type: "add_products_services",
+    type: FormQuestionType.ProductsServices,
     category: "action",
     labelKey: "settings.requestsBookings.palette.addProductsServices",
     icon: FiBriefcase,
   },
   {
-    type: "add_job_booking",
+    type: FormQuestionType.JobBooking,
     category: "action",
     labelKey: "settings.requestsBookings.palette.addJobBooking",
     descriptionKey:
@@ -151,7 +157,7 @@ export const FORM_BUILDER_ACTION_ITEMS: FormBuilderPaletteItem[] = [
     showInfo: true,
   },
   {
-    type: "add_assessment_booking",
+    type: FormQuestionType.AssessmentBooking,
     category: "action",
     labelKey: "settings.requestsBookings.palette.addAssessment",
     descriptionKey:
@@ -166,12 +172,12 @@ export function getFormBuilderActionItems(
 ): FormBuilderPaletteItem[] {
   if (formType === "job_booking") {
     return FORM_BUILDER_ACTION_ITEMS.filter(
-      (item) => item.type !== "add_job_booking",
+      (item) => item.type !== FormQuestionType.JobBooking,
     );
   }
   if (formType === "assessment_booking") {
     return FORM_BUILDER_ACTION_ITEMS.filter(
-      (item) => item.type !== "add_assessment_booking",
+      (item) => item.type !== FormQuestionType.AssessmentBooking,
     );
   }
   return FORM_BUILDER_ACTION_ITEMS;
@@ -187,7 +193,14 @@ export function findPaletteItem(
   category: FormQuestionCategory,
   type: string,
 ): FormBuilderPaletteItem | undefined {
-  return ALL_PALETTE_ITEMS.find(
-    (item) => item.category === category && item.type === type,
+  const normalized = normalizeFormQuestionType(type);
+  const resolvedCategory = resolveFormQuestionCategory(normalized);
+  const matchCategory = category || resolvedCategory;
+  return (
+    ALL_PALETTE_ITEMS.find(
+      (item) => item.type === normalized && item.category === matchCategory,
+    ) ?? ALL_PALETTE_ITEMS.find((item) => item.type === normalized)
   );
 }
+
+export { FormQuestionType } from "./form-question-type-enum";
