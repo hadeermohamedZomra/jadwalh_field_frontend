@@ -264,7 +264,7 @@
   "invoices": {
     "title": "Invoices",
     "subtitle": "View and pay your invoices",
-    "emptyState": "No invoices yet",
+    "emptyState": "You have no invoices yet",
     "emptyStateHint": "Invoices from your service requests will appear here.",
     "noSearchResults": "No invoices match your search.",
     "noSearchResultsHint": "Try a different search term or clear your filters.",

@@ -12,7 +12,7 @@ import type { Request } from "./types";
 import { requestStatusPillVariant } from "./service-request-status";
 
 function formatAddress(addr: Request["address"]): string {
-  return `${addr.street} ${addr.city} ${addr.province}`;
+  return `${addr?.street ? addr.street : ""} ${addr?.city ? addr.city : ""} ${addr?.province ? addr.province : ""}`;
 }
 
 export interface RequestsPageListProps {
@@ -94,10 +94,14 @@ export function RequestsPageList({
                   icon: <Calendar size={12.5} strokeWidth={2} />,
                   text: r.assessment_date || t("requests.unscheduled"),
                 },
-                {
-                  icon: <MapPin size={12.5} strokeWidth={2} />,
-                  text: formatAddress(r.address),
-                },
+                ...(r.address?.street || r.address?.city || r.address?.province
+                  ? [
+                      {
+                        icon: <MapPin size={12.5} strokeWidth={2} />,
+                        text: formatAddress(r.address),
+                      },
+                    ]
+                  : []),
               ]}
               thumbs={r.attachments?.slice(0, 3).map((a) => (
                 <button
