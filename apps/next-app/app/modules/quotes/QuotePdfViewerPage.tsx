@@ -49,8 +49,9 @@ export function QuotePdfViewerPage() {
 
   // Only fetch detail when the quote number wasn't passed from the details page.
   const needsQuoteDetail = !sanitizeQuoteNumber(numberFromQuery)
+  const tenant = getAuthTenant() ?? ''
   const { data: quote, isError: isQuoteError, isPending: isQuotePending } =
-    useQuoteDetail(validId, { enabled: needsQuoteDetail })
+    useQuoteDetail(tenant, validId, { enabled: needsQuoteDetail })
 
   const quoteNumber =
     sanitizeQuoteNumber(numberFromQuery) ||
