@@ -8,15 +8,6 @@ import type {
   ReceiptVoucherSavePayload,
   ReceiptVouchersListMeta,
 } from "@/modules/receipt-vouchers/types";
-import {
-  USE_MOCK_RECEIPT_VOUCHERS,
-  mockCreateReceiptVoucher,
-  mockDeleteReceiptVoucher,
-  mockGetReceiptVoucherById,
-  mockListReceiptVouchers,
-  mockSuggestNextVoucherNumber,
-  mockUpdateReceiptVoucher,
-} from "@/modules/receipt-vouchers/mock-store";
 import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -161,7 +152,9 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
       : typeof flat.invoices_count === "number" &&
           Number.isFinite(flat.invoices_count)
         ? flat.invoices_count
-        : 0;
+        : Array.isArray(flat.invoices)
+          ? flat.invoices.length
+          : 0;
 
   const issuedDate =
     pickString(flat, ["issued_date", "issue_date", "created_at"]) ?? null;
@@ -199,13 +192,30 @@ function receiptVouchersListQueryParams(
   return sp;
 }
 
+function unwrapData(raw: unknown): unknown {
+  if (
+    raw != null &&
+    typeof raw === "object" &&
+    "data" in raw &&
+    (raw as { data: unknown }).data != null
+  ) {
+    return (raw as { data: unknown }).data;
+  }
+  return raw;
+}
+
 function mapApiToReceiptVoucherDetail(
   raw: unknown,
 ): ReceiptVoucherDetail | null {
   const flat = normalizeRow(
-    (typeof raw === "object" && raw != null
-      ? raw
-      : {}) as Record<string, unknown>,
+    (() => {
+      const unwrapped = unwrapData(raw);
+      return (
+        typeof unwrapped === "object" && unwrapped != null
+          ? unwrapped
+          : {}
+      ) as Record<string, unknown>;
+    })(),
   );
   const id = Number(flat.id ?? flat.receipt_voucher_id) || 0;
   if (!id) return null;
@@ -233,7 +243,8 @@ function mapApiToReceiptVoucherDetail(
   const { clientName } = resolveClientName(flat);
   const issuedDate =
     pickString(flat, ["issued_date", "issue_date", "created_at"]) ?? null;
-  const notes = pickString(flat, ["notes", "note"]) ?? undefined;
+  const notes =
+    pickString(flat, ["description", "notes", "note"]) ?? undefined;
 
   const invoicesRaw = Array.isArray(flat.invoices) ? flat.invoices : [];
   const invoices = invoicesRaw.map((inv: unknown) => {
@@ -292,9 +303,6 @@ export async function getReceiptVouchers(
   data: ReceiptVoucherListItem[];
   meta: ReceiptVouchersListMeta;
 }> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockListReceiptVouchers(params);
-  }
   const sp = receiptVouchersListQueryParams(params);
   const { data: body } = await instance.get<unknown>(
     `${receiptVouchersListUrl()}?${sp.toString()}`,
@@ -309,11 +317,6 @@ export async function getReceiptVouchers(
       total: parsed.meta.total,
     },
   };
-}
-
-export function suggestNextReceiptVoucherNumber(): string {
-  if (USE_MOCK_RECEIPT_VOUCHERS) return mockSuggestNextVoucherNumber();
-  return "#RV-1";
 }
 
 export function useReceiptVouchersList(
@@ -332,9 +335,6 @@ export async function getReceiptVoucherById(
   voucherId: number,
   options?: { signal?: AbortSignal },
 ): Promise<ReceiptVoucherDetail | null> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockGetReceiptVoucherById(voucherId);
-  }
   const { data: body } = await instance.get<unknown>(
     `${receiptVouchersListUrl()}/view/${encodeURIComponent(String(voucherId))}`,
     { signal: options?.signal },
@@ -354,24 +354,39 @@ export function useReceiptVoucherById(voucherId: number | undefined) {
 }
 
 export async function deleteReceiptVoucher(voucherId: number): Promise<void> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    mockDeleteReceiptVoucher(voucherId);
-    return;
-  }
   await instance.delete(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
   );
 }
 
+/** Builds the multipart/form-data body the backend expects for create/update. */
+export function receiptVoucherPayloadToFormData(
+  payload: ReceiptVoucherSavePayload,
+): FormData {
+  const fd = new FormData();
+  fd.append("number", payload.voucher_number.trim());
+  if (payload.description?.trim()) {
+    fd.append("description", payload.description.trim());
+  }
+  fd.append("client_id", String(payload.client_id));
+  fd.append("issue_date", payload.issued_date);
+  fd.append("amount", String(payload.amount));
+  payload.invoices.forEach((inv, index) => {
+    fd.append(`invoices[${index}][id]`, String(inv.invoice_id));
+    fd.append(
+      `invoices[${index}][distributed_amount]`,
+      String(inv.distributed_amount),
+    );
+  });
+  return fd;
+}
+
 export async function createReceiptVoucher(
   payload: ReceiptVoucherSavePayload,
 ): Promise<ReceiptVoucherDetail> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockCreateReceiptVoucher(payload);
-  }
   const { data: body } = await instance.post<unknown>(
     receiptVouchersListUrl(),
-    payload,
+    receiptVoucherPayloadToFormData(payload),
   );
   const mapped = mapApiToReceiptVoucherDetail(body);
   if (!mapped) throw new Error("Invalid create receipt voucher response");
@@ -382,16 +397,31 @@ export async function updateReceiptVoucher(
   voucherId: number,
   payload: ReceiptVoucherSavePayload,
 ): Promise<ReceiptVoucherDetail> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockUpdateReceiptVoucher(voucherId, payload);
-  }
   const { data: body } = await instance.put<unknown>(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
-    payload,
+    receiptVoucherPayloadToFormData(payload),
   );
   const mapped = mapApiToReceiptVoucherDetail(body);
   if (!mapped) throw new Error("Invalid update receipt voucher response");
   return mapped;
+}
+
+function invalidateAffectedInvoices(
+  queryClient: ReturnType<typeof useQueryClient>,
+  invoiceIds: number[],
+): void {
+  void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
+  for (const id of new Set(invoiceIds.filter((n) => n > 0))) {
+    void queryClient.invalidateQueries({
+      queryKey: ["invoices", "view", id],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["invoices", "show", id],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["invoices", "detail", id],
+    });
+  }
 }
 
 export function useCreateReceiptVoucher() {
@@ -399,8 +429,12 @@ export function useCreateReceiptVoucher() {
   return useMutation({
     mutationFn: (payload: ReceiptVoucherSavePayload) =>
       createReceiptVoucher(payload),
-    onSuccess: () => {
+    onSuccess: (_data, payload) => {
       void queryClient.invalidateQueries({ queryKey: ["receipt-vouchers"] });
+      invalidateAffectedInvoices(
+        queryClient,
+        payload.invoices.map((inv) => inv.invoice_id),
+      );
     },
   });
 }
@@ -420,6 +454,10 @@ export function useUpdateReceiptVoucher() {
       void queryClient.invalidateQueries({
         queryKey: ["receipt-vouchers", "view", vars.voucherId],
       });
+      invalidateAffectedInvoices(
+        queryClient,
+        vars.payload.invoices.map((inv) => inv.invoice_id),
+      );
     },
   });
 }
@@ -436,6 +474,7 @@ export function useDeleteReceiptVoucher(
     mutationFn: (voucherId: number) => deleteReceiptVoucher(voucherId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["receipt-vouchers"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
       toast.success(formatMessage({ id: "deletedSuccessfully" }));
       navigate("/receipt-vouchers", { replace: true });
       onSuccess?.();

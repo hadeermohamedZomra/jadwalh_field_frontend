@@ -8,6 +8,7 @@ import {
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useLayout } from "@/contexts/LayoutContext";
+import { Modal } from "@jadwalh-field/ui";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import { useGetAllClients } from "@/services/client-service";
 import { useInfiniteInvoices } from "@/services/invoice-service";
@@ -371,11 +372,7 @@ export function AddReceiptVoucherForm() {
           control={control}
           errors={errors}
           clientOptions={clientOptions}
-          clientChangeWarning={clientChangeWarning}
-          onConfirmClientChange={() => {
-            if (pendingClientId) applyClientChange(pendingClientId);
-          }}
-          onKeepClient={() => setPendingClientId(null)}
+          clientDisabled={isEditMode}
           onClientSelectAttempt={onClientSelectAttempt}
         />
 
@@ -424,6 +421,37 @@ export function AddReceiptVoucherForm() {
           onSave={handleInvoiceModalSave}
         />
       ) : null}
+
+      <Modal
+        isOpen={pendingClientId != null}
+        onClose={() => setPendingClientId(null)}
+        title={formatMessage({ id: "receiptVouchers.form.clientChangeTitle" })}
+        maxWidth="480px"
+        closeButtonLabel={formatMessage({ id: "settings.cancel" })}
+        buttons={[
+          {
+            click: () => setPendingClientId(null),
+            buttonModel: {
+              content: formatMessage({ id: "receiptVouchers.form.keepClient" }),
+            },
+          },
+          {
+            click: () => {
+              if (pendingClientId) applyClientChange(pendingClientId);
+            },
+            buttonModel: {
+              isPrimary: true,
+              content: formatMessage({
+                id: "receiptVouchers.form.confirmClientChange",
+              }),
+            },
+          },
+        ]}
+      >
+        <p className="m-0 text-sm text-[#374151] break-words">
+          {clientChangeWarning}
+        </p>
+      </Modal>
     </div>
   );
 }

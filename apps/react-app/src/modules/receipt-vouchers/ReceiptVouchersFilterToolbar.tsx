@@ -7,9 +7,6 @@ import {
   type FilterSelectOption,
 } from "@jadwalh-field/ui";
 import { useGetAllClients } from "@/services/client-service";
-import { DUMMY_CLIENT_OPTIONS } from "./dummy-data";
-
-const USE_DUMMY_CLIENTS = true;
 
 interface ReceiptVouchersFilterToolbarProps {
   searchValue: string;
@@ -33,12 +30,6 @@ export function ReceiptVouchersFilterToolbar({
   const { data: clientsData } = useGetAllClients({ limit: 500 });
 
   const clientOptions = useMemo((): FilterSelectOption[] => {
-    if (USE_DUMMY_CLIENTS && (!clientsData?.clients || clientsData.clients.length === 0)) {
-      return DUMMY_CLIENT_OPTIONS.map((c) => ({
-        value: String(c.id),
-        label: [c.first_name, c.last_name].filter(Boolean).join(" ") || c.company_name || `#${c.id}`,
-      }));
-    }
     const clients = clientsData?.clients ?? [];
     return clients.map((c) => ({
       value: String(c.id),
