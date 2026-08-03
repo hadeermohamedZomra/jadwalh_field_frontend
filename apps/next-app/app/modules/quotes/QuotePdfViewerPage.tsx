@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { FiAlertTriangle, FiLoader } from 'react-icons/fi'
-import { useLayout } from '@/app/contexts/LayoutContext'
-import { useTenant } from '@/app/hooks/useTenant'
+import { useMediaQuery } from 'usehooks-ts'
 import {
   getAuthTenant,
   getAuthToken,
@@ -29,27 +28,29 @@ function sanitizeQuoteNumber(raw: string | number | undefined | null): string {
     .replace(/[^\w\-]+/g, '_')
 }
 
+const FULL_VIEWPORT_CLASS =
+  'fixed inset-0 h-[100dvh] w-full border-0 bg-white'
+
 export function QuotePdfViewerPage() {
   const params = useParams()
   const searchParams = useSearchParams()
   const quoteId = (params?.quoteId as string) || ''
-  const { tenant } = useTenant()
   const lang = resolveLanguage(searchParams)
   const numberFromQuery = searchParams.get('number')
   const { t } = useTranslation()
-  const { setHideSidebar } = useLayout()
+  const [viewportReady, setViewportReady] = useState(false)
+  const isMobile = useMediaQuery('(max-width: 1000px)')
 
   useEffect(() => {
-    setHideSidebar(true)
-    return () => setHideSidebar(false)
-  }, [setHideSidebar])
+    setViewportReady(true)
+  }, [])
 
   const validId = quoteId.trim() !== '' ? quoteId.trim() : undefined
 
   // Only fetch detail when the quote number wasn't passed from the details page.
   const needsQuoteDetail = !sanitizeQuoteNumber(numberFromQuery)
   const { data: quote, isError: isQuoteError, isPending: isQuotePending } =
-    useQuoteDetail(tenant, validId, { enabled: needsQuoteDetail })
+    useQuoteDetail(validId, { enabled: needsQuoteDetail })
 
   const quoteNumber =
     sanitizeQuoteNumber(numberFromQuery) ||
@@ -92,6 +93,13 @@ export function QuotePdfViewerPage() {
     }
   }, [validId, quoteNumber, lang])
 
+  // Mobile browsers (especially iOS Safari) only render the first PDF page inside
+  // an iframe. Navigate to the PDF URL directly so the native viewer handles paging.
+  useEffect(() => {
+    if (!pdfUrl || !viewportReady || !isMobile) return
+    window.location.replace(pdfUrl)
+  }, [pdfUrl, viewportReady, isMobile])
+
   const errorReasonKey = useMemo(() => {
     if (validId == null) return 'quotes.pdf.error.notFound'
     return 'quotes.pdf.error.generic'
@@ -104,15 +112,19 @@ export function QuotePdfViewerPage() {
     isQuotePending &&
     !isQuoteError
 
+  const useNativePdfViewer = viewportReady && isMobile
+
   const showLoading =
     validId != null &&
     !pdfError &&
     !(needsQuoteDetail && isQuoteError) &&
-    (waitingForNumber || pdfUrl == null)
+    (waitingForNumber || pdfUrl == null || !viewportReady || useNativePdfViewer)
 
   if (showLoading) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-white">
+      <div
+        className={`flex items-center justify-center bg-white ${FULL_VIEWPORT_CLASS}`}
+      >
         <FiLoader className="animate-spin text-[#6B7280]" size={32} aria-hidden />
         <span className="sr-only">{t('quotes.pdf.loading')}</span>
       </div>
@@ -127,7 +139,9 @@ export function QuotePdfViewerPage() {
     (needsQuoteDetail && !isQuotePending && !quoteNumber)
   ) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#F3F4F6] p-6">
+      <div
+        className={`flex items-center justify-center bg-[#F3F4F6] p-6 ${FULL_VIEWPORT_CLASS}`}
+      >
         <div className="w-full max-w-md rounded-xl border border-[#E5E7EB] bg-white p-8 text-center shadow-sm">
           <FiAlertTriangle className="mx-auto mb-4 text-[#F59E0B]" size={40} aria-hidden />
           <h1 className="mb-2 text-lg font-semibold text-[#111827]">
@@ -151,7 +165,7 @@ export function QuotePdfViewerPage() {
       key={pdfUrl}
       title={t('quotes.pdf.viewerTitle')}
       src={pdfUrl}
-      className="h-screen w-screen border-0"
+      className={FULL_VIEWPORT_CLASS}
       onError={() => setPdfError(true)}
     />
   )
