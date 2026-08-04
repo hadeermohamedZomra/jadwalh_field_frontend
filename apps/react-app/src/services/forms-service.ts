@@ -9,11 +9,12 @@ export type FormType = "request" | "job_booking" | "assessment_booking";
 
 export interface FormListItem {
   id: number;
+  uuid?: string;
   title: string;
   type: FormType;
   is_default: boolean;
   is_active: boolean;
-  description?: string;
+  description?: string | null;
   form_pages_enabled?: boolean;
   service_area_enabled?: boolean;
   service_area_radius_km?: number;
@@ -22,196 +23,117 @@ export interface FormListItem {
   drive_time_limit_minutes?: number;
   fixed_buffer_time_enabled?: boolean;
   fixed_buffer_time_minutes?: number;
-  require_assessment_approval?: boolean;
+  require_assessment_approval?: boolean | null;
+}
+
+export interface FormServiceAreaConfig {
+  is_enabled: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
+  diameter_km?: number | null;
+}
+
+export interface FormEfficientSchedulingConfig {
+  is_enabled: boolean;
+  mode?: string | null;
+  drive_time_minutes?: number | null;
+  buffer_minutes?: number | null;
+}
+
+export interface FormQuestionOptionDetail {
+  id?: number;
+  label?: string;
+  value?: string;
+  title?: string;
+}
+
+export interface FormQuestionDetail {
+  id: number;
+  type: string;
+  title: string;
+  sort_order?: number;
+  is_required?: boolean;
+  is_deletable?: boolean;
+  settings?: unknown;
+  options?: FormQuestionOptionDetail[];
+  products?: unknown[];
+  bookable_users?: unknown[];
+}
+
+export interface FormSectionDetail {
+  id: number;
+  key?: string;
+  title: string;
+  section_type?: string;
+  sort_order?: number;
+  is_deletable?: boolean;
+  settings?: Record<string, unknown> | null;
+  questions: FormQuestionDetail[];
+}
+
+export interface FormDetail extends FormListItem {
+  description?: string | null;
+  require_assessment_approval?: boolean | null;
+  service_area?: FormServiceAreaConfig | null;
+  efficient_scheduling?: FormEfficientSchedulingConfig | null;
+  sections: FormSectionDetail[];
 }
 
 export interface FormCreatePayload {
   title: string;
   type: FormType;
-  description?: string;
-  form_pages_enabled?: boolean;
-  service_area_enabled?: boolean;
-  service_area_radius_km?: number;
-  efficient_scheduling_enabled?: boolean;
-  drive_time_limit_enabled?: boolean;
-  drive_time_limit_minutes?: number;
-  fixed_buffer_time_enabled?: boolean;
-  fixed_buffer_time_minutes?: number;
-  require_assessment_approval?: boolean;
+  description?: string | null;
+  form_pages_enabled?: boolean | null;
+  require_assessment_approval?: boolean | null;
+  service_area?: FormServiceAreaConfig | null;
+  efficient_scheduling?: FormEfficientSchedulingConfig | null;
 }
 
 export interface FormUpdatePayload {
   title?: string;
 }
 
-const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/settings/forms`;
+const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;
 const formUrl = (id: number | string) => `${formsUrl()}/${id}`;
 const formSetDefaultUrl = (id: number | string) => `${formUrl(id)}/set-default`;
 const formToggleActiveUrl = (id: number | string) => `${formUrl(id)}/toggle-active`;
 
-// ── Mock in-memory store ──────────────────────────────────────────────
-
-let nextId = 100;
-let mockForms: FormListItem[] = [
-  { id: 1, title: "General Request", type: "request", is_default: true, is_active: true },
-  { id: 2, title: "Emergency Request", type: "request", is_default: false, is_active: true },
-  { id: 3, title: "Standard Booking", type: "job_booking", is_default: true, is_active: true },
-  { id: 4, title: "Express Booking", type: "job_booking", is_default: false, is_active: false },
-  { id: 5, title: "Recurring Booking", type: "job_booking", is_default: false, is_active: true },
-  { id: 6, title: "Maintenance Request", type: "request", is_default: false, is_active: true },
-];
-
-function mockList(): FormListItem[] {
-  return [...mockForms];
-}
-
-function mockGet(id: number): FormListItem | undefined {
-  return mockForms.find((f) => f.id === id);
-}
-
-function mockCreate(payload: FormCreatePayload): FormListItem {
-  const newForm: FormListItem = {
-    id: nextId++,
-    title: payload.title,
-    type: payload.type,
-    is_default: false,
-    is_active: true,
-    description: payload.description,
-    form_pages_enabled: payload.form_pages_enabled,
-    service_area_enabled: payload.service_area_enabled,
-    service_area_radius_km: payload.service_area_radius_km,
-    efficient_scheduling_enabled: payload.efficient_scheduling_enabled,
-    drive_time_limit_enabled: payload.drive_time_limit_enabled,
-    drive_time_limit_minutes: payload.drive_time_limit_minutes,
-    fixed_buffer_time_enabled: payload.fixed_buffer_time_enabled,
-    fixed_buffer_time_minutes: payload.fixed_buffer_time_minutes,
-    require_assessment_approval: payload.require_assessment_approval,
-  };
-  mockForms = [...mockForms, newForm];
-  return newForm;
-}
-
-function mockUpdate(id: number, payload: FormUpdatePayload): FormListItem {
-  mockForms = mockForms.map((f) =>
-    f.id === id ? { ...f, ...payload } : f,
-  );
-  return mockGet(id)!;
-}
-
-function mockDelete(id: number): void {
-  mockForms = mockForms.filter((f) => f.id !== id);
-}
-
-function mockSetDefault(id: number): FormListItem {
-  const target = mockGet(id);
-  if (!target) throw new Error("Form not found");
-  mockForms = mockForms.map((f) =>
-    f.type === target.type
-      ? { ...f, is_default: f.id === id }
-      : f,
-  );
-  return mockGet(id)!;
-}
-
-function mockToggleActive(id: number): FormListItem {
-  mockForms = mockForms.map((f) =>
-    f.id === id ? { ...f, is_active: !f.is_active } : f,
-  );
-  return mockGet(id)!;
-}
-
-// ── Service (calls mock store) ────────────────────────────────────────
+// ── Service ───────────────────────────────────────────────────────────
 
 export const formsService = {
   async list(): Promise<FormListItem[]> {
-    try {
-      const { data } = await instance.get<{ data: FormListItem[] }>(formsUrl());
-      const items = data?.data ?? (Array.isArray(data) ? data : []);
-      if (items.length > 0) {
-        mockForms = items.map(normalizeFormListItem);
-        return [...mockForms];
-      }
-    } catch {
-      // fall through to mock data
-    }
-    return mockList();
+    const { data } = await instance.get<{ data: FormListItem[] } | FormListItem[]>(formsUrl());
+    const items = (data as { data?: FormListItem[] })?.data ?? data;
+    return (Array.isArray(items) ? items : []).map(normalizeFormListItem);
   },
 
-  async get(id: number | string): Promise<FormListItem> {
-    const numId = Number(id);
-    try {
-      const { data } = await instance.get<{ data: FormListItem } | FormListItem>(
-        formUrl(id),
-      );
-      const raw = (data as { data?: FormListItem })?.data ?? data;
-      if (raw && typeof raw === "object") {
-        const item = normalizeFormListItem(raw);
-        const idx = mockForms.findIndex((f) => f.id === item.id);
-        if (idx >= 0) {
-          mockForms = mockForms.map((f, i) => (i === idx ? item : f));
-        } else {
-          mockForms = [...mockForms, item];
-        }
-        return item;
-      }
-    } catch {
-      // fall through to mock store
-    }
-    const found = mockGet(numId);
-    if (!found) throw new Error("Form not found");
-    return { ...found };
+  async get(id: number | string): Promise<FormDetail> {
+    const { data } = await instance.get<{ data: FormDetail } | FormDetail>(formUrl(id));
+    return normalizeFormDetail((data as { data?: FormDetail })?.data ?? data);
   },
 
   async create(payload: FormCreatePayload): Promise<FormListItem> {
-    try {
-      const { data } = await instance.post<{ data: FormListItem }>(formsUrl(), payload);
-      const item = data?.data ?? data;
-      return normalizeFormListItem(item);
-    } catch {
-      return mockCreate(payload);
-    }
+    const { data } = await instance.post<{ data: FormListItem } | FormListItem>(formsUrl(), payload);
+    return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 
   async update(id: number | string, payload: FormUpdatePayload): Promise<FormListItem> {
-    const numId = Number(id);
-    try {
-      const { data } = await instance.put<{ data: FormListItem }>(formUrl(id), payload);
-      const item = data?.data ?? data;
-      return normalizeFormListItem(item);
-    } catch {
-      return mockUpdate(numId, payload);
-    }
+    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formUrl(id), payload);
+    return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 
   async delete(id: number | string): Promise<void> {
-    const numId = Number(id);
-    try {
-      await instance.delete(formUrl(id));
-    } catch {
-      mockDelete(numId);
-    }
+    await instance.delete(formUrl(id));
   },
 
   async setDefault(id: number | string): Promise<FormListItem> {
-    const numId = Number(id);
-    try {
-      const { data } = await instance.put<{ data: FormListItem }>(formSetDefaultUrl(id));
-      const item = data?.data ?? data;
-      return normalizeFormListItem(item);
-    } catch {
-      return mockSetDefault(numId);
-    }
+    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formSetDefaultUrl(id));
+    return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 
   async toggleActive(id: number | string): Promise<FormListItem> {
-    const numId = Number(id);
-    try {
-      const { data } = await instance.put<{ data: FormListItem }>(formToggleActiveUrl(id));
-      const item = data?.data ?? data;
-      return normalizeFormListItem(item);
-    } catch {
-      return mockToggleActive(numId);
-    }
+    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formToggleActiveUrl(id));
+    return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 };
 
@@ -224,6 +146,7 @@ function normalizeFormListItem(raw: unknown): FormListItem {
   else if (rawType === "assessment_booking") type = "assessment_booking";
   return {
     id,
+    uuid: r.uuid != null && String(r.uuid).trim() !== "" ? String(r.uuid).trim() : undefined,
     title: String(r.title ?? ""),
     type,
     is_default: r.is_default === true || r.is_default === 1,
@@ -238,6 +161,85 @@ function normalizeFormListItem(raw: unknown): FormListItem {
     fixed_buffer_time_enabled: r.fixed_buffer_time_enabled != null ? r.fixed_buffer_time_enabled === true || r.fixed_buffer_time_enabled === 1 : undefined,
     fixed_buffer_time_minutes: r.fixed_buffer_time_minutes != null ? Number(r.fixed_buffer_time_minutes) : undefined,
     require_assessment_approval: r.require_assessment_approval != null ? r.require_assessment_approval === true || r.require_assessment_approval === 1 : undefined,
+  };
+}
+
+function normalizeFormDetail(raw: unknown): FormDetail {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const base = normalizeFormListItem(r);
+  const serviceAreaRaw = (r.service_area ?? null) as Record<string, unknown> | null;
+  const efficientRaw = (r.efficient_scheduling ?? null) as Record<string, unknown> | null;
+  const serviceArea: FormServiceAreaConfig | null = serviceAreaRaw
+    ? {
+        is_enabled: serviceAreaRaw.is_enabled === true || serviceAreaRaw.is_enabled === 1,
+        latitude: serviceAreaRaw.latitude != null ? Number(serviceAreaRaw.latitude) : null,
+        longitude: serviceAreaRaw.longitude != null ? Number(serviceAreaRaw.longitude) : null,
+        diameter_km: serviceAreaRaw.diameter_km != null ? Number(serviceAreaRaw.diameter_km) : null,
+      }
+    : null;
+  const efficientScheduling: FormEfficientSchedulingConfig | null = efficientRaw
+    ? {
+        is_enabled: efficientRaw.is_enabled === true || efficientRaw.is_enabled === 1,
+        mode: efficientRaw.mode != null ? String(efficientRaw.mode) : null,
+        drive_time_minutes:
+          efficientRaw.drive_time_minutes != null ? Number(efficientRaw.drive_time_minutes) : null,
+        buffer_minutes:
+          efficientRaw.buffer_minutes != null ? Number(efficientRaw.buffer_minutes) : null,
+      }
+    : null;
+  const sectionsRaw = Array.isArray(r.sections)
+    ? (r.sections as Record<string, unknown>[])
+    : [];
+
+  return {
+    ...base,
+    description: r.description != null ? String(r.description) : null,
+    service_area_enabled: serviceArea?.is_enabled ?? base.service_area_enabled,
+    efficient_scheduling_enabled:
+      efficientScheduling?.is_enabled ?? base.efficient_scheduling_enabled,
+    require_assessment_approval:
+      r.require_assessment_approval != null
+        ? r.require_assessment_approval === true || r.require_assessment_approval === 1
+        : null,
+    service_area: serviceArea,
+    efficient_scheduling: efficientScheduling,
+    sections: sectionsRaw.map((secRaw) => {
+      const questionsRaw = Array.isArray(secRaw.questions)
+        ? (secRaw.questions as Record<string, unknown>[])
+        : [];
+      return {
+        id: typeof secRaw.id === "number" ? secRaw.id : Number(secRaw.id) || 0,
+        key: secRaw.key != null ? String(secRaw.key) : undefined,
+        title: String(secRaw.title ?? ""),
+        section_type: secRaw.section_type != null ? String(secRaw.section_type) : undefined,
+        sort_order: secRaw.sort_order != null ? Number(secRaw.sort_order) : undefined,
+        is_deletable: secRaw.is_deletable === true || secRaw.is_deletable === 1,
+        settings:
+          secRaw.settings != null ? (secRaw.settings as Record<string, unknown>) : null,
+        questions: questionsRaw.map((qRaw) => {
+          const optionsRaw = Array.isArray(qRaw.options)
+            ? (qRaw.options as Record<string, unknown>[])
+            : [];
+          return {
+            id: typeof qRaw.id === "number" ? qRaw.id : Number(qRaw.id) || 0,
+            type: String(qRaw.type ?? ""),
+            title: String(qRaw.title ?? ""),
+            sort_order: qRaw.sort_order != null ? Number(qRaw.sort_order) : undefined,
+            is_required: qRaw.is_required === true || qRaw.is_required === 1,
+            is_deletable: qRaw.is_deletable === true || qRaw.is_deletable === 1,
+            settings: qRaw.settings ?? undefined,
+            options: optionsRaw.map((oRaw) => ({
+              id: typeof oRaw.id === "number" ? oRaw.id : Number(oRaw.id) || undefined,
+              label: oRaw.label != null ? String(oRaw.label) : undefined,
+              value: oRaw.value != null ? String(oRaw.value) : undefined,
+              title: oRaw.title != null ? String(oRaw.title) : undefined,
+            })),
+            products: Array.isArray(qRaw.products) ? qRaw.products : [],
+            bookable_users: Array.isArray(qRaw.bookable_users) ? qRaw.bookable_users : [],
+          };
+        }),
+      };
+    }),
   };
 }
 

@@ -92,9 +92,7 @@ export default function RequestsBookingsFormList() {
 
           <div className="flex-1 min-h-0">
             {isLoading ? (
-              <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
-                {intl.formatMessage({ id: "loading" })}
-              </div>
+              <FormsListSkeleton />
             ) : forms.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
                 {intl.formatMessage({ id: "settings.requestsBookings.emptyTitle" })}
@@ -140,6 +138,30 @@ interface FormCardProps {
   onDelete: () => void;
   onToggleActive: () => void;
   isMutating: boolean;
+}
+
+function FormsListSkeleton() {
+  return (
+    <div className="divide-y divide-[#F3F4F6]" aria-hidden>
+      {Array.from({ length: 5 }, (_, index) => (
+        <div
+          key={index}
+          className="flex items-center justify-between gap-3 px-4 py-3 min-h-[56px]"
+        >
+          <div className="min-w-0 flex-1 flex items-center gap-2">
+            <div className="h-4 w-32 max-w-[70%] bg-gray-200 rounded animate-pulse" />
+            {index === 0 && (
+              <div className="h-4 w-14 shrink-0 bg-gray-200 rounded animate-pulse" />
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="h-5 w-8 bg-gray-200 rounded-full animate-pulse" />
+            <div className="h-6 w-6 bg-gray-200 rounded animate-pulse" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function FormCard({

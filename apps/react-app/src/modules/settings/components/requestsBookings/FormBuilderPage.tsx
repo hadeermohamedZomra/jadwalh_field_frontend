@@ -23,6 +23,7 @@ import {
 } from "./form-question-type-enum";
 import { FormBuilderManagePanel } from "./FormBuilderManagePanel";
 import { FormBuilderCanvas, type FormBuilderCanvasSection } from "./FormBuilderCanvas";
+import { FormBuilderCanvasSkeleton } from "./FormBuilderCanvasSkeleton";
 import { FormBuilderPublicPreview } from "./FormBuilderPublicPreview";
 import { PaletteDragPreview } from "./FormBuilderPaletteItemRow";
 import {
@@ -53,6 +54,7 @@ import {
   sectionSortId,
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
+import { hydrateFormFromDetail } from "./form-builder-hydrate";
 
 type ViewMode = "desktop" | "mobile";
 type BuilderSurface = "edit" | "preview";
@@ -87,7 +89,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
 
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
-  const { data: form } = useGetForm(formId);
+  const { data: form, isLoading } = useGetForm(formId);
   const [formPagesEnabled, setFormPagesEnabled] = useState(true);
 
   useEffect(() => {
@@ -96,7 +98,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     }
   }, [form?.form_pages_enabled]);
 
+
+
   const [sections, setSections] = useState<FormSection[]>([]);
+  const [hydratedFormId, setHydratedFormId] = useState<number | null>(null);
   const [activeDrag, setActiveDrag] = useState<FormBuilderAddQuestionPayload | null>(null);
   const [activeSectionDrag, setActiveSectionDrag] = useState<string | null>(null);
   const [activeQuestionDrag, setActiveQuestionDrag] = useState<string | null>(null);
@@ -116,6 +121,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const [managePanelTab, setManagePanelTab] = useState<"addQuestions" | "settings">(
     "addQuestions",
   );
+  
   const [confirmationMessage, setConfirmationMessage] =
     useState<FormConfirmationMessageConfig>(() =>
       defaultFormConfirmationMessageConfig(intl),
@@ -124,6 +130,15 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
+
+  useEffect(() => {
+    if (!form) return;
+    if (hydratedFormId === form.id) return;
+    const hydrated = hydrateFormFromDetail(form, intl);
+    setSections(hydrated.sections);
+    setConfirmationMessage(hydrated.confirmation);
+    setHydratedFormId(form.id);
+  }, [form, hydratedFormId, intl]);
 
   const usedStandardizedTypes = useMemo(
     () => collectUsedStandardizedTypes(sections),
@@ -858,6 +873,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           <div className={`flex-1 flex items-start ${
             viewMode === "mobile" ? "justify-center p-4 sm:p-6" : "p-0"
           } bg-[#F9FAFB] overflow-y-auto`}>
+            {isLoading && !form ? (
+              <FormBuilderCanvasSkeleton viewMode={viewMode} />
+            ) : (
             <FormBuilderCanvas
               formTitle={formTitle}
               viewMode={viewMode}
@@ -889,6 +907,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               confirmationMessage={confirmationMessage}
               onConfirmationMessageChange={handleConfirmationMessageChange}
             />
+            )}
           </div>
 
           <FormBuilderManagePanel

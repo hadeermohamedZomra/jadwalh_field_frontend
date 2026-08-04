@@ -7,7 +7,7 @@ import {
   SyncfusionSwitch,
   Modal,
 } from "@jadwalh-field/ui";
-import { useCreateForm, type FormType } from "@/services/forms-service";
+import { useCreateForm, type FormCreatePayload, type FormType } from "@/services/forms-service";
 import {
   ServiceAreaMapEditor,
   SERVICE_AREA_DEFAULT_CENTER,
@@ -61,20 +61,35 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
 
   const handleCreate = () => {
     if (!title.trim()) return;
-    const payload: Parameters<typeof createMutation.mutate>[0] = {
+    const payload: FormCreatePayload = {
       title: title.trim(),
       type: formType,
-      description: description.trim() || undefined,
-      form_pages_enabled: formType === "request" ? formPagesEnabled : undefined,
-      service_area_enabled: formType !== "request" ? serviceAreaEnabled : undefined,
-      service_area_radius_km: formType !== "request" && serviceAreaEnabled ? serviceAreaRadiusKm : undefined,
-      efficient_scheduling_enabled: formType !== "request" ? efficientSchedulingEnabled : undefined,
-      drive_time_limit_enabled: formType !== "request" && efficientSchedulingEnabled ? driveTimeLimitEnabled : undefined,
-      drive_time_limit_minutes: formType !== "request" && efficientSchedulingEnabled && driveTimeLimitEnabled ? driveTimeMinutes : undefined,
-      fixed_buffer_time_enabled: formType !== "request" && efficientSchedulingEnabled ? fixedBufferEnabled : undefined,
-      fixed_buffer_time_minutes: formType !== "request" && efficientSchedulingEnabled && fixedBufferEnabled ? fixedBufferMinutes : undefined,
-      require_assessment_approval: formType === "assessment_booking" ? requireApproval : undefined,
+      description: description.trim() || null,
+      form_pages_enabled: formPagesEnabled,
     };
+    if (formType === "assessment_booking") {
+      payload.require_assessment_approval = requireApproval;
+    }
+    if (formType !== "request") {
+      payload.service_area = {
+        is_enabled: serviceAreaEnabled,
+        latitude: serviceAreaEnabled ? serviceAreaCenter.lat : null,
+        longitude: serviceAreaEnabled ? serviceAreaCenter.lng : null,
+        diameter_km: serviceAreaEnabled ? serviceAreaRadiusKm : null,
+      };
+      payload.efficient_scheduling = {
+        is_enabled: efficientSchedulingEnabled,
+        mode: efficientSchedulingEnabled
+          ? driveTimeLimitEnabled
+            ? "drive_time_limit"
+            : "fixed_buffer"
+          : null,
+        drive_time_minutes:
+          efficientSchedulingEnabled && driveTimeLimitEnabled ? driveTimeMinutes : null,
+        buffer_minutes:
+          efficientSchedulingEnabled && fixedBufferEnabled ? fixedBufferMinutes : null,
+      };
+    }
     createMutation.mutate(payload, {
       onSuccess: (result) => {
         navigate(`/settings/requests-bookings/forms/${result.id}/edit`, {

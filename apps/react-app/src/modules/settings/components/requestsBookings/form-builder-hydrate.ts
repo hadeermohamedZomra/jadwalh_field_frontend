@@ -1,0 +1,124 @@
+import type { IntlShape } from "react-intl";
+import type { FormDetail, FormQuestionDetail } from "@/services/forms-service";
+import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
+import {
+  FormQuestionType,
+  isFixedLabelStandardizedType,
+  normalizeFormQuestionType,
+  resolveFormQuestionCategory,
+} from "./form-question-type-enum";
+import {
+  createDefaultQuestionOptions,
+  questionTypeUsesOptions,
+  type FormQuestionOption,
+} from "./form-builder-question-options";
+import {
+  defaultFormConfirmationMessageConfig,
+  type FormConfirmationMessageConfig,
+} from "./form-builder-confirmation";
+
+export interface HydratedBuilderQuestion {
+  id: string;
+  category: FormQuestionCategory;
+  type: string;
+  label: string;
+  questionTitle: string;
+  required: boolean;
+  options: FormQuestionOption[];
+  checkboxStackedOptions?: boolean;
+}
+
+export interface HydratedBuilderSection {
+  id: string;
+  title: string;
+  questions: HydratedBuilderQuestion[];
+}
+
+export interface HydratedFormData {
+  sections: HydratedBuilderSection[];
+  confirmation: FormConfirmationMessageConfig;
+}
+
+function mapApiOptions(
+  question: FormQuestionDetail,
+  intl: IntlShape,
+): FormQuestionOption[] {
+  const type = normalizeFormQuestionType(question.type);
+  const rawOptions = Array.isArray(question.options) ? question.options : [];
+  if (rawOptions.length > 0) {
+    return rawOptions.map((o, index) => ({
+      id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
+      label: String(o.label ?? o.value ?? o.title ?? ""),
+    }));
+  }
+  if (questionTypeUsesOptions(type)) {
+    return createDefaultQuestionOptions(intl, type);
+  }
+  return [];
+}
+
+function mapApiQuestion(
+  question: FormQuestionDetail,
+  intl: IntlShape,
+): HydratedBuilderQuestion {
+  const type = normalizeFormQuestionType(question.type);
+  const category = resolveFormQuestionCategory(type);
+  const paletteItem = findPaletteItem(category, type);
+  const label = paletteItem
+    ? intl.formatMessage({ id: paletteItem.labelKey })
+    : type;
+  const options = mapApiOptions(question, intl);
+  const questionTitle = isFixedLabelStandardizedType(type)
+    ? label
+    : String(question.title ?? "").trim() || label;
+  return {
+    id: String(question.id),
+    category,
+    type,
+    label,
+    questionTitle,
+    required: question.is_required === true,
+    options,
+    checkboxStackedOptions:
+      type === FormQuestionType.Checkbox && options.length > 0 ? false : undefined,
+  };
+}
+
+export function hydrateFormFromDetail(
+  form: FormDetail,
+  intl: IntlShape,
+): HydratedFormData {
+  const sections: HydratedBuilderSection[] = [];
+  let confirmation = defaultFormConfirmationMessageConfig(intl);
+
+  const orderedSections = [...(form.sections ?? [])].sort(
+    (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
+  );
+
+  for (const section of orderedSections) {
+    if (section.section_type === "confirmation") {
+      const settings = (section.settings ?? {}) as Record<string, unknown>;
+      const messageTitle = String(settings.message_title ?? "").trim();
+      const messageDescription = String(settings.message_description ?? "").trim();
+      const redirectUrl = String(settings.custom_page_url ?? "").trim();
+      confirmation = {
+        messageTitle: messageTitle || confirmation.messageTitle,
+        messageDescription: messageDescription || confirmation.messageDescription,
+        redirectUrl: redirectUrl || confirmation.redirectUrl,
+      };
+      continue;
+    }
+    const questions = [...(section.questions ?? [])]
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      .map((q) => mapApiQuestion(q, intl));
+    sections.push({
+      id: String(section.id),
+      title:
+        String(section.title ?? "").trim() ||
+        intl.formatMessage({ id: "settings.requestsBookings.defaultSectionTitle" }),
+      questions,
+    });
+  }
+
+  return { sections, confirmation };
+}
