@@ -18,7 +18,7 @@ export function CancelInvoiceBlockedModal({
   const navigate = useNavigate();
 
   const handleViewReceipts = useCallback(() => {
-    navigate(`/receipt-vouchers?search=${encodeURIComponent(invoiceNumberDisplay)}`);
+    navigate(`/receipt-vouchers?search=${encodeURIComponent(invoiceNumberDisplay.split("#")[1])}`);
   }, [navigate, invoiceNumberDisplay]);
 
   return (
