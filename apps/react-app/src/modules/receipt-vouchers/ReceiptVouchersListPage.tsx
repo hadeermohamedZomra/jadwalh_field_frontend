@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, DeleteConfirmationModal, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import { ReceiptVouchersFilterToolbar } from "./ReceiptVouchersFilterToolbar";
+import { ReceiptVouchersListSkeleton } from "./components/skeletons/ReceiptVouchersListSkeleton";
 import type { ReceiptVoucherListItem } from "./types";
 import {
   useReceiptVouchersList,
@@ -256,11 +257,7 @@ export function ReceiptVouchersListPage() {
       </div>
 
       {isPending && allVouchers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-          <p className="text-sm text-gray-500">
-            {intl.formatMessage({ id: "receiptVouchers.loading" })}
-          </p>
-        </div>
+        <ReceiptVouchersListSkeleton />
       ) : allVouchers.length === 0 ? (
         <EmptyState
           message={

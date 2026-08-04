@@ -8,6 +8,7 @@ import {
   ListPagePrimaryActionButton,
 } from "@jadwalh-field/ui";
 import { CreditNotesFilterToolbar } from "./CreditNotesFilterToolbar";
+import { CreditNotesListSkeleton } from "./components/skeletons/CreditNotesListSkeleton";
 import type { CreditNoteListItem } from "./types";
 import { useCreditNotesList } from "@/services/credit-notes-service";
 import { getProfileData } from "@/store/profile.slice";
@@ -241,11 +242,7 @@ export function CreditNotesListPage() {
       </div>
 
       {isPending && allCreditNotes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-          <p className="text-sm text-gray-500">
-            {intl.formatMessage({ id: "creditNotes.loading" })}
-          </p>
-        </div>
+        <CreditNotesListSkeleton />
       ) : allCreditNotes.length === 0 ? (
         <EmptyState
           message={

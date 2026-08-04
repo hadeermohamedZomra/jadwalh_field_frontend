@@ -7,7 +7,7 @@ import { getAuthTenant } from '../utils/cookie-helper'
 import type { Quote, QuoteApiRow, QuoteDetail } from '../modules/quotes/types'
 import { mapQuoteDetail } from '../modules/quotes/types'
 import {
-  getInfiniteListNextPageParam,
+  getNextInfinitePageParam,
   parseListPageMeta,
 } from '../utils/list-pagination-meta'
 
@@ -79,14 +79,15 @@ function getAuthApiBase(): string {
   return base.replace(/\/$/, '')
 }
 
-function mapQuoteApiRow(row: QuoteApiRow): Quote {
+function mapQuoteApiRow(row: QuoteApiRow, fallbackKey: string): Quote {
   const street = row.address?.street ?? ''
   const city = row.address?.city ?? ''
   const province = row.address?.province ?? ''
   const location = [street, city, province].filter(Boolean).join(', ')
+  const id = row.uuid?.trim() || fallbackKey
 
   return {
-    id: row.uuid,
+    id,
     title: row.title,
     clientName: '',
     location,
@@ -203,16 +204,26 @@ async function fetchQuotesPage(
 
   let rows: Quote[]
   if (Array.isArray(raw)) {
-    rows = (raw as QuoteApiRow[]).map(mapQuoteApiRow)
+    rows = (raw as QuoteApiRow[]).map((row, index) =>
+      mapQuoteApiRow(row, `quote-missing-${page}-${index}`),
+    )
   } else if (Array.isArray(raw.data)) {
-    rows = (raw.data as QuoteApiRow[]).map(mapQuoteApiRow)
+    rows = (raw.data as QuoteApiRow[]).map((row, index) =>
+      mapQuoteApiRow(row, `quote-missing-${page}-${index}`),
+    )
   } else {
     rows = []
   }
 
-  const meta = parseListPageMeta(body, rows.length) as QuotesPageMeta
+  const parsed = parseListPageMeta(body, rows.length) as QuotesPageMeta
 
-  return { data: rows, meta }
+  return {
+    data: rows,
+    meta: {
+      ...parsed,
+      current_page: page,
+    },
+  }
 }
 
 async function approveQuoteApi(uuid: string, formData: FormData): Promise<void> {
@@ -267,7 +278,11 @@ export function useQuotes(
     enabled: enabled && params != null,
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      getInfiniteListNextPageParam(lastPage.meta),
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      getNextInfinitePageParam(
+        lastPageParam as number,
+        lastPage.meta,
+        lastPage.data.length,
+      ),
   })
 }

@@ -5,6 +5,7 @@ import { Calendar, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
+import { ListPageLoadedCount } from "@/app/components/ListPageLoadedCount";
 import { useInvoices } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
@@ -44,12 +45,15 @@ export function InvoicesPageList({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
+    isFetchNextPageError,
   } = useInvoices(apiParams, { enabled });
 
   const invoices = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],
     [data],
   );
+
+  const total = data?.pages?.[data.pages.length - 1]?.meta?.total ?? 0;
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -59,6 +63,7 @@ export function InvoicesPageList({
     isFetchingNextPage,
     fetchNextPage,
     itemCount: invoices.length,
+    loadMoreDisabled: isFetchNextPageError,
   });
 
   const showInitialSkeleton = isPending && invoices.length === 0;
@@ -115,6 +120,8 @@ export function InvoicesPageList({
             <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
           </div>
         )}
+
+        <ListPageLoadedCount loaded={invoices.length} total={total} />
       </div>
     );
   }

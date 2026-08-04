@@ -89,7 +89,9 @@
     "all": "الكل",
     "loading": "جاري التحميل...",
     "noSearchResults": "لا توجد نتائج تطابق بحثك.",
-    "noItems": "لا توجد عناصر مع عوامل التصفية الحالية."
+    "noItems": "لا توجد عناصر مع عوامل التصفية الحالية.",
+    "loadedCount": "{{loaded}} / {{total}}",
+    "loadedCountShort": "{{loaded}}"
   },
   "requests": {
     "title": "الطلبات",

@@ -17,10 +17,13 @@ import {
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import {
   DeleteConfirmationModal,
+  FieldErrorMessage,
   Modal,
   SyncfusionCheckbox,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
+import { ErrorMessage } from "@hookform/error-message";
+import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { Navigate } from "react-router-dom";
 import {
@@ -60,6 +63,10 @@ import {
   buildEditDto,
   getCustomLeadSources,
   syncfusionChangeHandler,
+  enforceSingleBillingContact,
+  enforceSingleBillingAddress,
+  normalizeContactsBilling,
+  normalizeAddressesBilling,
 } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
@@ -432,19 +439,28 @@ export function ClientForm() {
     const billingAddressId = readBillingAddressId(clientData);
     const billingContactId = readBillingContactId(clientData);
 
-    const mappedContacts = (clientData.contacts ?? []).map((contact) =>
-      mapContactResponse(contact, billingContactId),
+    const mappedContacts = normalizeContactsBilling(
+      (clientData.contacts ?? []).map((contact) =>
+        mapContactResponse(contact, billingContactId),
+      ),
     );
-    const mappedAddresses = (clientData.addresses ?? []).map((address) =>
-      mapAddressResponse(
-        address,
-        addressCustomFieldDefinitions,
-        billingAddressId,
+    const mappedAddresses = normalizeAddressesBilling(
+      (clientData.addresses ?? []).map((address) =>
+        mapAddressResponse(
+          address,
+          addressCustomFieldDefinitions,
+          billingAddressId,
+        ),
       ),
     );
 
+    const formValues = mapClientResponseToForm(clientData);
+    if (mappedContacts.some((c) => c.is_billing)) {
+      formValues.is_billing = false;
+    }
+
     reset({
-      ...mapClientResponseToForm(clientData),
+      ...formValues,
       custom_fields: initialClientCustomFields,
     });
     setContacts(mappedContacts);
@@ -807,7 +823,14 @@ export function ClientForm() {
                     render={({ field }) => (
                       <SyncfusionCheckbox
                         checked={field.value}
-                        change={(checked) => field.onChange(checked)}
+                        change={(checked) => {
+                          field.onChange(checked);
+                          if (checked) {
+                            setContacts((prev) =>
+                              enforceSingleBillingContact(prev, null),
+                            );
+                          }
+                        }}
                         label={formatMessage({
                           id: "addClient.billingContact",
                         })}
@@ -818,6 +841,14 @@ export function ClientForm() {
                   <Controller
                     name="vat_account_number"
                     control={methods.control}
+                    rules={{
+                      pattern: {
+                        value: FORM_REGEX_VALIDATORS.alphanumericEnglishOnly,
+                        message: formatMessage({
+                          id: "addClient.validation.vatAccountEnglishOnly",
+                        }),
+                      },
+                    }}
                     render={({ field }) => (
                       <SyncfusionInput
                         id="client-vat-account"
@@ -831,6 +862,13 @@ export function ClientForm() {
                         change={syncfusionChangeHandler(field.onChange)}
                         error={!!methods.formState.errors.vat_account_number}
                       />
+                    )}
+                  />
+                  <ErrorMessage
+                    errors={methods.formState.errors}
+                    name="vat_account_number"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
                 </div>
@@ -1023,8 +1061,9 @@ export function ClientForm() {
             : undefined
         }
         onSave={(data) => {
+          const localId = editingContact?._localId ?? crypto.randomUUID();
           const contact: ClientContact = {
-            _localId: editingContact?._localId ?? crypto.randomUUID(),
+            _localId: localId,
             id: editingContact?.id ?? data.id,
             title: mapTitle(data.title_key ?? data.title),
             first_name: data.first_name ?? "",
@@ -1044,15 +1083,16 @@ export function ClientForm() {
               data.outstanding_quote_follow_ups ?? true,
             overdue_invoice_follow_ups: data.overdue_invoice_follow_ups ?? true,
           };
-          if (editingContact) {
-            setContacts((prev) =>
-              prev.map((c) =>
-                c._localId === editingContact._localId ? contact : c,
-              ),
-            );
-          } else {
-            setContacts((prev) => [...prev, contact]);
-          }
+          setContacts((prev) => {
+            const merged = editingContact
+              ? prev.map((c) => (c._localId === editingContact._localId ? contact : c))
+              : [...prev, contact];
+            if (contact.is_billing) {
+              setValue("is_billing", false, { shouldDirty: true });
+              return enforceSingleBillingContact(merged, localId);
+            }
+            return merged;
+          });
           setIsAddContactModalOpen(false);
           setEditingContact(null);
         }}
@@ -1081,8 +1121,9 @@ export function ClientForm() {
               : {}
           }
           onSave={(data) => {
+            const localId = editingAddress?._localId ?? crypto.randomUUID();
             const address: PropertyAddress = {
-              _localId: editingAddress?._localId ?? crypto.randomUUID(),
+              _localId: localId,
               id: editingAddress?.id ?? data.id,
               title: data.title ?? "",
               short_address: data.short_address ?? "",
@@ -1092,15 +1133,17 @@ export function ClientForm() {
               is_billing: data.is_billing ?? false,
               custom_fields: data.custom_fields ?? {},
             };
-            if (editingAddress) {
-              setAddresses((prev) =>
-                prev.map((a) =>
-                  a._localId === editingAddress._localId ? address : a,
-                ),
-              );
-            } else {
-              setAddresses((prev) => [...prev, address]);
-            }
+            setAddresses((prev) => {
+              const merged = editingAddress
+                ? prev.map((a) =>
+                    a._localId === editingAddress._localId ? address : a,
+                  )
+                : [...prev, address];
+              if (address.is_billing) {
+                return enforceSingleBillingAddress(merged, localId);
+              }
+              return merged;
+            });
             setIsAddAddressModalOpen(false);
             setEditingAddress(null);
           }}

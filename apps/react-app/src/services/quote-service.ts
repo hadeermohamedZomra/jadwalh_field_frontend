@@ -200,7 +200,11 @@ function parseClientTitleKey(raw: unknown): number {
   return 0;
 }
 
-export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
+export function mapApiToQuoteListItem(
+  raw: unknown,
+  page?: number,
+  index?: number,
+): QuoteListItem {
   const flat = normalizeQuoteListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
       string,
@@ -211,7 +215,9 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   const uuid =
     flat.uuid != null && String(flat.uuid).trim() !== ""
       ? String(flat.uuid).trim()
-      : undefined;
+      : page != null && index != null
+        ? `quote-missing-${page}-${index}`
+        : undefined;
   const quoteStatus = resolveQuoteStatus({
     status_key: flat.status_key,
     status_value: flat.status_value,
@@ -587,9 +593,15 @@ async function getQuotes(params?: GetQuotesParams): Promise<{
   metrics?: QuotesListMetrics;
 }> {
   const { rows, meta, stats, metrics } = await fetchQuotesPaginated(params);
+  const page = params?.page ?? meta?.current_page ?? 1;
   return {
-    data: rows.map((row) => mapApiToQuoteListItem(row)),
-    meta,
+    data: rows.map((row, index) =>
+      mapApiToQuoteListItem(row, page, index),
+    ),
+    meta: {
+      ...meta,
+      current_page: page,
+    },
     stats,
     metrics,
   };
@@ -606,10 +618,21 @@ export function useInfiniteQuotes(
         page: pageParam as number,
       }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const current = lastPage.meta?.current_page ?? 1;
-      const last = lastPage.meta?.last_page ?? current;
-      return current < last ? current + 1 : undefined;
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+      const page = lastPageParam as number
+      if (!lastPage.data.length) return undefined
+      const meta = lastPage.meta
+      const last = Number(meta?.last_page) || 0
+      const total = Number(meta?.total) || 0
+      const limit = Number(meta?.limit) || 15
+      const effectiveLastPage =
+        last > 0
+          ? last
+          : total > 0 && limit > 0
+            ? Math.ceil(total / limit)
+            : page
+      if (page >= effectiveLastPage) return undefined
+      return page + 1
     },
   });
 }

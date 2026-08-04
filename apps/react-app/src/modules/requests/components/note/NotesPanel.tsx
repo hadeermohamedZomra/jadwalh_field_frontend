@@ -19,7 +19,7 @@ interface NotesPanelProps {
   isInAddView?: boolean;
   moduleInfo: {
     moduleId: number;
-    module: "client" | "service_request" | "job" | "visit";
+    module: "client" | "service_request" | "job" | "visit" | "receipt_voucher";
     /** When `module` is `visit`, pass the parent job id for cache invalidation. */
     jobId?: string;
   };
@@ -50,7 +50,6 @@ export function NotesPanel({
 
   const noteData = clientNoteQuery.data;
   const isNoteDataLoading = clientNoteQuery.isLoading;
-
 
   const clientEditMutation = useClientEditNote(
     (err) => setBackendError(err),
@@ -162,11 +161,7 @@ export function NotesPanel({
       const deleteImageIds = data.deleteImageIds ?? [];
       clientEditMutation.mutate({
         moduleId: moduleInfo.moduleId,
-        module: moduleInfo.module as
-          | "client"
-          | "service_request"
-          | "job"
-          | "visit",
+        module: moduleInfo.module,
         jobId: moduleInfo.jobId,
         noteId: Number(noteId),
         details: data.content,
@@ -201,11 +196,7 @@ export function NotesPanel({
       } else {
         clientAddMutation.mutate({
           moduleId: moduleInfo.moduleId,
-          module: moduleInfo.module as
-            | "client"
-            | "service_request"
-            | "job"
-            | "visit",
+          module: moduleInfo.module,
           jobId: moduleInfo.jobId,
           details: data.content,
           attachments: images,
@@ -219,11 +210,7 @@ export function NotesPanel({
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
     clientDeleteMutation.mutate({
-      module: moduleInfo.module as
-        | "client"
-        | "service_request"
-        | "job"
-        | "visit",
+      module: moduleInfo.module,
       moduleId: moduleInfo.moduleId,
       jobId: moduleInfo.jobId,
       noteId: Number(pendingDeleteId),
@@ -272,7 +259,9 @@ export function NotesPanel({
           isOpen={!!pendingDeleteId}
           onClose={() => setPendingDeleteId(null)}
           maxWidth="400px"
-          title={intl.formatMessage({ id: "client.details.notes.deleteNoteTitle" })}
+          title={intl.formatMessage({
+            id: "client.details.notes.deleteNoteTitle",
+          })}
           buttons={[
             {
               click: () => setPendingDeleteId(null),

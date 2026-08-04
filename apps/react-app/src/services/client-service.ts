@@ -43,7 +43,8 @@ import { parseMemberPaginatedList } from "./member-list-parse";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
-const addressesSearchUrl = () => `${getApiBase()}/${getAuthTenant()}/member/addresses/search`;
+const addressesSearchUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/addresses/search`;
 const leadSourcesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
 const LEAD_SOURCES_QUERY_KEY = ["client-lead-sources"] as const;
@@ -157,7 +158,8 @@ export const clientService = {
       `${clientsUrl()}/${encodeURIComponent(id)}/visits`,
       {
         params: params ?? {},
-        paramsSerializer: (p) => serializeVisitsListQueryParams(p as GetVisitsParams),
+        paramsSerializer: (p) =>
+          serializeVisitsListQueryParams(p as GetVisitsParams),
       },
     );
   },
@@ -305,7 +307,7 @@ export const clientService = {
 
   async addNote(
     moduleId: number,
-    module: "client" | "service_request" | "job" | "visit",
+    module: "client" | "service_request" | "job" | "visit" | "receipt_voucher",
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
@@ -330,7 +332,7 @@ export const clientService = {
 
   async editNote(
     moduleId: number,
-    module: "client" | "service_request" | "job" | "visit",
+    module: "client" | "service_request" | "job" | "visit" | "receipt_voucher",
     noteId: number,
     details: string,
     newImages: File[],
@@ -427,7 +429,8 @@ export const clientService = {
       `${clientsUrl()}/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}/visits`,
       {
         params: params ?? {},
-        paramsSerializer: (p) => serializeVisitsListQueryParams(p as GetVisitsParams),
+        paramsSerializer: (p) =>
+          serializeVisitsListQueryParams(p as GetVisitsParams),
       },
     );
   },
@@ -760,8 +763,7 @@ export function useGetContact(
 }
 
 export type AddClientVariables =
-  | AddClientDto
-  | { dto: AddClientDto; successMessageId?: string };
+  AddClientDto | { dto: AddClientDto; successMessageId?: string };
 
 function normalizeAddClientVariables(v: AddClientVariables): AddClientDto {
   return typeof (v as { dto?: AddClientDto }).dto === "object"
@@ -880,8 +882,7 @@ export function useCanArchiveClient(
   return useQuery({
     queryKey: ["clients", id, "can-archive"],
     queryFn: () => clientService.canArchiveClient(id),
-    enabled:
-      !!id && !!getAuthTenant() && (options?.enabled ?? true),
+    enabled: !!id && !!getAuthTenant() && (options?.enabled ?? true),
   });
 }
 
@@ -1106,7 +1107,8 @@ export function useAddNote(
       related_links,
     }: {
       moduleId: number;
-      module: "client" | "service_request" | "job" | "visit";
+      module:
+        "client" | "service_request" | "job" | "visit" | "receipt_voucher";
       /** Required when `module` is `visit` — used to invalidate visit detail query. */
       jobId?: string;
       details: string;
@@ -1141,7 +1143,16 @@ export function useAddNote(
         });
       } else if (variables.module === "visit" && variables.jobId) {
         queryClient.invalidateQueries({
-          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
+          queryKey: [
+            "visits",
+            "view",
+            variables.jobId,
+            String(variables.moduleId),
+          ],
+        });
+      } else if (variables.module === "receipt_voucher") {
+        queryClient.invalidateQueries({
+          queryKey: ["receipt-vouchers", "view", variables.moduleId],
         });
       }
       onSuccess?.();
@@ -1169,7 +1180,8 @@ export function useEditNote(
       related_links,
     }: {
       moduleId: number;
-      module: "client" | "service_request" | "job" | "visit";
+      module:
+        "client" | "service_request" | "job" | "visit" | "receipt_voucher";
       jobId?: string;
       noteId: number;
       details: string;
@@ -1207,7 +1219,16 @@ export function useEditNote(
         });
       } else if (variables.module === "visit" && variables.jobId) {
         queryClient.invalidateQueries({
-          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
+          queryKey: [
+            "visits",
+            "view",
+            variables.jobId,
+            String(variables.moduleId),
+          ],
+        });
+      } else if (variables.module === "receipt_voucher") {
+        queryClient.invalidateQueries({
+          queryKey: ["receipt-vouchers", "view", variables.moduleId],
         });
       }
       onSuccess?.();
@@ -1227,7 +1248,8 @@ export function useDeleteNote(
     mutationFn: ({
       noteId,
     }: {
-      module: "client" | "service_request" | "job" | "visit";
+      module:
+        "client" | "service_request" | "job" | "visit" | "receipt_voucher";
       moduleId: number;
       jobId?: string;
       noteId: number;
@@ -1250,11 +1272,19 @@ export function useDeleteNote(
         });
       } else if (variables.module === "visit" && variables.jobId) {
         queryClient.invalidateQueries({
-          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
+          queryKey: [
+            "visits",
+            "view",
+            variables.jobId,
+            String(variables.moduleId),
+          ],
+        });
+      } else if (variables.module === "receipt_voucher") {
+        queryClient.invalidateQueries({
+          queryKey: ["receipt-vouchers", "view", variables.moduleId],
         });
       }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));
-
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

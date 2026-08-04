@@ -89,7 +89,9 @@
     "all": "All",
     "loading": "Loading...",
     "noSearchResults": "No results match your search.",
-    "noItems": "No items with the current filters."
+    "noItems": "No items with the current filters.",
+    "loadedCount": "{{loaded}} / {{total}}",
+    "loadedCountShort": "{{loaded}}"
   },
   "requestDetails": {
     "date": "Date",

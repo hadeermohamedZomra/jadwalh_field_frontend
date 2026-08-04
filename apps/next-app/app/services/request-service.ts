@@ -5,8 +5,8 @@ import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
 import type { Request, RequestDetail } from '../modules/requests/types'
 import {
-  getInfiniteListNextPageParam,
   parseListPageMeta,
+  getNextInfinitePageParam,
   type ListPageMeta,
 } from '../utils/list-pagination-meta'
 
@@ -36,6 +36,16 @@ interface ServiceRequestsResponse {
   }
 }
 
+function normalizeServiceRequestRow(
+  row: Request,
+  page: number,
+  index: number,
+): Request {
+  const uuid = row.uuid?.trim()
+  if (uuid) return row
+  return { ...row, uuid: `request-missing-${page}-${index}` }
+}
+
 async function fetchServiceRequests(
   params?: GetServiceRequestsParams,
 ): Promise<{ data: Request[]; meta: NonNullable<ServiceRequestsResponse['meta']> }> {
@@ -62,11 +72,14 @@ async function fetchServiceRequests(
     : (body as ServiceRequestsResponse)?.data ?? []
 
   const parsed = parseListPageMeta(body, rows.length)
+  const page = params?.page ?? parsed.current_page
 
   return {
-    data: rows,
+    data: rows.map((row, index) =>
+      normalizeServiceRequestRow(row, page, index),
+    ),
     meta: {
-      current_page: parsed.current_page,
+      current_page: page,
       last_page: parsed.last_page,
       limit: parsed.per_page,
       total: parsed.total,
@@ -86,16 +99,20 @@ export function useInfiniteServiceRequests(
     enabled: enabled && params != null,
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       const m = lastPage.meta
       if (m == null) return undefined
       const listMeta: ListPageMeta = {
-        current_page: Number(m.current_page) || 1,
+        current_page: lastPageParam as number,
         last_page: Number(m.last_page) || 1,
         per_page: Number(m.limit) || 15,
         total: Number(m.total) || 0,
       }
-      return getInfiniteListNextPageParam(listMeta)
+      return getNextInfinitePageParam(
+        lastPageParam as number,
+        listMeta,
+        lastPage.data.length,
+      )
     },
   })
 }

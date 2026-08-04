@@ -112,3 +112,20 @@ export function getInfiniteListNextPageParam(
   }
   return meta.current_page + 1
 }
+
+/** Prefer `lastPageParam` over API `current_page` for infinite queries. */
+export function getNextInfinitePageParam(
+  lastPageParam: number,
+  meta: ListPageMeta,
+  rowCount: number,
+): number | undefined {
+  if (rowCount === 0) return undefined
+  const effectiveLastPage =
+    meta.last_page > 0
+      ? meta.last_page
+      : meta.total > 0 && meta.per_page > 0
+        ? Math.ceil(meta.total / meta.per_page)
+        : lastPageParam
+  if (lastPageParam >= effectiveLastPage) return undefined
+  return lastPageParam + 1
+}

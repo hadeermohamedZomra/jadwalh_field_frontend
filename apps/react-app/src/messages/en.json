@@ -2274,6 +2274,7 @@
   "addClient.validation.leadSourceRequired": "Lead source is required",
   "addClient.validation.leadSourceNameRequired": "Lead source is required",
   "addClient.validation.leadSourceLettersOnly": "Lead source name must contain letters only",
+  "addClient.validation.vatAccountEnglishOnly": "VAT account number must contain English letters and numbers only",
   "editClient.title": "Edit client",
   "editClient.update": "Update",
   "editClient.clientUpdatedSuccess": "Client updated successfully",

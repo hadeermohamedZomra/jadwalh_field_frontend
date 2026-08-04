@@ -66,7 +66,8 @@ export function parseMemberPaginatedList<T = ServiceRequestApi>(
         meta: {
           current_page: Number(m.current_page) || 1,
           last_page: Number(m.last_page) || 1,
-          limit: Number(m.limit) || 15,
+          limit:
+            Number(m.limit ?? m.per_page ?? m.page_size) || 15,
           total: Number(m.total) || rows.length,
         },
       };

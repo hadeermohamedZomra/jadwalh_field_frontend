@@ -260,3 +260,54 @@ export function normalizeAddressFormData(
     province: address.province,
   };
 }
+
+type BillingSelectable = { _localId: string; is_billing?: boolean };
+
+/** Last item in list order marked as billing wins when normalizing duplicates. */
+export function pickLastBillingLocalId(
+  items: BillingSelectable[],
+): string | null {
+  let last: string | null = null;
+  for (const item of items) {
+    if (item.is_billing) last = item._localId;
+  }
+  return last;
+}
+
+export function enforceSingleBillingContact(
+  contacts: ClientContact[],
+  billingLocalId: string | null,
+): ClientContact[] {
+  return contacts.map((c) => ({
+    ...c,
+    is_billing: billingLocalId != null && c._localId === billingLocalId,
+  }));
+}
+
+export function enforceSingleBillingAddress(
+  addresses: PropertyAddress[],
+  billingLocalId: string | null,
+): PropertyAddress[] {
+  return addresses.map((a) => ({
+    ...a,
+    is_billing: billingLocalId != null && a._localId === billingLocalId,
+  }));
+}
+
+export function normalizeContactsBilling(
+  contacts: ClientContact[],
+): ClientContact[] {
+  return enforceSingleBillingContact(
+    contacts,
+    pickLastBillingLocalId(contacts),
+  );
+}
+
+export function normalizeAddressesBilling(
+  addresses: PropertyAddress[],
+): PropertyAddress[] {
+  return enforceSingleBillingAddress(
+    addresses,
+    pickLastBillingLocalId(addresses),
+  );
+}

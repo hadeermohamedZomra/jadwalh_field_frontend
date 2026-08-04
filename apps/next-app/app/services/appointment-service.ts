@@ -7,6 +7,7 @@ import type { StatusPillVariant } from '@/app/components/StatusPill'
 import type { Appointment, AppointmentDetail, VisitApiRow, VisitDetailApiRow } from '../modules/appointments/types'
 import {
   parseListPageMeta,
+  getNextInfinitePageParam,
 } from '../utils/list-pagination-meta'
 
 export interface GetAppointmentsParams {
@@ -156,19 +157,12 @@ export function useAppointments(
     enabled,
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
-      if (lastPage.data.length === 0) return undefined
-      const page = lastPageParam as number
-      const { last_page, total, per_page } = lastPage.meta
-      const effectiveLastPage =
-        last_page > 0
-          ? last_page
-          : total > 0 && per_page > 0
-            ? Math.ceil(total / per_page)
-            : page
-      if (page >= effectiveLastPage) return undefined
-      return page + 1
-    },
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      getNextInfinitePageParam(
+        lastPageParam as number,
+        lastPage.meta,
+        lastPage.data.length,
+      ),
   })
 }
 

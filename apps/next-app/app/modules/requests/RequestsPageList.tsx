@@ -5,6 +5,7 @@ import { Calendar, MapPin, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
+import { ListPageLoadedCount } from "@/app/components/ListPageLoadedCount";
 import { useInfiniteServiceRequests } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
@@ -47,12 +48,15 @@ export function RequestsPageList({
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useInfiniteServiceRequests(apiParams, { enabled: true });
 
   const requests = useMemo(
     () => data?.pages.flatMap((p) => p.data) ?? [],
     [data?.pages],
   );
+
+  const total = data?.pages?.[data.pages.length - 1]?.meta?.total ?? 0;
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -62,6 +66,7 @@ export function RequestsPageList({
     isFetchingNextPage,
     fetchNextPage,
     itemCount: requests.length,
+    loadMoreDisabled: isFetchNextPageError,
   });
 
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
@@ -132,6 +137,8 @@ export function RequestsPageList({
             <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
           </div>
         )}
+
+        <ListPageLoadedCount loaded={requests.length} total={total} />
 
         {selectedPhoto && (
           <div

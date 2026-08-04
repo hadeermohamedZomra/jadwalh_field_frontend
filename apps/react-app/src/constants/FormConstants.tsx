@@ -4,6 +4,7 @@ export const FORM_REGEX_VALIDATORS = {
     textEnglishOnly: /^[A-Za-z\s]+$/,
     textArabicOnly: /^[\u0621-\u064A\u0660-\u0669 ]+$/,
     numbersOnly: /^[0-9]*$/,
+    alphanumericEnglishOnly: /^[a-zA-Z0-9]*$/,
     validPhoneNumber: /^\(?\d{2,4}\)?[\s.-]?\d{3}[\s.-]?\d{3,4}$/,
     loginPhone: /^(?:\+966|00966)(5[0-9]{1})([0-9]{7})$/,
     phoneNumberRegex : /^[0-9*#+]+$/,

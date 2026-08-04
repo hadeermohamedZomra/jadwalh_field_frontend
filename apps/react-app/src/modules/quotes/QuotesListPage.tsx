@@ -141,6 +141,7 @@ export function QuotesListPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
+    isFetchNextPageError,
   } = useInfiniteQuotes(apiParams);
 
   const quotes: QuoteListItem[] = useMemo(
@@ -162,21 +163,37 @@ export function QuotesListPage() {
   );
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const fetchInFlightRef = useRef(false);
+
+  useEffect(() => {
+    fetchInFlightRef.current = isFetchingNextPage;
+  }, [isFetchingNextPage]);
 
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || !hasNextPage || isFetchingNextPage) return;
+    if (!el || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) void fetchNextPage();
+        if (!entries[0]?.isIntersecting) return;
+        if (fetchInFlightRef.current) return;
+        fetchInFlightRef.current = true;
+        Promise.resolve(fetchNextPage()).finally(() => {
+          fetchInFlightRef.current = false;
+        });
       },
       { rootMargin: "100px", threshold: 0.1 },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    quotes.length,
+  ]);
 
   const hasActiveFilters = useMemo(
     () =>

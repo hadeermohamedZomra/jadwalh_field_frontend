@@ -1,3 +1,5 @@
+import type { Note } from "@/modules/requests/components/note/types";
+
 export interface ReceiptVoucherListItem {
   id: number;
   voucherNumber: string;
@@ -36,6 +38,16 @@ export interface VoucherInvoiceItem {
   statusAfterKey: number;
 }
 
+export interface ReceiptVoucherClient {
+  id: number;
+  titleKey: number;
+  titleValue: string;
+  firstName: string;
+  lastName: string;
+  statusKey: number;
+  statusLabel: string;
+}
+
 export interface ReceiptVoucherDetail {
   id: number;
   voucherNumber: string;
@@ -44,8 +56,9 @@ export interface ReceiptVoucherDetail {
   currency?: string;
   clientId: number | null;
   clientName: string;
+  client?: ReceiptVoucherClient;
   issuedDate: string | null;
-  notes?: string;
+  notes?: Note[];
   invoices: VoucherInvoiceItem[];
 }
 

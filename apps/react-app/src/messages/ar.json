@@ -2368,6 +2368,7 @@
   "addClient.validation.leadSourceRequired": "مصدر العميل المحتمل مطلوب",
   "addClient.validation.leadSourceNameRequired": "مصدر العميل المحتمل مطلوب",
   "addClient.validation.leadSourceLettersOnly": "يجب أن يحتوي اسم مصدر العميل على أحرف فقط",
+  "addClient.validation.vatAccountEnglishOnly": "يجب أن يحتوي رقم حساب ضريبة القيمة المضافة على أحرف وأرقام إنجليزية فقط",
   "editClient.title": "تعديل العميل",
   "editClient.update": "تحديث",
   "editClient.clientUpdatedSuccess": "تم تحديث العميل بنجاح",

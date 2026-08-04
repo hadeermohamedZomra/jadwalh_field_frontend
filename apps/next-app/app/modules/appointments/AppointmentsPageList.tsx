@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { BlackTooltip } from "@jadwalh-field/ui";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
+import { ListPageLoadedCount } from "@/app/components/ListPageLoadedCount";
 import { useAppointments } from "@/app/services";
 import { mapStatusToVariant } from "@/app/services/appointment-service";
 import { useTenant } from "@/app/hooks/useTenant";
@@ -42,7 +43,7 @@ export function AppointmentsPageList({
     [data],
   );
 
-  const lastPageMeta = data?.pages[data.pages.length - 1]?.meta;
+  const lastPageMeta = data?.pages?.[data.pages.length - 1]?.meta;
   const total = lastPageMeta?.total ?? 0;
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -113,11 +114,7 @@ export function AppointmentsPageList({
           </div>
         )}
 
-        {total > 0 && (
-          <p className="text-center text-xs text-gray-400">
-            {appointments.length} / {total}
-          </p>
-        )}
+        <ListPageLoadedCount loaded={appointments.length} total={total} />
       </div>
     );
   }

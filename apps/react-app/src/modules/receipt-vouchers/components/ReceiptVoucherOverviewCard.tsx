@@ -1,4 +1,6 @@
+import { getProfileData } from "@/store/profile.slice";
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 
 interface Props {
   voucherNumber: string;
@@ -12,6 +14,10 @@ export function ReceiptVoucherOverviewCard({
   issuedDate,
 }: Props) {
   const intl = useIntl();
+  const isRTL = intl.locale.startsWith("ar");
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
+  const currency = !isRTL ? currencyCode.code : currencyCode.symbol;
 
   const rows: { label: string; value: string }[] = [
     {
@@ -20,7 +26,7 @@ export function ReceiptVoucherOverviewCard({
     },
     {
       label: intl.formatMessage({ id: "receiptVouchers.detail.voucherAmount" }),
-      value: amount,
+      value: `${amount} ${currency}`,
     },
     {
       label: intl.formatMessage({ id: "receiptVouchers.detail.issuedDate" }),

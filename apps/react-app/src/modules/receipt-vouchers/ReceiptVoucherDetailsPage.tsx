@@ -3,7 +3,8 @@ import { useIntl } from "react-intl";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
-import { SidePanel, DeleteConfirmationModal } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal } from "@jadwalh-field/ui";
+import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
@@ -21,6 +22,9 @@ import { ReceiptVoucherDetailsSkeleton } from "./components/ReceiptVoucherDetail
 import { ReceiptVoucherDetailsHeaderActions } from "./components/ReceiptVoucherDetailsHeaderActions";
 import { ReceiptVoucherInvoiceCard } from "./components/ReceiptVoucherInvoiceCard";
 import { ReceiptVoucherOverviewCard } from "./components/ReceiptVoucherOverviewCard";
+import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
+import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
+import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 export function ReceiptVoucherDetailsPage() {
   const intl = useIntl();
@@ -80,7 +84,10 @@ export function ReceiptVoucherDetailsPage() {
     voucher != null;
   const detailScrollRef = useBoundedScrollRootRef(detailVisible);
 
-  const formatAmount = (item: { amount?: number | null; amountDisplay?: string }) => {
+  const formatAmount = (item: {
+    amount?: number | null;
+    amountDisplay?: string;
+  }) => {
     if (item.amountDisplay) return item.amountDisplay;
     if (item.amount != null) {
       return formatAmountWithProfileCurrency(item.amount, intl, currencyCode);
@@ -174,29 +181,53 @@ export function ReceiptVoucherDetailsPage() {
           <div
             className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
           >
-            <div className="w-full rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
-              <div className="flex items-center justify-between rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4 py-2 min-h-[48px]">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {intl.formatMessage(
-                    { id: "receiptVouchers.detail.affectedInvoices" },
-                    { count: voucher.invoices.length },
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              <RequestClientCard
+                object={{
+                  clientName: voucher.client?.firstName
+                    ? `${voucher.client.firstName} ${voucher.client.lastName}`.trim()
+                    : voucher.clientName,
+                  clientTitle:
+                    voucher.client && voucher.client.titleKey !== 0
+                      ? voucher.client.titleValue
+                      : undefined,
+                  clientId: voucher.clientId ?? voucher.client?.id,
+                  clientStatus: voucher.client
+                    ? (clientBadgeStatus(
+                        voucher.client.statusKey,
+                        voucher.client.statusLabel,
+                      ) as StatusBadgeStatus)
+                    : undefined,
+                  clientStatusLabel: voucher.client?.statusLabel,
+                }}
+              />
+
+              <div className="w-full rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
+                <div className="flex items-center justify-between rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4 py-2 min-h-[48px]">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {intl.formatMessage(
+                      { id: "receiptVouchers.detail.affectedInvoices" },
+                      { count: voucher.invoices.length },
+                    )}
+                  </h3>
+                </div>
+                <div className="flex flex-col p-3 gap-3">
+                  {voucher.invoices.length === 0 ? (
+                    <p className="text-center text-sm text-[#6B7280] py-8">
+                      {intl.formatMessage({
+                        id: "receiptVouchers.detail.noInvoices",
+                      })}
+                    </p>
+                  ) : (
+                    voucher.invoices.map((inv) => (
+                      <ReceiptVoucherInvoiceCard
+                        key={inv.id}
+                        invoice={inv}
+                        isRTL={isRTL}
+                      />
+                    ))
                   )}
-                </h3>
-              </div>
-              <div className="flex flex-col p-3 gap-3">
-                {voucher.invoices.length === 0 ? (
-                  <p className="text-center text-sm text-[#6B7280] py-8">
-                    {intl.formatMessage({ id: "receiptVouchers.detail.noInvoices" })}
-                  </p>
-                ) : (
-                  voucher.invoices.map((inv) => (
-                    <ReceiptVoucherInvoiceCard
-                      key={inv.id}
-                      invoice={inv}
-                      isRTL={isRTL}
-                    />
-                  ))
-                )}
+                </div>
               </div>
             </div>
 
@@ -208,19 +239,12 @@ export function ReceiptVoucherDetailsPage() {
                 amount={formatAmount(voucher)}
                 issuedDate={voucher.issuedDate}
               />
-              <SidePanel
-                title={intl.formatMessage({ id: "client.details.notes" })}
-              >
-                {voucher.notes ? (
-                  <p className="text-sm text-[#374151] whitespace-pre-wrap">
-                    {voucher.notes}
-                  </p>
-                ) : (
-                  <p className="py-2 text-center text-sm text-[#6B7280]">
-                    {intl.formatMessage({ id: "client.details.noNotes" })}
-                  </p>
-                )}
-              </SidePanel>
+              <NotesPanel
+                moduleInfo={{ moduleId: numericId, module: "receipt_voucher" }}
+                notes={voucher.notes ?? []}
+                onChange={() => {}}
+                isInAddView={false}
+              />
             </div>
           </div>
         </div>
@@ -229,11 +253,17 @@ export function ReceiptVoucherDetailsPage() {
       <DeleteConfirmationModal
         isOpen={showDeleteConfirm}
         title={intl.formatMessage({ id: "receiptVouchers.deleteConfirmTitle" })}
-        message={intl.formatMessage({ id: "receiptVouchers.deleteConfirmMessage" })}
+        message={intl.formatMessage({
+          id: "receiptVouchers.deleteConfirmMessage",
+        })}
         onConfirm={handleDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
-        confirmLabel={intl.formatMessage({ id: "receiptVouchers.action.confirmDelete" })}
-        cancelLabel={intl.formatMessage({ id: "receiptVouchers.action.cancel" })}
+        confirmLabel={intl.formatMessage({
+          id: "receiptVouchers.action.confirmDelete",
+        })}
+        cancelLabel={intl.formatMessage({
+          id: "receiptVouchers.action.cancel",
+        })}
         confirmDisabled={deleteMutation.isPending}
       />
     </div>

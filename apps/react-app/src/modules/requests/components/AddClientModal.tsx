@@ -35,6 +35,10 @@ import { EditCustomLeadSourcesModal } from "@/modules/clients/components/clientF
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
+import { ErrorMessage } from "@hookform/error-message";
+import { FieldErrorMessage } from "@jadwalh-field/ui";
+import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
+
 export type AddClientModalFormData = ClientFormData;
 
 /** Stable fallback so `useQuery` `data ?? []` does not create a new `[]` every render. */
@@ -88,6 +92,7 @@ export function AddClientModal({
   const { data: leadSourcesData } = useGetLeadSources(
     isOpen && hasLeadSourceIndex,
   );
+  
   const { data: clientCustomFieldsData } = useGetCustomFieldsByModule("client");
   const addClientMutation = useAddClient();
   const validateClientMutation = useValidateClient();
@@ -124,7 +129,10 @@ export function AddClientModal({
   );
   const initialClientCustomFields = useMemo(
     () =>
-      buildInitialCustomFieldFormValues(clientCustomFieldDefinitions, undefined),
+      buildInitialCustomFieldFormValues(
+        clientCustomFieldDefinitions,
+        undefined,
+      ),
     [clientCustomFieldDefinitions],
   );
 
@@ -153,6 +161,7 @@ export function AddClientModal({
         phone_national_number: "phone_national_number",
         lead_source_id: "lead_source_id",
         is_company: "is_company",
+        vat_account_number: "vat_account_number",
       },
     });
     if (!applied) {
@@ -312,69 +321,92 @@ export function AddClientModal({
                 onSubmit();
               }}
             >
-            <PrimaryContactSection hideHeader />
+              <PrimaryContactSection hideHeader />
 
-            <CommunicationSection
-              leadSources={leadSources}
-              showLeadSource={!!hasLeadSourceIndex}
-              hideHeader
-              showCommunicationSettingsLink={false}
-              onOpenCreateLeadSource={
-                hasLeadSourceStore
-                  ? () => setIsCreateLeadSourceOpen(true)
-                  : undefined
-              }
-              onOpenEditCustomLeadSources={
-                canManageCustomLeadSources
-                  ? () => setIsEditCustomLeadSourcesOpen(true)
-                  : undefined
-              }
-            />
-            <div className="flex flex-col gap-4">
-              <h3 className="text-base font-semibold text-[#111827]">
-                {formatMessage({ id: "addClient.billingSection" })}
-              </h3>
-              <Controller
-                name="is_billing"
-                control={methods.control}
-                render={({ field }) => (
-                  <SyncfusionCheckbox
-                    checked={field.value}
-                    change={(checked) => field.onChange(checked)}
-                    label={formatMessage({ id: "addClient.billingContact" })}
-                    enableRtl={isRTL}
-                  />
-                )}
+              <CommunicationSection
+                leadSources={leadSources}
+                showLeadSource={!!hasLeadSourceIndex}
+                hideHeader
+                showCommunicationSettingsLink={false}
+                onOpenCreateLeadSource={
+                  hasLeadSourceStore
+                    ? () => setIsCreateLeadSourceOpen(true)
+                    : undefined
+                }
+                onOpenEditCustomLeadSources={
+                  canManageCustomLeadSources
+                    ? () => setIsEditCustomLeadSourcesOpen(true)
+                    : undefined
+                }
               />
-              <Controller
-                name="vat_account_number"
-                control={methods.control}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    id="client-vat-account"
-                    label={formatMessage({ id: "addClient.vatAccountNumber" })}
-                    placeholder={formatMessage({ id: "addClient.vatAccountNumberPlaceholder" })}
-                    value={field.value}
-                    change={syncfusionChangeHandler(field.onChange)}
-                    error={!!methods.formState.errors.vat_account_number}
-                  />
-                )}
-              />
-            </div>
-
-            {clientCustomFieldDefinitions.length > 0 && (
               <div className="flex flex-col gap-4">
                 <h3 className="text-base font-semibold text-[#111827]">
-                  {formatMessage({ id: "jobs.form.customFields.sectionTitle" })}
+                  {formatMessage({ id: "addClient.billingSection" })}
                 </h3>
-                <CustomFieldsRenderer
+                <Controller
+                  name="is_billing"
                   control={methods.control}
-                  fields={clientCustomFieldDefinitions}
+                  render={({ field }) => (
+                    <SyncfusionCheckbox
+                      checked={field.value}
+                      change={(checked) => field.onChange(checked)}
+                      label={formatMessage({ id: "addClient.billingContact" })}
+                      enableRtl={isRTL}
+                    />
+                  )}
+                />
+
+                <Controller
+                  name="vat_account_number"
+                  control={methods.control}
+                  rules={{
+                    pattern: {
+                      value: FORM_REGEX_VALIDATORS.alphanumericEnglishOnly,
+                      message: formatMessage({
+                        id: "addClient.validation.vatAccountEnglishOnly",
+                      }),
+                    },
+                  }}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      id="client-vat-account"
+                      label={formatMessage({
+                        id: "addClient.vatAccountNumber",
+                      })}
+                      placeholder={formatMessage({
+                        id: "addClient.vatAccountNumberPlaceholder",
+                      })}
+                      value={field.value}
+                      change={syncfusionChangeHandler(field.onChange)}
+                      error={!!methods.formState.errors.vat_account_number}
+                    />
+                  )}
+                />
+
+                <ErrorMessage
+                  errors={methods.formState.errors}
+                  name="vat_account_number"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-1" />
+                  )}
                 />
               </div>
-            )}
-          </form>
-        </FormProvider>
+
+              {clientCustomFieldDefinitions.length > 0 && (
+                <div className="flex flex-col gap-4">
+                  <h3 className="text-base font-semibold text-[#111827]">
+                    {formatMessage({
+                      id: "jobs.form.customFields.sectionTitle",
+                    })}
+                  </h3>
+                  <CustomFieldsRenderer
+                    control={methods.control}
+                    fields={clientCustomFieldDefinitions}
+                  />
+                </div>
+              )}
+            </form>
+          </FormProvider>
         </div>
       </Modal>
 
@@ -405,7 +437,10 @@ export function AddClientModal({
         onClose={() => setIsClientValidationPopupOpen(false)}
         clients={duplicateClients}
         onSaveAnyway={() => {
-          handleSubmit((data) => submitClient(data, true), scrollToFirstError)();
+          handleSubmit(
+            (data) => submitClient(data, true),
+            scrollToFirstError,
+          )();
           setIsClientValidationPopupOpen(false);
         }}
       />

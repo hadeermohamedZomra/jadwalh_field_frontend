@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { InfiniteData } from "@tanstack/react-query";
 import { ListCard } from "@/app/components/ListCard";
 import { ListCardSkeleton } from "@/app/components/ListCardSkeleton";
+import { ListPageLoadedCount } from "@/app/components/ListPageLoadedCount";
 import { useQuotes, type QuotesPageMeta } from "@/app/services";
 import { useTenant } from "@/app/hooks/useTenant";
 import { useInfiniteScrollLoadMore } from "@/app/hooks/useInfiniteScrollLoadMore";
@@ -56,7 +57,7 @@ export function QuotesPageList({
     [search, status],
   );
 
-  const { data, isPending, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage } =
+  const { data, isPending, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, isFetchNextPageError } =
     useQuotes(apiParams, { enabled });
 
   const quotes = useMemo(() => {
@@ -64,6 +65,13 @@ export function QuotesPageList({
       | InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }>
       | undefined;
     return d?.pages?.flatMap((page) => page.data) ?? [];
+  }, [data]);
+
+  const total = useMemo(() => {
+    const pages = (
+      data as InfiniteData<{ data: Quote[]; meta: QuotesPageMeta }> | undefined
+    )?.pages;
+    return pages?.[pages.length - 1]?.meta?.total ?? 0;
   }, [data]);
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -74,6 +82,7 @@ export function QuotesPageList({
     isFetchingNextPage,
     fetchNextPage,
     itemCount: quotes.length,
+    loadMoreDisabled: isFetchNextPageError,
   });
 
   const showInitialSkeleton = isPending && quotes.length === 0;
@@ -122,6 +131,8 @@ export function QuotesPageList({
             <div className="size-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-600" />
           </div>
         )}
+
+        <ListPageLoadedCount loaded={quotes.length} total={total} />
       </div>
     );
   }

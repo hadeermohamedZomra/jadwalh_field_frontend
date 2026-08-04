@@ -8,19 +8,12 @@ import type {
   ReceiptVoucherSavePayload,
   ReceiptVouchersListMeta,
 } from "@/modules/receipt-vouchers/types";
-import {
-  USE_MOCK_RECEIPT_VOUCHERS,
-  mockCreateReceiptVoucher,
-  mockDeleteReceiptVoucher,
-  mockGetReceiptVoucherById,
-  mockListReceiptVouchers,
-  mockSuggestNextVoucherNumber,
-  mockUpdateReceiptVoucher,
-} from "@/modules/receipt-vouchers/mock-store";
 import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getBackendErrorMessage } from "@/utils/form-errors";
+import { mapNoteApiToNote } from "./request-service";
+import type { NoteApi } from "./types";
 
 const receiptVouchersListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/receipt-vouchers`;
@@ -46,10 +39,32 @@ function pickString(
   return undefined;
 }
 
+/** Status object shape `{ key, value }` (e.g. `status_from` / `status_to`). */
+function pickStatus(
+  raw: Record<string, unknown>,
+  keys: string[],
+): { key: number; value: string } | undefined {
+  for (const k of keys) {
+    const v = raw[k];
+    if (v != null && typeof v === "object" && !Array.isArray(v)) {
+      const o = v as Record<string, unknown>;
+      const value = pickString(o, ["value", "label", "name"]) ?? "";
+      if (value !== "") {
+        const keyNum = Number(o.key ?? o.id ?? 0);
+        return { key: Number.isFinite(keyNum) ? keyNum : 0, value };
+      }
+    }
+  }
+  return undefined;
+}
+
 function parseAmount(v: unknown): number | null {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string" && v.trim() !== "") {
-    const cleaned = v.trim().replace(/[^\d.,-]/g, "").replace(/,/g, "");
+    const cleaned = v
+      .trim()
+      .replace(/[^\d.,-]/g, "")
+      .replace(/,/g, "");
     if (cleaned === "") return null;
     const n = parseFloat(cleaned);
     return Number.isNaN(n) ? null : n;
@@ -67,10 +82,7 @@ function normalizeRow(raw: Record<string, unknown>): Record<string, unknown> {
   return raw;
 }
 
-function formatVoucherNumber(
-  o: Record<string, unknown>,
-  id: number,
-): string {
+function formatVoucherNumber(o: Record<string, unknown>, id: number): string {
   for (const key of [
     "voucher_number",
     "number",
@@ -83,15 +95,15 @@ function formatVoucherNumber(
       const n = Math.trunc(v);
       return `#${n > 0 ? n : id}`;
     }
-    const digits = String(v).trim().replace(/^#+\s*/, "");
+    const digits = String(v)
+      .trim()
+      .replace(/^#+\s*/, "");
     if (digits) return `#${digits}`;
   }
   return `#${id}`;
 }
 
-function resolveClientName(
-  flat: Record<string, unknown>,
-): {
+function resolveClientName(flat: Record<string, unknown>): {
   clientName: string;
   clientTitle?: string;
   clientFirstName?: string;
@@ -111,8 +123,7 @@ function resolveClientName(
 
   const fullName =
     [firstName, lastName].filter(Boolean).join(" ") || nameFromFlat;
-  const clientTitle =
-    titleValue && titleValue !== "" ? titleValue : undefined;
+  const clientTitle = titleValue && titleValue !== "" ? titleValue : undefined;
 
   return {
     clientName: fullName,
@@ -156,7 +167,8 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
     resolveClientName(flat);
 
   const invoiceCount =
-    typeof flat.invoice_count === "number" && Number.isFinite(flat.invoice_count)
+    typeof flat.invoice_count === "number" &&
+    Number.isFinite(flat.invoice_count)
       ? flat.invoice_count
       : typeof flat.invoices_count === "number" &&
           Number.isFinite(flat.invoices_count)
@@ -202,10 +214,20 @@ function receiptVouchersListQueryParams(
 function mapApiToReceiptVoucherDetail(
   raw: unknown,
 ): ReceiptVoucherDetail | null {
+  let payload = raw;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
   const flat = normalizeRow(
-    (typeof raw === "object" && raw != null
-      ? raw
-      : {}) as Record<string, unknown>,
+    (typeof payload === "object" && payload != null ? payload : {}) as Record<
+      string,
+      unknown
+    >,
   );
   const id = Number(flat.id ?? flat.receipt_voucher_id) || 0;
   if (!id) return null;
@@ -231,15 +253,49 @@ function mapApiToReceiptVoucherDetail(
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
   const { clientName } = resolveClientName(flat);
+
+  const client = (() => {
+    const c = clientObj2;
+    if (Object.keys(c).length === 0) return undefined;
+    const idNum = Number(c.id ?? c.client_id);
+    const statusKey = Number(c.status_key ?? c.statusKey ?? 0);
+    return {
+      id: Number.isFinite(idNum) ? idNum : (clientId ?? 0),
+      titleKey: Number(c.title_key ?? c.titleKey ?? 0),
+      titleValue:
+        pickString(c, ["title_value", "titleValue", "title_en"]) ?? "",
+      firstName: pickString(c, ["first_name", "firstName"]) ?? "",
+      lastName: pickString(c, ["last_name", "lastName"]) ?? "",
+      statusKey: Number.isFinite(statusKey) ? statusKey : 0,
+      statusLabel:
+        pickString(c, ["status_label", "statusLabel", "status_value"]) ?? "",
+    };
+  })();
   const issuedDate =
     pickString(flat, ["issued_date", "issue_date", "created_at"]) ?? null;
-  const notes = pickString(flat, ["notes", "note"]) ?? undefined;
+
+  const notesRaw = flat.notes ?? flat.note;
+  const notes = Array.isArray(notesRaw)
+    ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
+    : typeof notesRaw === "string" && notesRaw.trim() !== ""
+      ? [
+          {
+            id: "0",
+            authorFirstName: "",
+            authorLastName: "",
+            createdAt: "",
+            content: notesRaw.trim(),
+          },
+        ]
+      : [];
 
   const invoicesRaw = Array.isArray(flat.invoices) ? flat.invoices : [];
   const invoices = invoicesRaw.map((inv: unknown) => {
     const invFlat = (
       typeof inv === "object" && inv != null ? inv : {}
     ) as Record<string, unknown>;
+    const statusFrom = pickStatus(invFlat, ["status_from", "statusFrom"]);
+    const statusTo = pickStatus(invFlat, ["status_to", "statusTo"]);
     return {
       id: Number(invFlat.id ?? invFlat.invoice_id) || 0,
       invoiceNumber:
@@ -261,14 +317,21 @@ function mapApiToReceiptVoucherDetail(
             invFlat.amount,
         ) ?? 0,
       statusBefore:
-        pickString(invFlat, ["status_before", "statusBefore"]) ?? "",
-      statusBeforeKey: Number(
-        invFlat.status_before_key ?? invFlat.statusBeforeKey ?? 0,
-      ),
-      statusAfter: pickString(invFlat, ["status_after", "statusAfter"]) ?? "",
-      statusAfterKey: Number(
-        invFlat.status_after_key ?? invFlat.statusAfterKey ?? 0,
-      ),
+        pickString(invFlat, ["status_before", "statusBefore"]) ??
+        statusFrom?.value ??
+        "",
+      statusBeforeKey:
+        Number(invFlat.status_before_key ?? invFlat.statusBeforeKey) ||
+        statusFrom?.key ||
+        0,
+      statusAfter:
+        pickString(invFlat, ["status_after", "statusAfter"]) ??
+        statusTo?.value ??
+        "",
+      statusAfterKey:
+        Number(invFlat.status_after_key ?? invFlat.statusAfterKey) ||
+        statusTo?.key ||
+        0,
     };
   });
 
@@ -280,8 +343,9 @@ function mapApiToReceiptVoucherDetail(
     ...(currency ? { currency } : {}),
     clientId,
     clientName,
+    ...(client ? { client } : {}),
     issuedDate,
-    ...(notes ? { notes } : {}),
+    notes,
     invoices,
   };
 }
@@ -292,9 +356,6 @@ export async function getReceiptVouchers(
   data: ReceiptVoucherListItem[];
   meta: ReceiptVouchersListMeta;
 }> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockListReceiptVouchers(params);
-  }
   const sp = receiptVouchersListQueryParams(params);
   const { data: body } = await instance.get<unknown>(
     `${receiptVouchersListUrl()}?${sp.toString()}`,
@@ -312,7 +373,6 @@ export async function getReceiptVouchers(
 }
 
 export function suggestNextReceiptVoucherNumber(): string {
-  if (USE_MOCK_RECEIPT_VOUCHERS) return mockSuggestNextVoucherNumber();
   return "#RV-1";
 }
 
@@ -332,9 +392,6 @@ export async function getReceiptVoucherById(
   voucherId: number,
   options?: { signal?: AbortSignal },
 ): Promise<ReceiptVoucherDetail | null> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockGetReceiptVoucherById(voucherId);
-  }
   const { data: body } = await instance.get<unknown>(
     `${receiptVouchersListUrl()}/view/${encodeURIComponent(String(voucherId))}`,
     { signal: options?.signal },
@@ -354,10 +411,6 @@ export function useReceiptVoucherById(voucherId: number | undefined) {
 }
 
 export async function deleteReceiptVoucher(voucherId: number): Promise<void> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    mockDeleteReceiptVoucher(voucherId);
-    return;
-  }
   await instance.delete(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
   );
@@ -366,9 +419,6 @@ export async function deleteReceiptVoucher(voucherId: number): Promise<void> {
 export async function createReceiptVoucher(
   payload: ReceiptVoucherSavePayload,
 ): Promise<ReceiptVoucherDetail> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockCreateReceiptVoucher(payload);
-  }
   const { data: body } = await instance.post<unknown>(
     receiptVouchersListUrl(),
     payload,
@@ -382,9 +432,6 @@ export async function updateReceiptVoucher(
   voucherId: number,
   payload: ReceiptVoucherSavePayload,
 ): Promise<ReceiptVoucherDetail> {
-  if (USE_MOCK_RECEIPT_VOUCHERS) {
-    return mockUpdateReceiptVoucher(voucherId, payload);
-  }
   const { data: body } = await instance.put<unknown>(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
     payload,

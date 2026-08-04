@@ -108,8 +108,7 @@ export function AddReceiptVoucherForm() {
   });
 
   const clientId = useWatch({ control, name: "client_id" }) ?? "";
-  const voucherAmountRaw =
-    useWatch({ control, name: "voucher_amount" }) ?? "";
+  const voucherAmountRaw = useWatch({ control, name: "voucher_amount" }) ?? "";
   const voucherAmount = parseScheduleNumericInput(voucherAmountRaw);
 
   const { data: clientsResponse } = useGetAllClients();
@@ -121,9 +120,7 @@ export function AddReceiptVoucherForm() {
     [clientsResponse],
   );
 
-  const selectedClient = clientOptions.find(
-    (c) => String(c.id) === clientId,
-  );
+  const selectedClient = clientOptions.find((c) => String(c.id) === clientId);
 
   const clientIdNum = clientId ? Number(clientId) : 0;
 
@@ -165,16 +162,14 @@ export function AddReceiptVoucherForm() {
 
     reset({
       voucher_number: existingVoucher.voucherNumber,
-      description: existingVoucher.notes ?? "",
+      description: existingVoucher.notes?.map((n) => n.content).join(" ") ?? "",
       client_id:
         existingVoucher.clientId != null
           ? String(existingVoucher.clientId)
           : "",
       issued_date: existingVoucher.issuedDate ?? todayIsoDate(),
       voucher_amount:
-        existingVoucher.amount != null
-          ? String(existingVoucher.amount)
-          : "",
+        existingVoucher.amount != null ? String(existingVoucher.amount) : "",
     });
 
     setRows(
