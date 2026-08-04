@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { FiMoreHorizontal, FiPlus } from "react-icons/fi";
 import {
   DropdownMenu,
-  SyncfusionSwitch,
   SyncfusionButton,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
@@ -47,11 +46,10 @@ export default function RequestsBookingsFormList() {
     toggleActiveMutation.mutate(form.id);
   };
 
-  const isMutating =
-    deleteMutation.isPending ||
-    setDefaultMutation.isPending ||
-    toggleActiveMutation.isPending;
-
+  const togglingFormId =
+    toggleActiveMutation.isPending && toggleActiveMutation.variables != null
+      ? Number(toggleActiveMutation.variables)
+      : null;
   if (createStep === "step1") {
     return (
       <CreateFormWizard onBack={() => setCreateStep(null)} />
@@ -107,7 +105,7 @@ export default function RequestsBookingsFormList() {
                     onSetDefault={() => handleSetDefault(form)}
                     onDelete={() => setDeletingForm(form)}
                     onToggleActive={() => handleToggleActive(form)}
-                    isMutating={isMutating}
+                    isTogglePending={togglingFormId === form.id}
                   />
                 ))}
               </div>
@@ -137,7 +135,43 @@ interface FormCardProps {
   onSetDefault: () => void;
   onDelete: () => void;
   onToggleActive: () => void;
-  isMutating: boolean;
+  isTogglePending: boolean;
+}
+
+/** Native switch — Syncfusion SwitchComponent breaks when multiple rows update in a list. */
+function FormActiveToggle({
+  checked,
+  disabled,
+  onToggle,
+  ariaLabel,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+  ariaLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      disabled={disabled}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!disabled) onToggle();
+      }}
+      className={`inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${
+        checked ? "justify-end bg-[#4F46E5]" : "justify-start bg-[#D1D5DB]"
+      }`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none inline-block size-4 rounded-full bg-white shadow ring-0"
+      />
+    </button>
+  );
 }
 
 function FormsListSkeleton() {
@@ -170,7 +204,7 @@ function FormCard({
   onSetDefault,
   onDelete,
   onToggleActive,
-  isMutating,
+  isTogglePending,
 }: FormCardProps) {
   const intl = useIntl();
 
@@ -194,11 +228,19 @@ function FormCard({
         )}
       </button>
 
-      <div className="flex items-center gap-2 shrink-0">
-        <SyncfusionSwitch
+      <div
+        className="flex items-center gap-2 shrink-0"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <FormActiveToggle
           checked={form.is_active}
-          disabled={isMutating}
-          change={onToggleActive}
+          disabled={isTogglePending}
+          onToggle={onToggleActive}
+          ariaLabel={intl.formatMessage({
+            id: "settings.requestsBookings.toggleFormActive",
+            defaultMessage: "Toggle form active",
+          })}
         />
 
         <DropdownMenu
@@ -230,7 +272,9 @@ function FormCard({
                   onClick={() => { close(); onSetDefault(); }}
                   className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
                 >
-                  {intl.formatMessage({ id: "settings.requestsBookings.setAsDefault" })}
+                  {form.type === "request"
+                    ? intl.formatMessage({ id: "settings.requestsBookings.setAsRequestDefault" })
+                    : intl.formatMessage({ id: "settings.requestsBookings.setAsBookingDefault" })}
                 </button>
               )}
 

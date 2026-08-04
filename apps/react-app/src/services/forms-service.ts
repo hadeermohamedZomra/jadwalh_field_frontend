@@ -96,7 +96,7 @@ export interface FormUpdatePayload {
 const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;
 const formUrl = (id: number | string) => `${formsUrl()}/${id}`;
 const formSetDefaultUrl = (id: number | string) => `${formUrl(id)}/set-default`;
-const formToggleActiveUrl = (id: number | string) => `${formUrl(id)}/toggle-active`;
+const formToggleActiveUrl = (id: number | string) => `${formUrl(id)}/active`;
 
 // ── Service ───────────────────────────────────────────────────────────
 
@@ -127,12 +127,13 @@ export const formsService = {
   },
 
   async setDefault(id: number | string): Promise<FormListItem> {
-    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formSetDefaultUrl(id));
+    const { data } = await instance.post<{ data: FormListItem } | FormListItem>(formSetDefaultUrl(id));
     return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 
+
   async toggleActive(id: number | string): Promise<FormListItem> {
-    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formToggleActiveUrl(id));
+    const { data } = await instance.patch<{ data: FormListItem } | FormListItem>(formToggleActiveUrl(id));
     return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 };
@@ -335,14 +336,37 @@ export function useToggleFormActive() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number | string) => formsService.toggleActive(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
+    onMutate: async (id: number | string) => {
+      await queryClient.cancelQueries({ queryKey: ["settings", "forms"] });
+      const previous = queryClient.getQueryData<FormListItem[]>(["settings", "forms"]);
+      if (previous) {
+        queryClient.setQueryData<FormListItem[]>(
+          ["settings", "forms"],
+          previous.map((form) =>
+            form.id === id ? { ...form, is_active: !form.is_active } : form,
+          ),
+        );
+      }
+      return { previous };
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData<FormListItem[]>(["settings", "forms"], (current) =>
+        (current ?? []).map((form) =>
+          form.id === updated.id ? { ...form, is_active: updated.is_active } : form,
+        ),
+      );
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, _id, context) => {
+      if (context?.previous) {
+        queryClient.setQueryData<FormListItem[]>(["settings", "forms"], context.previous);
+      }
       toast.error(
         getBackendErrorMessage(error) || intl.formatMessage({ id: "auth.errorGeneric" }),
       );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
     },
   });
 }

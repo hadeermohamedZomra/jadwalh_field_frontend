@@ -2794,6 +2794,8 @@
   "settings.requestsBookings.previewStepsAria": "تقدم النموذج",
   "settings.requestsBookings.previewEmptyCustom": "أضف أسئلة مخصصة في وضع التعديل لمعاينتها هنا.",
   "settings.requestsBookings.setAsDefault": "تعيين كافتراضي",
+  "settings.requestsBookings.setAsRequestDefault": "تعيين كطلب افتراضي",
+  "settings.requestsBookings.setAsBookingDefault": "تعيين كحجز افتراضي",
   "settings.requestsBookings.delete": "حذف",
   "settings.requestsBookings.editFormTitle": "تعديل النموذج",
   "settings.requestsBookings.formTitleLabel": "عنوان النموذج",

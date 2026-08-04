@@ -2790,6 +2790,8 @@
   "settings.requestsBookings.previewStepsAria": "Form progress",
   "settings.requestsBookings.previewEmptyCustom": "Add custom questions in Edit mode to preview them here.",
   "settings.requestsBookings.setAsDefault": "Set as default",
+  "settings.requestsBookings.setAsRequestDefault": "Set as request default",
+  "settings.requestsBookings.setAsBookingDefault": "Set as booking default",
   "settings.requestsBookings.delete": "Delete",
   "settings.requestsBookings.editFormTitle": "Edit form",
   "settings.requestsBookings.formTitleLabel": "Form title",
