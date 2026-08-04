@@ -294,45 +294,81 @@ export function FormBuilderPublicPreview({
 
               <div className="flex flex-col gap-5 min-w-0 w-full">
 
-                {section.questions.map((question) => (
+                {section.questions.map((question, index) => {
 
-                  <FormBuilderQuestionPreview
+                  const questionType = normalizeFormQuestionType(question.type);
 
-                    key={question.id}
+                  const nextQuestion = section.questions[index + 1];
 
-                    questionTitle={question.questionTitle}
+                  const nextQuestionType = nextQuestion
+                    ? normalizeFormQuestionType(nextQuestion.type)
+                    : null;
 
-                    category={question.category}
+                  const isFirstNameLastNamePair =
+                    questionType === FormQuestionType.FirstName &&
+                    nextQuestionType === FormQuestionType.LastName;
 
-                    type={question.type}
+                  const isLastNameInPair =
+                    questionType === FormQuestionType.LastName &&
+                    index > 0 &&
+                    normalizeFormQuestionType(section.questions[index - 1].type) ===
+                      FormQuestionType.FirstName;
 
-                    displayMode="live"
+                  if (isFirstNameLastNamePair && nextQuestion) {
+                    return (
+                      <div
+                        key={`${question.id}-${nextQuestion.id}`}
+                        className="grid grid-cols-1 gap-5 min-w-0 w-full md:grid-cols-2"
+                      >
+                        <FormBuilderQuestionPreview
+                          key={`${question.id}-first-name`}
+                          questionTitle={question.questionTitle}
+                          category={question.category}
+                          type={question.type}
+                          displayMode="live"
+                          required={question.required}
+                          options={question.options}
+                          checkboxStackedOptions={question.checkboxStackedOptions}
+                        />
+                        <FormBuilderQuestionPreview
+                          key={`${nextQuestion.id}-last-name`}
+                          questionTitle={nextQuestion.questionTitle}
+                          category={nextQuestion.category}
+                          type={nextQuestion.type}
+                          displayMode="live"
+                          required={nextQuestion.required}
+                          options={nextQuestion.options}
+                          checkboxStackedOptions={nextQuestion.checkboxStackedOptions}
+                        />
+                      </div>
+                    );
+                  }
 
-                    required={question.required}
+                  if (isLastNameInPair) {
+                    return null;
+                  }
 
-                    options={question.options}
-
-                    showEmailMarketingConsent={
-
-                      normalizeFormQuestionType(question.type) ===
-
-                      FormQuestionType.Email
-
-                    }
-
-                    showPhoneSmsConsent={
-
-                      normalizeFormQuestionType(question.type) ===
-
-                      FormQuestionType.Phone
-
-                    }
-
-                    checkboxStackedOptions={question.checkboxStackedOptions}
-
-                  />
-
-                ))}
+                  return (
+                    <FormBuilderQuestionPreview
+                      key={question.id}
+                      questionTitle={question.questionTitle}
+                      category={question.category}
+                      type={question.type}
+                      displayMode="live"
+                      required={question.required}
+                      options={question.options}
+                      showEmailMarketingConsent={
+                        normalizeFormQuestionType(question.type) ===
+                        FormQuestionType.Email
+                      }
+                      showPhoneSmsConsent={
+                        normalizeFormQuestionType(question.type) ===
+                        FormQuestionType.Phone
+                      }
+                      checkboxStackedOptions={question.checkboxStackedOptions}
+                    />
+                  );
+                })}
 
               </div>
 

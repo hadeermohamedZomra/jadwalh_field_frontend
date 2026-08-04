@@ -26,6 +26,10 @@ import {
 } from "./FormBuilderCanvasQuestionBlock";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
+import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+} from "./form-question-type-enum";
 import { FormBuilderConfirmationCanvasBlock } from "./FormBuilderConfirmationCanvasBlock";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
@@ -581,6 +585,45 @@ function SortableSection({
   const canMoveSectionUp = sectionIndex > 0;
   const canMoveSectionDown = sectionIndex < sectionCount - 1;
 
+  const renderQuestionRow = (question: FormBuilderCanvasQuestion) => (
+    <SortableQuestionRow
+      sectionId={section.id}
+      question={question}
+      focusMode={
+        focusedQuestion?.sectionId === section.id &&
+        focusedQuestion.questionId === question.id
+          ? focusedQuestion.mode
+          : "none"
+      }
+      onFocusIn={() => onQuestionFocusIn(section.id, question.id)}
+      onFocusOut={() => onQuestionFocusOut(section.id, question.id)}
+      onDelete={() => onDeleteQuestion(section.id, question.id)}
+      onToggleRequired={(required) =>
+        onToggleQuestionRequired(section.id, question.id, required)
+      }
+      onQuestionTitleChange={(title) =>
+        onUpdateQuestionTitle(section.id, question.id, title)
+      }
+      onOptionLabelChange={(optionId, label) =>
+        onUpdateQuestionOptionLabel(section.id, question.id, optionId, label)
+      }
+      onRemoveOption={(optionId) =>
+        onRemoveQuestionOption(section.id, question.id, optionId)
+      }
+      onAddOption={() => onAddQuestionOption(section.id, question.id)}
+      onProductsChange={(products) =>
+        onProductsChange(section.id, question.id, products)
+      }
+      onBookableUsersChange={(users) =>
+        onBookableUsersChange(section.id, question.id, users)
+      }
+      canDelete={canDeleteQuestion(section.id, question.id)}
+      onLeadSourceOptionsChange={(options) =>
+        onLeadSourceOptionsChange(section.id, question.id, options)
+      }
+    />
+  );
+
   const sectionCard = (
     <div
       ref={setNodeRef}
@@ -698,47 +741,47 @@ function SortableSection({
         ) : (
           <SortableContext items={questionSortIds} strategy={verticalListSortingStrategy}>
             <div className="flex flex-col gap-0">
-              {section.questions.map((q, qIndex) => (
-                <Fragment key={q.id}>
-                  <QuestionGapDropZone sectionId={section.id} index={qIndex} />
-                  <SortableQuestionRow
-                    sectionId={section.id}
-                    question={q}
-                    focusMode={
-                      focusedQuestion?.sectionId === section.id &&
-                      focusedQuestion.questionId === q.id
-                        ? focusedQuestion.mode
-                        : "none"
-                    }
-                    onFocusIn={() => onQuestionFocusIn(section.id, q.id)}
-                    onFocusOut={() => onQuestionFocusOut(section.id, q.id)}
-                    onDelete={() => onDeleteQuestion(section.id, q.id)}
-                    onToggleRequired={(required) =>
-                      onToggleQuestionRequired(section.id, q.id, required)
-                    }
-                    onQuestionTitleChange={(title) =>
-                      onUpdateQuestionTitle(section.id, q.id, title)
-                    }
-                    onOptionLabelChange={(optionId, label) =>
-                      onUpdateQuestionOptionLabel(section.id, q.id, optionId, label)
-                    }
-                    onRemoveOption={(optionId) =>
-                      onRemoveQuestionOption(section.id, q.id, optionId)
-                    }
-                    onAddOption={() => onAddQuestionOption(section.id, q.id)}
-                    onProductsChange={(products) =>
-                      onProductsChange(section.id, q.id, products)
-                    }
-                    onBookableUsersChange={(users) =>
-                      onBookableUsersChange(section.id, q.id, users)
-                    }
-                    canDelete={canDeleteQuestion(section.id, q.id)}
-                    onLeadSourceOptionsChange={(options) =>
-                      onLeadSourceOptionsChange(section.id, q.id, options)
-                    }
-                  />
-                </Fragment>
-              ))}
+              {section.questions.map((q, qIndex) => {
+                const questionType = normalizeFormQuestionType(q.type);
+                const nextQuestion = section.questions[qIndex + 1];
+                const nextQuestionType = nextQuestion
+                  ? normalizeFormQuestionType(nextQuestion.type)
+                  : null;
+                const isFirstNameLastNamePair =
+                  questionType === FormQuestionType.FirstName &&
+                  nextQuestionType === FormQuestionType.LastName;
+                const isLastNameInPair =
+                  questionType === FormQuestionType.LastName &&
+                  qIndex > 0 &&
+                  normalizeFormQuestionType(section.questions[qIndex - 1].type) ===
+                    FormQuestionType.FirstName;
+
+                if (isFirstNameLastNamePair && nextQuestion) {
+                  return (
+                    <Fragment key={`${q.id}-${nextQuestion.id}`}>
+                      <QuestionGapDropZone
+                        sectionId={section.id}
+                        index={qIndex}
+                      />
+                      <div className="grid grid-cols-1 gap-3 min-w-0 w-full md:grid-cols-2">
+                        {renderQuestionRow(q)}
+                        {renderQuestionRow(nextQuestion)}
+                      </div>
+                    </Fragment>
+                  );
+                }
+
+                if (isLastNameInPair) {
+                  return null;
+                }
+
+                return (
+                  <Fragment key={q.id}>
+                    <QuestionGapDropZone sectionId={section.id} index={qIndex} />
+                    {renderQuestionRow(q)}
+                  </Fragment>
+                );
+              })}
               <QuestionGapDropZone
                 sectionId={section.id}
                 index={section.questions.length}
