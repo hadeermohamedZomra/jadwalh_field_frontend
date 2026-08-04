@@ -27,6 +27,8 @@ import {
 import type { FormQuestionOption } from "./form-builder-question-options";
 import type { FormConfirmationMessageConfig } from "./form-builder-confirmation";
 import { FormBuilderConfirmationCanvasBlock } from "./FormBuilderConfirmationCanvasBlock";
+import type { ProductServiceItem } from "@/modules/requests/components/types";
+import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
 
 export type SectionFocusMode = "none" | "in" | "out";
 
@@ -34,7 +36,10 @@ export type { FormBuilderCanvasQuestion };
 
 export interface FormBuilderCanvasSection {
   id: string;
+  key?: string;
+  sectionType?: string;
   title: string;
+  isDeletable: boolean;
   questions: FormBuilderCanvasQuestion[];
 }
 
@@ -70,6 +75,16 @@ interface FormBuilderCanvasProps {
     optionId: string,
   ) => void;
   onAddQuestionOption: (sectionId: string, questionId: string) => void;
+  onProductsChange: (
+    sectionId: string,
+    questionId: string,
+    products: ProductServiceItem[],
+  ) => void;
+  onBookableUsersChange: (
+    sectionId: string,
+    questionId: string,
+    users: FormBuilderBookableUser[],
+  ) => void;
   canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
   onLeadSourceOptionsChange: (
     sectionId: string,
@@ -135,6 +150,8 @@ export function FormBuilderCanvas({
   onUpdateQuestionOptionLabel,
   onRemoveQuestionOption,
   onAddQuestionOption,
+  onProductsChange,
+  onBookableUsersChange,
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
@@ -224,6 +241,8 @@ export function FormBuilderCanvas({
                   onUpdateQuestionOptionLabel={onUpdateQuestionOptionLabel}
                   onRemoveQuestionOption={onRemoveQuestionOption}
                   onAddQuestionOption={onAddQuestionOption}
+                  onProductsChange={onProductsChange}
+                  onBookableUsersChange={onBookableUsersChange}
                   canDeleteQuestion={canDeleteQuestion}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                   onCanvasBackgroundClick={onCanvasBackgroundClick}
@@ -425,6 +444,8 @@ function SortableSection({
   onUpdateQuestionOptionLabel,
   onRemoveQuestionOption,
   onAddQuestionOption,
+  onProductsChange,
+  onBookableUsersChange,
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
@@ -460,6 +481,16 @@ function SortableSection({
     optionId: string,
   ) => void;
   onAddQuestionOption: (sectionId: string, questionId: string) => void;
+  onProductsChange: (
+    sectionId: string,
+    questionId: string,
+    products: ProductServiceItem[],
+  ) => void;
+  onBookableUsersChange: (
+    sectionId: string,
+    questionId: string,
+    users: FormBuilderBookableUser[],
+  ) => void;
   canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
   onLeadSourceOptionsChange: (
     sectionId: string,
@@ -626,7 +657,12 @@ function SortableSection({
         <button
           type="button"
           onClick={() => onDeleteSection(section.id)}
-          className="text-[#9CA3AF] hover:text-red-500 cursor-pointer"
+          disabled={!section.isDeletable}
+          className={`text-[#9CA3AF] ${
+            section.isDeletable
+              ? "hover:text-red-500 cursor-pointer"
+              : "cursor-not-allowed opacity-40"
+          }`}
           title={intl.formatMessage({ id: "settings.requestsBookings.deleteSection" })}
           onPointerDown={(e) => e.stopPropagation()}
         >
@@ -690,6 +726,12 @@ function SortableSection({
                       onRemoveQuestionOption(section.id, q.id, optionId)
                     }
                     onAddOption={() => onAddQuestionOption(section.id, q.id)}
+                    onProductsChange={(products) =>
+                      onProductsChange(section.id, q.id, products)
+                    }
+                    onBookableUsersChange={(users) =>
+                      onBookableUsersChange(section.id, q.id, users)
+                    }
                     canDelete={canDeleteQuestion(section.id, q.id)}
                     onLeadSourceOptionsChange={(options) =>
                       onLeadSourceOptionsChange(section.id, q.id, options)
@@ -746,6 +788,8 @@ function SortableQuestionRow({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  onProductsChange,
+  onBookableUsersChange,
   canDelete,
   onLeadSourceOptionsChange,
 }: {
@@ -760,6 +804,8 @@ function SortableQuestionRow({
   onOptionLabelChange: (optionId: string, label: string) => void;
   onRemoveOption: (optionId: string) => void;
   onAddOption: () => void;
+  onProductsChange: (products: ProductServiceItem[]) => void;
+  onBookableUsersChange: (users: FormBuilderBookableUser[]) => void;
   canDelete: boolean;
   onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
 }) {
@@ -796,6 +842,8 @@ function SortableQuestionRow({
         onOptionLabelChange={onOptionLabelChange}
         onRemoveOption={onRemoveOption}
         onAddOption={onAddOption}
+        onProductsChange={onProductsChange}
+        onBookableUsersChange={onBookableUsersChange}
         canDelete={canDelete}
         onLeadSourceOptionsChange={onLeadSourceOptionsChange}
         sortableListeners={listeners}

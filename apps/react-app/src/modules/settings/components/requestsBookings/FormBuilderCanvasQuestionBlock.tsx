@@ -23,6 +23,8 @@ import type { FormQuestionCategory } from "./form-builder-catalog";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import { isCheckboxInlineLayout } from "./form-builder-question-options";
 import { FormQuestionType, normalizeFormQuestionType, isFixedLabelStandardizedType } from "./form-question-type-enum";
+import type { ProductServiceItem } from "@/modules/requests/components/types";
+import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
 
 export interface FormBuilderCanvasQuestion {
   id: string;
@@ -31,6 +33,10 @@ export interface FormBuilderCanvasQuestion {
   category: FormQuestionCategory;
   type: string;
   required: boolean;
+  isDeletable: boolean;
+  settings?: unknown;
+  products: ProductServiceItem[];
+  bookableUsers: FormBuilderBookableUser[];
   options: FormQuestionOption[];
   checkboxStackedOptions?: boolean;
 }
@@ -49,6 +55,8 @@ interface FormBuilderCanvasQuestionBlockProps {
   onOptionLabelChange: (optionId: string, label: string) => void;
   onRemoveOption: (optionId: string) => void;
   onAddOption: () => void;
+  onProductsChange: (products: ProductServiceItem[]) => void;
+  onBookableUsersChange: (users: FormBuilderBookableUser[]) => void;
   canDelete?: boolean;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
   sortableListeners?: SyntheticListenerMap;
@@ -67,6 +75,8 @@ export function FormBuilderCanvasQuestionBlock({
   onOptionLabelChange,
   onRemoveOption,
   onAddOption,
+  onProductsChange,
+  onBookableUsersChange,
   canDelete = true,
   onLeadSourceOptionsChange,
   sortableListeners,
@@ -133,6 +143,9 @@ export function FormBuilderCanvasQuestionBlock({
             embed
             hideQuestionTitle
             options={question.options}
+            settings={question.settings}
+            products={question.products}
+            bookableUsers={question.bookableUsers}
             checkboxStackedOptions={question.checkboxStackedOptions}
           />
         </div>
@@ -225,10 +238,15 @@ export function FormBuilderCanvasQuestionBlock({
                   embed
                   hideQuestionTitle
                   options={question.options}
+                  settings={question.settings}
+                  products={question.products}
+                  bookableUsers={question.bookableUsers}
                   checkboxStackedOptions={question.checkboxStackedOptions}
                   onOptionLabelChange={onOptionLabelChange}
                   onRemoveOption={onRemoveOption}
                   onAddOption={onAddOption}
+                  onProductsChange={onProductsChange}
+                  onBookableUsersChange={onBookableUsersChange}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                 />
               </div>
@@ -294,6 +312,9 @@ export function FormBuilderCanvasQuestionBlock({
           embed
           hideQuestionTitle
           options={question.options}
+          settings={question.settings}
+          products={question.products}
+          bookableUsers={question.bookableUsers}
           checkboxStackedOptions={question.checkboxStackedOptions}
         />
       </button>

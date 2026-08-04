@@ -7,8 +7,12 @@ const FORM_BUILDER_IMAGE_MAX_FILES = 10;
 export function FormBuilderImageUploadField({
   /** When false (edit canvas), show UI only — no browse/drop/remove. */
   interactive = false,
+  buttonLabel,
+  maxFileMb = 50,
 }: {
   interactive?: boolean;
+  buttonLabel?: string;
+  maxFileMb?: number;
 }) {
   const intl = useIntl();
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -18,13 +22,17 @@ export function FormBuilderImageUploadField({
     <FileUpload
       allowedTypes={["image"]}
       maxFiles={FORM_BUILDER_IMAGE_MAX_FILES}
+      maxFileSize={Math.max(1, maxFileMb) * 1024 * 1024}
       value={files}
       onChange={setFiles}
       disabled={!interactive}
       hideBrowseWhenFull={interactive}
-      browseLabel={intl.formatMessage({
-        id: "settings.requestsBookings.preview.selectImages",
-      })}
+      browseLabel={
+        buttonLabel?.trim() ||
+        intl.formatMessage({
+          id: "settings.requestsBookings.preview.selectImages",
+        })
+      }
       dropLabel={intl.formatMessage({
         id: "settings.requestsBookings.preview.uploadHint",
       })}
