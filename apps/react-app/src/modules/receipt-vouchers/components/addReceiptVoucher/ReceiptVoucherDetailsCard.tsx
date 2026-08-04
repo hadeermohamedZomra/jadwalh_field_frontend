@@ -21,9 +21,7 @@ export interface ReceiptVoucherDetailsCardProps {
   control: Control<AddReceiptVoucherFormData>;
   errors: FieldErrors<AddReceiptVoucherFormData>;
   clientOptions: ClientCardOption[];
-  clientChangeWarning?: string | null;
-  onConfirmClientChange?: () => void;
-  onKeepClient?: () => void;
+  clientDisabled?: boolean;
   onClientSelectAttempt: (nextClientId: string) => void;
 }
 
@@ -32,9 +30,7 @@ export function ReceiptVoucherDetailsCard({
   control,
   errors,
   clientOptions,
-  clientChangeWarning,
-  onConfirmClientChange,
-  onKeepClient,
+  clientDisabled,
   onClientSelectAttempt,
 }: ReceiptVoucherDetailsCardProps) {
   const { formatMessage } = useIntl();
@@ -50,31 +46,6 @@ export function ReceiptVoucherDetailsCard({
       </div>
 
       <div className="flex flex-col gap-5 px-4 py-4 md:px-6">
-        {clientChangeWarning ? (
-          <div
-            className="rounded-lg border border-[#F59E0B] bg-[#FFFBEB] px-4 py-3 text-sm text-[#92400E]"
-            role="alert"
-          >
-            <p className="m-0 mb-3">{clientChangeWarning}</p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="rounded-lg bg-[#111827] px-3 py-1.5 text-sm text-white"
-                onClick={onConfirmClientChange}
-              >
-                {formatMessage({ id: "receiptVouchers.form.confirmClientChange" })}
-              </button>
-              <button
-                type="button"
-                className="rounded-lg border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm text-[#111827]"
-                onClick={onKeepClient}
-              >
-                {formatMessage({ id: "receiptVouchers.form.keepClient" })}
-              </button>
-            </div>
-          </div>
-        ) : null}
-
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-1">
             <Controller
@@ -140,8 +111,10 @@ export function ReceiptVoucherDetailsCard({
                   value={field.value}
                   options={clientOptions}
                   error={!!errors.client_id}
+                  disabled={clientDisabled}
                   onChange={(next) => {
                     if (next === field.value) return;
+                    if (clientDisabled) return;
                     onClientSelectAttempt(next);
                   }}
                 />

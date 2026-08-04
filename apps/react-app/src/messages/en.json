@@ -2741,6 +2741,7 @@
   "receiptVouchers.form.selectClientFirst": "You have to select the client first",
   "receiptVouchers.form.clientHasNoEligibleInvoices": "{clientName} has no Draft, verified or partially paid invoices",
   "receiptVouchers.form.clientChangeWarning": "If you changed the client, you will lose your entries",
+  "receiptVouchers.form.clientChangeTitle": "Change client",
   "receiptVouchers.form.confirmClientChange": "Confirm",
   "receiptVouchers.form.keepClient": "Keep current",
   "receiptVouchers.form.addInvoiceTitle": "Add invoice",

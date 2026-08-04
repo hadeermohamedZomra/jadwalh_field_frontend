@@ -284,7 +284,13 @@ export function QuoteDetailsPage() {
   const showActionsPanel = showActions && !!computedFinancials
 
   return (
-    <div className="mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 md:pt-0">
+    <div
+      className={`mx-auto w-full max-w-[720px] p-4 md:px-0 md:pb-8 ${
+        isPreview
+          ? 'pt-[max(1rem,env(safe-area-inset-top))] md:pt-6'
+          : 'md:pt-0'
+      }`}
+    >
       {!isPreview ? (
         <div className="sticky top-0 z-20 -mx-4 mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 bg-[#EEEEEE] px-4 py-3 md:mx-0 md:px-0">
           <button

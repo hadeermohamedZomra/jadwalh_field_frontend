@@ -2745,6 +2745,7 @@
   "receiptVouchers.form.selectClientFirst": "يرجى اختيار العميل أولا",
   "receiptVouchers.form.clientHasNoEligibleInvoices": "{clientName} ليس لديه فاتورة محفوظه كمسودة او معتمدة او مدفوعة جزئيا",
   "receiptVouchers.form.clientChangeWarning": "تغيير العميل سوف يؤدي حذف الفواتير التي تمت اضافتها",
+  "receiptVouchers.form.clientChangeTitle": "تغيير العميل",
   "receiptVouchers.form.confirmClientChange": "تأكيد",
   "receiptVouchers.form.keepClient": "إبقاء الحالي",
   "receiptVouchers.form.addInvoiceTitle": "إضافة فاتورة",

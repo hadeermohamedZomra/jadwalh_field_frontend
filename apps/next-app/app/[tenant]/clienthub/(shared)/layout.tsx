@@ -49,10 +49,11 @@ export default function ClientHubSharedLayout({
 
   return (
     <div
-      className="flex min-h-screen w-full flex-col overflow-x-hidden bg-[#EEEEEE]"
+      className="flex h-screen max-h-screen min-h-0 w-full flex-col overflow-hidden bg-[#EEEEEE]"
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{
-        minHeight: 'var(--app-viewport-height, 100vh)',
+        height: 'var(--app-viewport-height, 100vh)',
+        maxHeight: 'var(--app-viewport-height, 100vh)',
       }}
     >
       <main
