@@ -202,7 +202,6 @@ function FormCard({
   form,
   onEdit,
   onSetDefault,
-  onDelete,
   onToggleActive,
   isTogglePending,
 }: FormCardProps) {
@@ -278,14 +277,14 @@ function FormCard({
                 </button>
               )}
 
-              {!form.is_default && (
+              {/* {!form.is_default && (
                 <button
                   onClick={() => { close(); onDelete(); }}
                   className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
                 >
                   {intl.formatMessage({ id: "settings.requestsBookings.delete" })}
                 </button>
-              )}
+              )} */}
             </div>
           )}
         </DropdownMenu>
