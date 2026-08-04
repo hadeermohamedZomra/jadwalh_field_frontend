@@ -825,11 +825,9 @@ export function ClientForm() {
                         checked={field.value}
                         change={(checked) => {
                           field.onChange(checked);
-                          if (checked) {
-                            setContacts((prev) =>
-                              enforceSingleBillingContact(prev, null),
-                            );
-                          }
+                          setContacts((prev) =>
+                            enforceSingleBillingContact(prev, null),
+                          );
                         }}
                         label={formatMessage({
                           id: "addClient.billingContact",
