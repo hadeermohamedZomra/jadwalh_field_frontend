@@ -12,7 +12,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { useGetForm } from "@/services/forms-service";
 import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
@@ -55,6 +55,12 @@ import {
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
 import { hydrateFormFromDetail } from "./form-builder-hydrate";
+import {
+  normalizeBuilderBookableUser,
+  normalizeBuilderProduct,
+  type FormBuilderBookableUser,
+} from "./FormBuilderActionQuestionEditor";
+import type { ProductServiceItem } from "@/modules/requests/components/types";
 
 type ViewMode = "desktop" | "mobile";
 type BuilderSurface = "edit" | "preview";
@@ -66,6 +72,10 @@ interface FormQuestion {
   label: string;
   questionTitle: string;
   required: boolean;
+  isDeletable: boolean;
+  settings?: unknown;
+  products: ProductServiceItem[];
+  bookableUsers: FormBuilderBookableUser[];
   options: FormQuestionOption[];
   /** Checkbox: false = question beside checkbox until user adds options below. */
   checkboxStackedOptions?: boolean;
@@ -73,7 +83,11 @@ interface FormQuestion {
 
 interface FormSection {
   id: string;
+  key?: string;
+  sectionType?: string;
   title: string;
+  isDeletable: boolean;
+  settings?: Record<string, unknown> | null;
   questions: FormQuestion[];
 }
 
@@ -118,6 +132,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   const [pendingSectionTitleEditId, setPendingSectionTitleEditId] = useState<
     string | null
   >(null);
+  const [pendingSelectServiceDelete, setPendingSelectServiceDelete] = useState<{
+    sectionId: string;
+    questionId?: string;
+  } | null>(null);
   const [managePanelTab, setManagePanelTab] = useState<"addQuestions" | "settings">(
     "addQuestions",
   );
@@ -135,7 +153,20 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     if (!form) return;
     if (hydratedFormId === form.id) return;
     const hydrated = hydrateFormFromDetail(form, intl);
-    setSections(hydrated.sections);
+    setSections(
+      hydrated.sections.map((section) => ({
+        ...section,
+        questions: section.questions.map((question) => ({
+          ...question,
+          products: question.products
+            .map(normalizeBuilderProduct)
+            .filter(Boolean) as ProductServiceItem[],
+          bookableUsers: question.bookableUsers
+            .map(normalizeBuilderBookableUser)
+            .filter(Boolean) as FormBuilderBookableUser[],
+        })),
+      })),
+    );
     setConfirmationMessage(hydrated.confirmation);
     setHydratedFormId(form.id);
   }, [form, hydratedFormId, intl]);
@@ -151,6 +182,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         if (section.id !== sectionId) continue;
         const question = section.questions.find((q) => q.id === questionId);
         if (!question) return true;
+        if (!question.isDeletable) return false;
         return canDeleteStandardizedQuestion(question.type, sections);
       }
       return true;
@@ -195,6 +227,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
                   id: "settings.requestsBookings.defaultQuestionTitle",
                 }),
         required: false,
+        isDeletable: true,
+        settings: undefined,
+        products: [],
+        bookableUsers: [],
         options: questionTypeUsesOptions(questionType)
           ? createDefaultQuestionOptions(intl, questionType)
           : [],
@@ -232,6 +268,8 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
             {
               id: `section_${Date.now()}`,
               title: intl.formatMessage({ id: "settings.requestsBookings.defaultSectionTitle" }),
+              isDeletable: true,
+              settings: null,
               questions: [question],
             },
           ];
@@ -271,6 +309,8 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         title: intl.formatMessage({
           id: "settings.requestsBookings.defaultSectionTitle",
         }),
+        isDeletable: true,
+        settings: null,
         questions: [],
       };
       setPendingSectionTitleEditId(newSection.id);
@@ -292,12 +332,65 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     [intl],
   );
 
+  const isSelectServiceSection = useCallback((section: FormSection) => {
+    return (
+      section.key === "select_service" ||
+      section.questions.some(
+        (q) => normalizeFormQuestionType(q.type) === FormQuestionType.ProductsServices,
+      )
+    );
+  }, []);
+
+  const removeSelectServiceAndDependentBooking = useCallback(
+    (target: { sectionId: string; questionId?: string }) => {
+      setSections((prev) =>
+        prev
+          .map((section) => {
+            if (section.id === target.sectionId && !target.questionId) {
+              return null;
+            }
+            if (section.id === target.sectionId && target.questionId) {
+              return {
+                ...section,
+                questions: section.questions.filter(
+                  (q) =>
+                    q.id !== target.questionId &&
+                    normalizeFormQuestionType(q.type) !== FormQuestionType.JobBooking,
+                ),
+              };
+            }
+            return {
+              ...section,
+              questions: section.questions.filter(
+                (q) =>
+                  normalizeFormQuestionType(q.type) !== FormQuestionType.JobBooking,
+              ),
+            };
+          })
+          .filter(Boolean) as FormSection[],
+      );
+      setFocusedQuestion((prev) =>
+        prev?.sectionId === target.sectionId ? null : prev,
+      );
+      setFocusedSection((prev) =>
+        prev?.sectionId === target.sectionId ? null : prev,
+      );
+    },
+    [],
+  );
+
   const deleteSection = useCallback((sectionId: string) => {
+    const section = sections.find((s) => s.id === sectionId);
+    if (!section || !section.isDeletable) return;
+    if (form?.type === "job_booking" && isSelectServiceSection(section)) {
+      setPendingSelectServiceDelete({ sectionId });
+      return;
+    }
     setSections((prev) => prev.filter((s) => s.id !== sectionId));
     setFocusedSection((prev) =>
       prev?.sectionId === sectionId ? null : prev,
     );
-  }, []);
+  }, [form?.type, isSelectServiceSection, sections]);
 
   const updateSectionTitle = useCallback((sectionId: string, title: string) => {
     setSections((prev) =>
@@ -309,6 +402,18 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     setSections((prev) => {
       const section = prev.find((s) => s.id === sectionId);
       const question = section?.questions.find((q) => q.id === questionId);
+      if (
+        form?.type === "job_booking" &&
+        section &&
+        question &&
+        normalizeFormQuestionType(question.type) === FormQuestionType.ProductsServices
+      ) {
+        setPendingSelectServiceDelete({ sectionId, questionId });
+        return prev;
+      }
+      if (question && !question.isDeletable) {
+        return prev;
+      }
       if (
         question &&
         !canDeleteStandardizedQuestion(question.type, prev)
@@ -324,7 +429,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     setFocusedQuestion((prev) =>
       prev?.questionId === questionId ? null : prev,
     );
-  }, []);
+  }, [form?.type]);
 
   const handleQuestionFocusIn = useCallback((sectionId: string, questionId: string) => {
     setFocusedSection(null);
@@ -525,6 +630,46 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
                 ...s,
                 questions: s.questions.map((q) =>
                   q.id === questionId ? { ...q, options } : q,
+                ),
+              }
+            : s,
+        ),
+      );
+    },
+    [],
+  );
+
+  const updateQuestionProducts = useCallback(
+    (sectionId: string, questionId: string, products: ProductServiceItem[]) => {
+      setSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId
+            ? {
+                ...s,
+                questions: s.questions.map((q) =>
+                  q.id === questionId ? { ...q, products } : q,
+                ),
+              }
+            : s,
+        ),
+      );
+    },
+    [],
+  );
+
+  const updateQuestionBookableUsers = useCallback(
+    (
+      sectionId: string,
+      questionId: string,
+      bookableUsers: FormBuilderBookableUser[],
+    ) => {
+      setSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId
+            ? {
+                ...s,
+                questions: s.questions.map((q) =>
+                  q.id === questionId ? { ...q, bookableUsers } : q,
                 ),
               }
             : s,
@@ -749,7 +894,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
 
   const canvasSections: FormBuilderCanvasSection[] = sections.map((s) => ({
     id: s.id,
+    key: s.key,
+    sectionType: s.sectionType,
     title: s.title,
+    isDeletable: s.isDeletable,
     questions: s.questions
       .filter((q) => !isConfirmationMessageQuestionType(q.type))
       .map((q) => ({
@@ -759,6 +907,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       category: q.category,
       type: q.type,
       required: q.required,
+      isDeletable: q.isDeletable,
+      settings: q.settings,
+      products: q.products,
+      bookableUsers: q.bookableUsers,
       options: q.options,
       checkboxStackedOptions: q.checkboxStackedOptions,
     })),
@@ -899,6 +1051,8 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               onUpdateQuestionOptionLabel={updateQuestionOptionLabel}
               onRemoveQuestionOption={removeQuestionOption}
               onAddQuestionOption={addQuestionOption}
+              onProductsChange={updateQuestionProducts}
+              onBookableUsersChange={updateQuestionBookableUsers}
               onCanvasBackgroundClick={handleCanvasBackgroundClick}
               canDeleteQuestion={canDeleteQuestion}
               onLeadSourceOptionsChange={updateLeadSourceOptions}
@@ -970,6 +1124,40 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           </div>
         </div>
       )}
+      <DeleteConfirmationModal
+        isOpen={!!pendingSelectServiceDelete}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.deleteSelectServices.title",
+        })}
+        onConfirm={() => {
+          if (pendingSelectServiceDelete) {
+            removeSelectServiceAndDependentBooking(pendingSelectServiceDelete);
+          }
+          setPendingSelectServiceDelete(null);
+        }}
+        onClose={() => setPendingSelectServiceDelete(null)}
+        cancelLabel={intl.formatMessage({
+          id: "settings.requestsBookings.deleteSelectServices.cancel",
+        })}
+        confirmLabel={intl.formatMessage({
+          id: "settings.requestsBookings.deleteSelectServices.confirm",
+        })}
+      >
+        <div className="flex flex-col gap-3 text-sm text-[#374151]">
+          <p>
+            {intl.formatMessage({
+              id: "settings.requestsBookings.deleteSelectServices.message",
+            })}
+          </p>
+          <ul className="m-0 list-disc ps-5">
+            <li>
+              {intl.formatMessage({
+                id: "settings.requestsBookings.deleteSelectServices.dependentDateTime",
+              })}
+            </li>
+          </ul>
+        </div>
+      </DeleteConfirmationModal>
     </div>
   );
 }

@@ -24,13 +24,21 @@ export interface HydratedBuilderQuestion {
   label: string;
   questionTitle: string;
   required: boolean;
+  isDeletable: boolean;
+  settings?: unknown;
+  products: unknown[];
+  bookableUsers: unknown[];
   options: FormQuestionOption[];
   checkboxStackedOptions?: boolean;
 }
 
 export interface HydratedBuilderSection {
   id: string;
+  key?: string;
+  sectionType?: string;
   title: string;
+  isDeletable: boolean;
+  settings?: Record<string, unknown> | null;
   questions: HydratedBuilderQuestion[];
 }
 
@@ -78,6 +86,12 @@ function mapApiQuestion(
     label,
     questionTitle,
     required: question.is_required === true,
+    isDeletable: question.is_deletable !== false,
+    settings: question.settings,
+    products: Array.isArray(question.products) ? question.products : [],
+    bookableUsers: Array.isArray(question.bookable_users)
+      ? question.bookable_users
+      : [],
     options,
     checkboxStackedOptions:
       type === FormQuestionType.Checkbox && options.length > 0 ? false : undefined,
@@ -113,9 +127,13 @@ export function hydrateFormFromDetail(
       .map((q) => mapApiQuestion(q, intl));
     sections.push({
       id: String(section.id),
+      key: section.key,
+      sectionType: section.section_type,
       title:
         String(section.title ?? "").trim() ||
         intl.formatMessage({ id: "settings.requestsBookings.defaultSectionTitle" }),
+      isDeletable: section.is_deletable !== false,
+      settings: section.settings ?? null,
       questions,
     });
   }

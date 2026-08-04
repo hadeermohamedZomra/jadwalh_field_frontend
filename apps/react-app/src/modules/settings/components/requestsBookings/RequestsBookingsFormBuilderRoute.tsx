@@ -10,17 +10,18 @@ export function RequestsBookingsFormBuilderRoute() {
   const { formId: formIdParam } = useParams<{ formId: string }>();
   const location = useLocation();
   const formId = Number(formIdParam);
+  const hasValidFormId = Number.isFinite(formId) && formId > 0;
   const stateTitle = (location.state as { title?: string } | null)?.title;
 
-  const { data: form, isLoading } = useGetForm(Number.isFinite(formId) ? formId : null);
+  const { data: form, isLoading } = useGetForm(hasValidFormId ? formId : null);
 
   useEffect(() => {
-    if (!Number.isFinite(formId)) {
+    if (!hasValidFormId) {
       navigate("/settings/requests-bookings", { replace: true });
     }
-  }, [formId, navigate]);
+  }, [hasValidFormId, navigate]);
 
-  if (!Number.isFinite(formId)) {
+  if (!hasValidFormId) {
     return null;
   }
 

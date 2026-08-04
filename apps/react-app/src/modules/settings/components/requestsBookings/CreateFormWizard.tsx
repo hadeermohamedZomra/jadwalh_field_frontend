@@ -18,6 +18,12 @@ interface CreateFormWizardProps {
   onBack: () => void;
 }
 
+const DEFAULT_FORM_ID_BY_TYPE: Record<FormType, number> = {
+  request: 1,
+  job_booking: 2,
+  assessment_booking: 3,
+};
+
 export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -92,7 +98,11 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
     }
     createMutation.mutate(payload, {
       onSuccess: (result) => {
-        navigate(`/settings/requests-bookings/forms/${result.id}/edit`, {
+        const editFormId =
+          Number.isFinite(result.id) && result.id > 0
+            ? result.id
+            : DEFAULT_FORM_ID_BY_TYPE[formType];
+        navigate(`/settings/requests-bookings/forms/${editFormId}/edit`, {
           state: { title: result.title },
         });
       },
