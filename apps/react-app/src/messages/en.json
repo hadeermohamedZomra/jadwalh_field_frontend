@@ -555,7 +555,7 @@
   "invoices.filter.status.badDebt": "Bad debt",
   "invoices.filter.status.partiallyPaid":"Partially Paid ",
   "invoices.filter.status.verified":"Verified ",
-  "invoices.filter.status.cancelled":"Canceled",
+  "invoices.filter.status.canceled":"Canceled",
   "invoices.detail.cancelInvoice":"Cancel Invoice",
   "invoices.detail.cancelInvoiceSuccess":"Invoice canceled successfully",
   "invoices.detail.cancelConfirmTitle":"Are you sure you want to cancel this invoice?",

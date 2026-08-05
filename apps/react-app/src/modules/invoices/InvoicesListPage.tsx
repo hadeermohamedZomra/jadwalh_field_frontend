@@ -184,6 +184,7 @@ export function InvoicesListPage() {
 
     [data?.pages],
   );
+  console.log("invoices", invoices);
 
   const firstPageMeta = data?.pages?.[0]?.meta;
 
@@ -506,7 +507,7 @@ export function InvoicesListPage() {
                           invoice={inv}
                           isRTL={isRTL}
                           canSend
-                          canDelete={hasStore}
+                          canDelete={hasStore && inv.statusKey !== 4 && inv.statusKey !== 5 && inv.statusKey !== 2}
                           canOpen={canOpenInvoice}
                           onSend={handleSendInvoice}
                           onDelete={handleDeleteInvoice}
