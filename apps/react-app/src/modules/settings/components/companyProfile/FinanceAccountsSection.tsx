@@ -180,10 +180,10 @@ export default function FinanceAccountsSection() {
                       key={account.id}
                       className="border-b border-[#E5E7EB] last:border-0"
                     >
-                      <td className="py-3 pr-4 font-medium text-[#111827]">
+                      <td className="py-3 pr-4 font-medium text-[#111827] truncate max-w-[150px]">
                         {account.name_en || "—"}
                       </td>
-                      <td className="py-3 pr-4 text-[#111827]" dir="rtl">
+                      <td className="py-3 pr-4 text-[#111827] truncate max-w-[150px]" dir="rtl">
                         {account.name_ar || "—"}
                       </td>
                       <td className="py-3 pr-4 text-[#111827]">
@@ -321,7 +321,11 @@ function FinanceAccountModal({
   function validate(): boolean {
     const next: typeof errors = {};
     if (!nameEn.trim()) next.name_en = formatMessage({ id: "requiredField" });
+    else if (nameEn.length > 255)
+      next.name_en = formatMessage({ id: "validation.maxLength255" });
     if (!nameAr.trim()) next.name_ar = formatMessage({ id: "requiredField" });
+    else if (nameAr.length > 255)
+      next.name_ar = formatMessage({ id: "validation.maxLength255" });
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -357,6 +361,7 @@ function FinanceAccountModal({
             label={formatMessage({ id: "financeAccounts.accountNameEn" })}
             value={nameEn}
             floatLabelType="Never"
+            maxLength={255}
             change={(e: { value?: string }) => {
               setNameEn(e?.value ?? "");
               if (errors.name_en)
@@ -375,6 +380,7 @@ function FinanceAccountModal({
             label={formatMessage({ id: "financeAccounts.accountNameAr" })}
             value={nameAr}
             floatLabelType="Never"
+            maxLength={255}
             change={(e: { value?: string }) => {
               setNameAr(e?.value ?? "");
               if (errors.name_ar)

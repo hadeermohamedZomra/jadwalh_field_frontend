@@ -2007,6 +2007,7 @@
   "validation.cityRequired": "المدينة مطلوبة",
   "validation.provinceRequired": "المقاطعة مطلوبة",
   "validation.maxLength100": "الحد الأقصى 100 حرف",
+  "validation.maxLength255": "الحد الأقصى 255 حرف",
   "validation.maxLength50": "الحد الأقصى 50 حرف",
   "validation.maxLength500": "الحد الأقصى 500 حرف",
   "validation.maxLength1000": "الحد الأقصى 1000 حرف",

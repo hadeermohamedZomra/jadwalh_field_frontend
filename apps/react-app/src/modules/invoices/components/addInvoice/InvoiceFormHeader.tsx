@@ -41,7 +41,7 @@ export const InvoiceFormHeader = forwardRef<
       className="sticky mb-4 top-0 z-30 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] md:px-6 pt-0"
     >
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0 py-4 md:py-0`}
+        className={`flex flex-col md:flex-row md:flex-wrap items-start md:items-center justify-between gap-2 ${containerWidth} min-w-0 py-4 md:py-0`}
       >
         <button
           type="button"
@@ -58,8 +58,8 @@ export const InvoiceFormHeader = forwardRef<
             {formatMessage({ id: titleKey })}
           </p>
         </button>
-        <div className="flex shrink-0 flex-wrap gap-2">
-        <SyncfusionButton
+        <div className="flex w-full md:w-auto shrink-0 flex-wrap gap-2">
+          <SyncfusionButton
             variant="primary"
             onClick={onSend}
             disabled={isSaving}
@@ -77,7 +77,7 @@ export const InvoiceFormHeader = forwardRef<
               ? formatMessage({ id: "addRequest.saving" })
               : formatMessage({ id: "invoices.form.saveDraft" })}
           </SyncfusionButton>
-    
+
           <SyncfusionButton
             variant="primary"
             onClick={onVerify}
