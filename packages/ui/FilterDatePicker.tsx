@@ -80,12 +80,21 @@ export function FilterDatePicker({
   const minD = toDayDate(minDate)
   const maxD = toDayDate(maxDate)
 
-  function handleChange(args: ChangedEventArgs) {
+  /**
+   * The handler passed to DatePickerComponent must keep a stable identity across
+   * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+   * which crashes when a new function reference arrives on every render
+   * ("Cannot convert undefined or null to object" inside Observer.notExist).
+   */
+  const changeRef = useRef(onChange)
+  changeRef.current = onChange
+
+  const handleChange = useCallback((args: ChangedEventArgs) => {
     if (!args.value) return
     const d = args.value as Date
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    preserveScrollAroundAnchor(wrapperRef.current, () => onChange?.(iso))
-  }
+    preserveScrollAroundAnchor(wrapperRef.current, () => changeRef.current?.(iso))
+  }, [])
 
   function handleClear() {
     preserveScrollAroundAnchor(wrapperRef.current, () => onChange?.(''))
@@ -114,17 +123,20 @@ export function FilterDatePicker({
     [clearable],
   )
 
-  function handlePopupClose() {
-    onPopupOpenChange?.(false)
+  const handlePopupOpenChangeRef = useRef(onPopupOpenChange)
+  handlePopupOpenChangeRef.current = onPopupOpenChange
+
+  const handlePopupClose = useCallback(() => {
+    handlePopupOpenChangeRef.current?.(false)
     queueMicrotask(() => {
       pickerRef.current?.focusOut()
     })
-  }
+  }, [])
 
-  function handlePopupOpen(args: PopupObjectArgs) {
+  const handlePopupOpen = useCallback((args: PopupObjectArgs) => {
     applySyncfusionFilterPopupCollision(args.popup)
-    onPopupOpenChange?.(true)
-  }
+    handlePopupOpenChangeRef.current?.(true)
+  }, [])
 
   return (
     <div

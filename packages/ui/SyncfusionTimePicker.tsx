@@ -1,4 +1,4 @@
-import React, { useId, useRef, type ReactNode } from "react";
+import React, { useCallback, useId, useRef, type ReactNode } from "react";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
@@ -63,20 +63,29 @@ export function SyncfusionTimePicker({
    * openOnFocus only runs on focus-in, so the next tap does nothing until focus moves
    * elsewhere. Blur after close so the user can tap to focus and open again.
    */
-  function handlePopupClose() {
+  const handlePopupClose = useCallback(() => {
     queueMicrotask(() => {
       pickerRef.current?.focusOut();
     });
-  }
+  }, []);
 
-  function handleChange(args: ChangedEventArgs) {
+  /**
+   * The handler passed to TimePickerComponent must keep a stable identity across
+   * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+   * which crashes when a new function reference arrives on every render
+   * ("Cannot convert undefined or null to object" inside Observer.notExist).
+   */
+  const changeRef = useRef(change);
+  changeRef.current = change;
+
+  const handleChange = useCallback((args: ChangedEventArgs) => {
     const d = args.value as Date | null | undefined;
     if (!d) {
-      change?.("");
+      changeRef.current?.("");
       return;
     }
-    change?.(formatDateToTime(d));
-  }
+    changeRef.current?.(formatDateToTime(d));
+  }, []);
 
   return (
     <div

@@ -75,15 +75,24 @@ export function SyncfusionDatePicker({
   const minD = minDate != null ? toDayDate(minDate) : undefined;
   const maxD = maxDate != null ? toDayDate(maxDate) : undefined;
 
-  function handleChange(args: ChangedEventArgs) {
+  /**
+   * The handler passed to DatePickerComponent must keep a stable identity across
+   * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+   * which crashes when a new function reference arrives on every render
+   * ("Cannot convert undefined or null to object" inside Observer.notExist).
+   */
+  const changeRef = useRef(change);
+  changeRef.current = change;
+
+  const handleChange = useCallback((args: ChangedEventArgs) => {
     const d = args.value as Date | null | undefined;
     if (!d) {
-      change?.("");
+      changeRef.current?.("");
       return;
     }
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    change?.(iso);
-  }
+    changeRef.current?.(iso);
+  }, []);
 
   // Syncfusion does not always refresh the input when `value` changes after mount.
   useEffect(() => {

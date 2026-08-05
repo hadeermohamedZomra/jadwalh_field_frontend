@@ -17,12 +17,17 @@ export function FormBuilderImageUploadField({
   const intl = useIntl();
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const isRtl = intl.locale === "ar";
+  const effectiveMaxFileMb = Math.max(1, maxFileMb);
 
   return (
     <FileUpload
       allowedTypes={["image"]}
       maxFiles={FORM_BUILDER_IMAGE_MAX_FILES}
-      maxFileSize={Math.max(1, maxFileMb) * 1024 * 1024}
+      maxFileSize={effectiveMaxFileMb * 1024 * 1024}
+      maxFileSizeLabel={intl.formatMessage(
+        { id: "settings.requestsBookings.preview.uploadMaxFileSize" },
+        { size: effectiveMaxFileMb },
+      )}
       value={files}
       onChange={setFiles}
       disabled={!interactive}

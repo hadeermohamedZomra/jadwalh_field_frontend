@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 
 export interface ChipRadioOption {
@@ -43,20 +44,56 @@ export function SyncfusionChipRadio({
       role="radiogroup"
     >
       {options.map((option) => (
-        <div key={option.value} className="syncfusion-chip-radio-option">
-          <RadioButtonComponent
-            name={name}
-            value={option.value}
-            label={option.label}
-            checked={value === option.value}
-            disabled={disabled}
-            change={(e: { value?: string }) =>
-              change?.((e as { value?: string })?.value ?? "")
-            }
-            cssClass="syncfusion-chip-radio-item"
-          />
-        </div>
+        <ChipRadioItem
+          key={option.value}
+          name={name}
+          option={option}
+          checked={value === option.value}
+          disabled={disabled}
+          change={change}
+        />
       ))}
+    </div>
+  );
+}
+
+/**
+ * The handler passed to RadioButtonComponent must keep a stable identity across
+ * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+ * which crashes when a new function reference arrives on every render
+ * ("Cannot convert undefined or null to object" inside Observer.notExist).
+ */
+function ChipRadioItem({
+  name,
+  option,
+  checked,
+  disabled,
+  change,
+}: {
+  name: string;
+  option: ChipRadioOption;
+  checked: boolean;
+  disabled: boolean;
+  change?: (value: string) => void;
+}) {
+  const changeRef = useRef(change);
+  changeRef.current = change;
+
+  const handleChange = useCallback((e: { value?: string }) => {
+    changeRef.current?.((e as { value?: string })?.value ?? "");
+  }, []);
+
+  return (
+    <div className="syncfusion-chip-radio-option">
+      <RadioButtonComponent
+        name={name}
+        value={option.value}
+        label={option.label}
+        checked={checked}
+        disabled={disabled}
+        change={handleChange}
+        cssClass="syncfusion-chip-radio-item"
+      />
     </div>
   );
 }

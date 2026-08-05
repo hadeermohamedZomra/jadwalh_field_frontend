@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 
 export interface SyncfusionFieldRadioProps {
@@ -35,6 +36,20 @@ export function SyncfusionFieldRadio({
   enableRtl = false,
   labelPosition = "After",
 }: SyncfusionFieldRadioProps) {
+  const changeRef = useRef(change);
+  changeRef.current = change;
+
+  /**
+   * The handler passed to RadioButtonComponent must keep a stable identity across
+   * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+   * which crashes when a new function reference arrives on every render
+   * ("Cannot convert undefined or null to object" inside Observer.notExist).
+   */
+  const handleChange = useCallback((e: { value?: string }) => {
+    const v = (e as { value?: string })?.value;
+    if (v != null) changeRef.current?.(v);
+  }, []);
+
   return (
     <div className={`syncfusion-field-radio-wrapper ${className}`.trim()}>
       <RadioButtonComponent
@@ -46,10 +61,7 @@ export function SyncfusionFieldRadio({
         checked={checked}
         disabled={disabled}
         enableRtl={enableRtl}
-        change={(e: { value?: string }) => {
-          const v = (e as { value?: string })?.value;
-          if (v != null) change?.(v);
-        }}
+        change={handleChange}
         cssClass="syncfusion-field-radio-item"
       />
     </div>

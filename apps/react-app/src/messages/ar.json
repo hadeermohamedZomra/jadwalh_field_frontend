@@ -2971,6 +2971,7 @@
   "settings.requestsBookings.preview.postalPlaceholder": "أدخل الرمز البريدي",
   "settings.requestsBookings.preview.addressCollapsedPlaceholder": "العنوان",
   "settings.requestsBookings.preview.uploadMaxFilesReached": "وصلت إلى الحد الأقصى للمرفقات. احذف ملفاً لرفع ملف آخر.",
+  "settings.requestsBookings.preview.uploadMaxFileSize": "الحد الأقصى لحجم الملف {size} ميجابايت",
   "settings.requestsBookings.preview.postalIntroTitle": "أدخل الرمز البريدي للبدء",
   "settings.requestsBookings.preview.postalZipPlaceholder": "الرمز البريدي",
   "settings.requestsBookings.preview.companyPlaceholder": "اسم الشركة",

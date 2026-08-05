@@ -60,6 +60,8 @@ export interface FileUploadProps {
   browseLabel?: string;
   /** Replaces default `fileUpload.dropLabel` (e.g. "Or drop files here"). */
   dropLabel?: string;
+  /** Helper text shown inside the drop zone (e.g. "Max 50 MB per file"). */
+  maxFileSizeLabel?: string;
   /** Replaces default `fileUpload.maxFilesReached` when `maxFiles` is hit. */
   maxFilesReachedMessage?: string;
   /** Replaces default `fileUpload.fileTooLarge` for rejected oversized files. */
@@ -210,6 +212,7 @@ export function FileUpload({
   imageExtensionOnly = false,
   browseLabel,
   dropLabel,
+  maxFileSizeLabel,
   maxFilesReachedMessage,
   fileTooLargeMessage,
   blockedExtensions,
@@ -684,6 +687,11 @@ export function FileUpload({
                   intl.formatMessage({ id: "fileUpload.dropLabel" })}
               </span>
             </div>
+            {maxFileSizeLabel && (
+              <p className={`text-xs text-[#9CA3AF] ${dropZoneContentClasses.text}`}>
+                {maxFileSizeLabel}
+              </p>
+            )}
             {maxFiles && inFlight.length + value.length >= maxFiles && (
               <p className={`text-xs text-red-500 ${dropZoneContentClasses.text}`}>
                 {intl.formatMessage(
