@@ -45,6 +45,8 @@ export interface FormQuestionOptionDetail {
   label?: string;
   value?: string;
   title?: string;
+  lead_source_id?: number;
+  sort_order?: number;
 }
 
 export interface FormQuestionDetail {
@@ -56,8 +58,8 @@ export interface FormQuestionDetail {
   is_deletable?: boolean;
   settings?: unknown;
   options?: FormQuestionOptionDetail[];
-  products?: unknown[];
-  bookable_users?: unknown[];
+  products?: number[];
+  bookable_users?: number[];
 }
 
 export interface FormSectionDetail {
@@ -93,10 +95,46 @@ export interface FormUpdatePayload {
   title?: string;
 }
 
+export interface FormStructureQuestionOptionPayload {
+  id?: number;
+  label: string;
+  lead_source_id?: number;
+  sort_order?: number;
+}
+
+export interface FormStructureQuestionPayload {
+  id?: number | null;
+  type: string;
+  title: string;
+  sort_order?: number;
+  is_required: boolean;
+  is_deletable?: boolean;
+  settings?: unknown;
+  options?: FormStructureQuestionOptionPayload[];
+  products?: number[];
+  bookable_users?: number[];
+}
+
+export interface FormStructureSectionPayload {
+  id?: number | null;
+  key?: string | null;
+  title: string;
+  section_type: string;
+  sort_order?: number;
+  is_deletable: boolean;
+  settings?: Record<string, unknown> | null;
+  questions: FormStructureQuestionPayload[];
+}
+
+export interface FormStructurePayload {
+  sections: FormStructureSectionPayload[];
+}
+
 const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;
 const formUrl = (id: number | string) => `${formsUrl()}/${id}`;
 const formSetDefaultUrl = (id: number | string) => `${formUrl(id)}/set-default`;
 const formToggleActiveUrl = (id: number | string) => `${formUrl(id)}/active`;
+const formStructureUrl = (id: number | string) => `${formUrl(id)}/structure`;
 
 // ── Service ───────────────────────────────────────────────────────────
 
@@ -120,6 +158,10 @@ export const formsService = {
   async update(id: number | string, payload: FormUpdatePayload): Promise<FormListItem> {
     const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formUrl(id), payload);
     return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
+  },
+
+  async updateStructure(id: number | string, payload: FormStructurePayload): Promise<void> {
+    await instance.put(formStructureUrl(id), payload);
   },
 
   async delete(id: number | string): Promise<void> {
@@ -293,6 +335,19 @@ export function useUpdateForm() {
       toast.error(
         getBackendErrorMessage(error) || intl.formatMessage({ id: "auth.errorGeneric" }),
       );
+    },
+  });
+}
+
+export function useUpdateFormStructure() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }: FormStructurePayload & { id: number | string }) =>
+      formsService.updateStructure(id, payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
   });
 }

@@ -3,6 +3,7 @@ import type { FormDetail, FormQuestionDetail } from "@/services/forms-service";
 import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
 import {
   FormQuestionType,
+  isAlwaysRequiredQuestionType,
   isFixedLabelStandardizedType,
   normalizeFormQuestionType,
   resolveFormQuestionCategory,
@@ -45,6 +46,7 @@ export interface HydratedBuilderSection {
 export interface HydratedFormData {
   sections: HydratedBuilderSection[];
   confirmation: FormConfirmationMessageConfig;
+  confirmationSectionId?: string;
 }
 
 function mapApiOptions(
@@ -57,6 +59,8 @@ function mapApiOptions(
     return rawOptions.map((o, index) => ({
       id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
       label: String(o.label ?? o.value ?? o.title ?? ""),
+      lead_source_id:
+        o.lead_source_id != null ? Number(o.lead_source_id) : undefined,
     }));
   }
   if (questionTypeUsesOptions(type)) {
@@ -85,7 +89,9 @@ function mapApiQuestion(
     type,
     label,
     questionTitle,
-    required: question.is_required === true,
+    required: isAlwaysRequiredQuestionType(type)
+      ? true
+      : question.is_required === true,
     isDeletable: question.is_deletable !== false,
     settings: question.settings,
     products: Array.isArray(question.products) ? question.products : [],
@@ -104,6 +110,7 @@ export function hydrateFormFromDetail(
 ): HydratedFormData {
   const sections: HydratedBuilderSection[] = [];
   let confirmation = defaultFormConfirmationMessageConfig(intl);
+  let confirmationSectionId: string | undefined;
 
   const orderedSections = [...(form.sections ?? [])].sort(
     (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0),
@@ -111,6 +118,7 @@ export function hydrateFormFromDetail(
 
   for (const section of orderedSections) {
     if (section.section_type === "confirmation") {
+      confirmationSectionId = String(section.id);
       const settings = (section.settings ?? {}) as Record<string, unknown>;
       const messageTitle = String(settings.message_title ?? "").trim();
       const messageDescription = String(settings.message_description ?? "").trim();
@@ -138,5 +146,5 @@ export function hydrateFormFromDetail(
     });
   }
 
-  return { sections, confirmation };
+  return { sections, confirmation, confirmationSectionId };
 }

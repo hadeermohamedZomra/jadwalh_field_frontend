@@ -22,7 +22,13 @@ import {
 import type { FormQuestionCategory } from "./form-builder-catalog";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import { isCheckboxInlineLayout } from "./form-builder-question-options";
-import { FormQuestionType, normalizeFormQuestionType, isFixedLabelStandardizedType } from "./form-question-type-enum";
+import {
+  FormQuestionType,
+  normalizeFormQuestionType,
+  isFixedLabelStandardizedType,
+  isLockedQuestionTitleStandardizedType,
+  isAlwaysRequiredQuestionType,
+} from "./form-question-type-enum";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
 
@@ -94,6 +100,9 @@ export function FormBuilderCanvasQuestionBlock({
   const fixedFieldLabel =
     question.category === "standardized" &&
     isFixedLabelStandardizedType(question.type);
+  const lockedQuestionTitle =
+    question.category === "standardized" &&
+    isLockedQuestionTitleStandardizedType(question.type);
 
   const reorderButton = (
     <button
@@ -101,9 +110,11 @@ export function FormBuilderCanvasQuestionBlock({
       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB] ${
         fixedFieldLabel ? "" : "mt-6"
       }`}
-      aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
-      {...sortableListeners}
-      {...sortableAttributes}
+      aria-label={intl.formatMessage({
+        id: "settings.requestsBookings.reorderQuestion",
+      })}
+      {...(sortableListeners ?? {})}
+      {...(sortableAttributes ?? {})}
     >
       <RxDragHandleDots2 size={18} />
     </button>
@@ -135,10 +146,12 @@ export function FormBuilderCanvasQuestionBlock({
             displayMode="focusOut"
             required={required}
             showEmailMarketingConsent={
-              normalizeFormQuestionType(question.type) === FormQuestionType.Email
+              normalizeFormQuestionType(question.type) ===
+              FormQuestionType.Email
             }
             showPhoneSmsConsent={
-              normalizeFormQuestionType(question.type) === FormQuestionType.Phone
+              normalizeFormQuestionType(question.type) ===
+              FormQuestionType.Phone
             }
             embed
             hideQuestionTitle
@@ -173,15 +186,24 @@ export function FormBuilderCanvasQuestionBlock({
               <button
                 type="button"
                 className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
-                aria-label={intl.formatMessage({ id: "settings.requestsBookings.reorderQuestion" })}
-                {...sortableListeners}
-                {...sortableAttributes}
+                aria-label={intl.formatMessage({
+                  id: "settings.requestsBookings.reorderQuestion",
+                })}
+                {...(sortableListeners ?? {})}
+                {...(sortableAttributes ?? {})}
               >
                 <RxDragHandleDots2 size={18} />
               </button>
             </div>
           ) : fixedFieldLabel ? (
             <div className="flex items-start justify-end gap-2 mb-3">
+              {reorderButton}
+            </div>
+          ) : lockedQuestionTitle ? (
+            <div className="flex items-start gap-2 mb-3">
+              <div className="flex-1 min-w-0">
+                <QuestionTitleHeading title={question.questionTitle} />
+              </div>
               {reorderButton}
             </div>
           ) : (
@@ -215,7 +237,9 @@ export function FormBuilderCanvasQuestionBlock({
                     ? "text-red-500 hover:bg-red-50 cursor-pointer"
                     : "text-[#D1D5DB] cursor-not-allowed opacity-60"
                 }`}
-                aria-label={intl.formatMessage({ id: "settings.requestsBookings.deleteQuestion" })}
+                aria-label={intl.formatMessage({
+                  id: "settings.requestsBookings.deleteQuestion",
+                })}
               >
                 <FiTrash2 size={16} />
               </button>
@@ -230,10 +254,12 @@ export function FormBuilderCanvasQuestionBlock({
                   displayMode="focusIn"
                   required={required}
                   showEmailMarketingConsent={
-                    normalizeFormQuestionType(question.type) === FormQuestionType.Email
+                    normalizeFormQuestionType(question.type) ===
+                    FormQuestionType.Email
                   }
                   showPhoneSmsConsent={
-                    normalizeFormQuestionType(question.type) === FormQuestionType.Phone
+                    normalizeFormQuestionType(question.type) ===
+                    FormQuestionType.Phone
                   }
                   embed
                   hideQuestionTitle
@@ -251,33 +277,41 @@ export function FormBuilderCanvasQuestionBlock({
                 />
               </div>
               {canDelete ? (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
-                aria-label={intl.formatMessage({ id: "settings.requestsBookings.deleteQuestion" })}
-              >
-                <FiTrash2 size={16} />
-              </button>
+                <button
+                  type="button"
+                  onClick={onDelete}
+                  className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
+                  aria-label={intl.formatMessage({
+                    id: "settings.requestsBookings.deleteQuestion",
+                  })}
+                >
+                  <FiTrash2 size={16} />
+                </button>
               ) : null}
             </div>
           )}
 
           <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3">
-            <div className="flex items-center gap-2">
-              <SyncfusionSwitch
-                checked={required}
-                change={() => onToggleRequired(!required)}
-              />
-              <span className="text-sm text-[#374151]">
-                {intl.formatMessage({ id: "settings.requestsBookings.fieldRequired" })}
-              </span>
-            </div>
+            {isAlwaysRequiredQuestionType(question.type) ? null : (
+              <div className="flex items-center gap-2">
+                <SyncfusionSwitch
+                  checked={required}
+                  change={() => onToggleRequired(!required)}
+                />
+                <span className="text-sm text-[#374151]">
+                  {intl.formatMessage({
+                    id: "settings.requestsBookings.fieldRequired",
+                  })}
+                </span>
+              </div>
+            )}
             <button
               type="button"
               onClick={onDismiss}
               className="flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer"
-              aria-label={intl.formatMessage({ id: "settings.requestsBookings.dismissField" })}
+              aria-label={intl.formatMessage({
+                id: "settings.requestsBookings.dismissField",
+              })}
             >
               <FiX size={18} />
             </button>
@@ -346,14 +380,18 @@ export function FormBuilderLayoutToolbar() {
     <div
       className="mt-2 inline-flex items-center gap-0.5 rounded-full border border-[#E5E7EB] bg-white px-1 py-1 shadow-sm"
       role="toolbar"
-      aria-label={intl.formatMessage({ id: "settings.requestsBookings.layoutToolbar" })}
+      aria-label={intl.formatMessage({
+        id: "settings.requestsBookings.layoutToolbar",
+      })}
     >
       {icons.map((Icon, index) => (
         <button
           key={Icon.name}
           type="button"
           className={`flex h-8 w-8 items-center justify-center rounded-full cursor-pointer ${
-            index === 0 ? "bg-[#EEF2FF] text-[#4F46E5]" : "text-[#6B7280] hover:bg-[#F3F4F6]"
+            index === 0
+              ? "bg-[#EEF2FF] text-[#4F46E5]"
+              : "text-[#6B7280] hover:bg-[#F3F4F6]"
           }`}
         >
           <Icon size={16} />

@@ -1,4 +1,5 @@
 import { CheckBoxComponent } from "@syncfusion/ej2-react-buttons";
+import { useCallback, useRef } from "react";
 
 export interface SyncfusionCheckboxProps {
   /** Checked state */
@@ -28,6 +29,11 @@ export interface SyncfusionCheckboxProps {
 /**
  * Syncfusion CheckBox wrapper. Use for a single checkbox with optional label.
  * Style overrides can be applied via app CSS targeting .syncfusion-checkbox-wrapper.
+ *
+ * The handler passed to CheckBoxComponent must keep a stable identity across
+ * renders: Syncfusion rebinds event props through removeEventListener/addEventListener,
+ * which crashes when a new function reference arrives on every render
+ * ("Cannot convert undefined or null to object" inside Observer.notExist).
  */
 export function SyncfusionCheckbox({
   checked = false,
@@ -42,6 +48,13 @@ export function SyncfusionCheckbox({
   labelPosition,
   preventFocusOnPointerDown = false,
 }: SyncfusionCheckboxProps) {
+  const changeRef = useRef(change);
+  changeRef.current = change;
+
+  const handleChange = useCallback((e: { checked?: boolean }) => {
+    changeRef.current?.((e as { checked?: boolean })?.checked ?? false);
+  }, []);
+
   return (
     <div
       className={`syncfusion-checkbox-wrapper  ${className}`}
@@ -58,9 +71,7 @@ export function SyncfusionCheckbox({
         checked={checked}
         disabled={disabled}
         enableRtl={enableRtl}
-        change={(e: { checked?: boolean }) =>
-          change?.((e as { checked?: boolean })?.checked ?? false)
-        }
+        change={handleChange}
         cssClass="syncfusion-checkbox-item"
       />
     </div>

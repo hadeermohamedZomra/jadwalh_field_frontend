@@ -335,6 +335,7 @@ function renderControl({
         inputDisabled={inputDisabled}
         isFocusIn={isFocusIn}
         options={options}
+        settings={settings}
         onLeadSourceOptionsChange={onLeadSourceOptionsChange}
         required={required}
         isLive={isLive}
@@ -606,6 +607,7 @@ function StandardizedPreview({
   displayMode,
   required,
   options,
+  settings,
   onLeadSourceOptionsChange,
 }: {
   type: string;
@@ -616,6 +618,7 @@ function StandardizedPreview({
   displayMode: string;
   required: boolean;
   options: FormQuestionOption[];
+  settings?: unknown;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
 }) {
   const ph = (id: string) => intl.formatMessage({ id });
@@ -633,7 +636,12 @@ function StandardizedPreview({
         />
       );
     case FormQuestionType.Address:
-      return <FormBuilderAddressPreviewFields inputDisabled={inputDisabled} />;
+      return (
+        <FormBuilderAddressPreviewFields
+          inputDisabled={inputDisabled}
+          settings={settings}
+        />
+      );
     case FormQuestionType.CompanyName:
       return (
         <SyncfusionInput

@@ -5,11 +5,13 @@ import { FormBuilderConfirmationEditor } from "./FormBuilderConfirmationEditor";
 export interface FormBuilderConfirmationCanvasBlockProps {
   config: FormConfirmationMessageConfig;
   onChange: (patch: Partial<FormConfirmationMessageConfig>) => void;
+  errors?: string[];
 }
 
 export function FormBuilderConfirmationCanvasBlock({
   config,
   onChange,
+  errors = [],
 }: FormBuilderConfirmationCanvasBlockProps) {
   const intl = useIntl();
 
@@ -26,6 +28,18 @@ export function FormBuilderConfirmationCanvasBlock({
           onChange={onChange}
           variant="canvas"
         />
+        {errors.length > 0 && (
+          <ul className="mt-3 m-0 flex flex-col gap-1 list-none p-0">
+            {errors.map((message, index) => (
+              <li
+                key={index}
+                className="text-xs text-red-600 leading-relaxed"
+              >
+                {message}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );

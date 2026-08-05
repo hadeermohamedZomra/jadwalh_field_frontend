@@ -13,7 +13,7 @@ import type { FormQuestionOption } from "./form-builder-question-options";
 const CREATE_LEAD_SOURCE_VALUE = "__create_lead_source__";
 
 function leadSourceToOption(source: LeadSourceApi): FormQuestionOption {
-  return { id: String(source.id), label: source.name };
+  return { id: String(source.id), label: source.name, lead_source_id: source.id };
 }
 
 function getSystemLeadSources(sources: LeadSourceApi[]): LeadSourceApi[] {

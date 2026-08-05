@@ -1,5 +1,10 @@
 import { useIntl } from "react-intl";
 import { SyncfusionInput } from "@jadwalh-field/ui";
+import {
+  AddressFieldKey,
+  resolveAddressFieldKeys,
+  type AddressFieldKeyValue,
+} from "./form-builder-address-settings";
 
 export function AreaDimensionFields({
   inputDisabled,
@@ -41,41 +46,83 @@ export function AreaDimensionFields({
 
 export function FormBuilderAddressPreviewFields({
   inputDisabled,
+  settings,
 }: {
   inputDisabled: boolean;
+  settings?: unknown;
 }) {
   const intl = useIntl();
   const label = (id: string) => intl.formatMessage({ id });
+  const placeholder = (id: string) => intl.formatMessage({ id });
+  const fieldKeys = resolveAddressFieldKeys(settings);
+
+  const fieldConfig: Record<
+    AddressFieldKeyValue,
+    { labelKey: string; placeholderKey: string }
+  > = {
+    [AddressFieldKey.ShortAddress]: {
+      labelKey: "settings.requestsBookings.preview.shortAddressLabel",
+      placeholderKey: "settings.requestsBookings.preview.shortAddressPlaceholder",
+    },
+    [AddressFieldKey.Street]: {
+      labelKey: "settings.requestsBookings.preview.streetLabel",
+      placeholderKey: "settings.requestsBookings.preview.streetPlaceholder",
+    },
+    [AddressFieldKey.Unit]: {
+      labelKey: "settings.requestsBookings.preview.addressUnitOptional",
+      placeholderKey: "settings.requestsBookings.preview.addressUnitPlaceholder",
+    },
+    [AddressFieldKey.City]: {
+      labelKey: "settings.requestsBookings.preview.cityLabel",
+      placeholderKey: "settings.requestsBookings.preview.cityPlaceholder",
+    },
+    [AddressFieldKey.Province]: {
+      labelKey: "settings.requestsBookings.preview.provinceLabel",
+      placeholderKey: "settings.requestsBookings.preview.provincePlaceholder",
+    },
+    [AddressFieldKey.PostalCode]: {
+      labelKey: "settings.requestsBookings.preview.postalCodeLabel",
+      placeholderKey: "settings.requestsBookings.preview.postalPlaceholder",
+    },
+  };
+
+  const renderField = (key: AddressFieldKeyValue) => {
+    const cfg = fieldConfig[key];
+    return (
+      <SyncfusionInput
+        key={key}
+        fullWidth
+        disabled={inputDisabled}
+        label={label(cfg.labelKey)}
+        placeholder={placeholder(cfg.placeholderKey)}
+      />
+    );
+  };
+
+  const blockKeys = fieldKeys.filter(
+    (k) =>
+      k !== AddressFieldKey.City &&
+      k !== AddressFieldKey.Province &&
+      k !== AddressFieldKey.PostalCode,
+  );
+  const cityKey = fieldKeys.includes(AddressFieldKey.City);
+  const provinceKey = fieldKeys.includes(AddressFieldKey.Province);
+  const postalKey = fieldKeys.includes(AddressFieldKey.PostalCode);
 
   return (
     <div className="flex flex-col gap-3">
-      <SyncfusionInput
-        fullWidth
-        disabled={inputDisabled}
-        label={label("settings.requestsBookings.preview.streetPlaceholder")}
-      />
-      <SyncfusionInput
-        fullWidth
-        disabled={inputDisabled}
-        label={label("settings.requestsBookings.preview.addressUnitOptional")}
-      />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <SyncfusionInput
-          fullWidth
-          disabled={inputDisabled}
-          label={label("settings.requestsBookings.preview.cityPlaceholder")}
-        />
-        <SyncfusionInput
-          fullWidth
-          disabled={inputDisabled}
-          label={label("settings.requestsBookings.preview.provincePlaceholder")}
-        />
-        <SyncfusionInput
-          fullWidth
-          disabled={inputDisabled}
-          label={label("settings.requestsBookings.preview.postalCodeLabel")}
-        />
-      </div>
+      {blockKeys.map(renderField)}
+      {cityKey || provinceKey ? (
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            cityKey && provinceKey ? "sm:grid-cols-2" : ""
+          }`}
+        >
+          {cityKey ? renderField(AddressFieldKey.City) : null}
+          {provinceKey ? renderField(AddressFieldKey.Province) : null}
+        </div>
+      ) : null}
+      {postalKey ? renderField(AddressFieldKey.PostalCode) : null}
     </div>
   );
 }

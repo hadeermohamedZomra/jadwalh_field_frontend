@@ -83,3 +83,21 @@ export function isFixedLabelStandardizedType(type: string): boolean {
     normalized === FormQuestionType.Phone
   );
 }
+
+/** First/last name show a read-only question title in focus-in (labels are not editable). */
+export function isLockedQuestionTitleStandardizedType(type: string): boolean {
+  const normalized = normalizeFormQuestionType(type);
+  return (
+    normalized === FormQuestionType.FirstName ||
+    normalized === FormQuestionType.LastName
+  );
+}
+
+/** First/last name are always required; the builder never exposes a required toggle for them. */
+export function isAlwaysRequiredQuestionType(type: string): boolean {
+  const normalized = normalizeFormQuestionType(type);
+  return (
+    normalized === FormQuestionType.FirstName ||
+    normalized === FormQuestionType.LastName
+  );
+}

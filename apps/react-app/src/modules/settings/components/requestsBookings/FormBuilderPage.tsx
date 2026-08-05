@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiArrowLeft, FiMonitor, FiSmartphone, FiLayout, FiPlus, FiArrowRight } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiMonitor,
+  FiSmartphone,
+  FiLayout,
+  FiPlus,
+  FiArrowRight,
+} from "react-icons/fi";
 import {
   DndContext,
   DragOverlay,
@@ -14,18 +21,36 @@ import {
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
-import { useGetForm } from "@/services/forms-service";
-import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catalog";
+import {
+  useGetForm,
+  useUpdateFormStructure,
+  type FormStructurePayload,
+  type FormStructureQuestionOptionPayload,
+  type FormStructureQuestionPayload,
+  type FormStructureSectionPayload,
+} from "@/services/forms-service";
+import {
+  findPaletteItem,
+  type FormQuestionCategory,
+} from "./form-builder-catalog";
 import {
   FormQuestionType,
+  isAlwaysRequiredQuestionType,
   normalizeFormQuestionType,
   resolveFormQuestionCategory,
 } from "./form-question-type-enum";
 import { FormBuilderManagePanel } from "./FormBuilderManagePanel";
-import { FormBuilderCanvas, type FormBuilderCanvasSection } from "./FormBuilderCanvas";
+import {
+  FormBuilderCanvas,
+  type FormBuilderCanvasSection,
+} from "./FormBuilderCanvas";
 import { FormBuilderCanvasSkeleton } from "./FormBuilderCanvasSkeleton";
 import { FormBuilderPublicPreview } from "./FormBuilderPublicPreview";
 import { PaletteDragPreview } from "./FormBuilderPaletteItemRow";
+import {
+  getBackendErrorMessage,
+  getBackendValidationErrors,
+} from "@/utils/form-errors";
 import {
   createDefaultQuestionOptions,
   questionTypeUsesOptions,
@@ -51,10 +76,14 @@ import {
   parseQuestionSortId,
   parseSectionGapId,
   parseQuestionGapId,
-  sectionSortId,
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
 import { hydrateFormFromDetail } from "./form-builder-hydrate";
+import { validateFormStructure } from "./form-builder-structure-validation";
+import {
+  defaultQuestionSettingsForType,
+  serializeQuestionSettingsForPayload,
+} from "./form-builder-question-settings";
 import {
   normalizeBuilderBookableUser,
   normalizeBuilderProduct,
@@ -97,13 +126,18 @@ interface FormBuilderPageProps {
   onCancel: () => void;
 }
 
-export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPageProps) {
+export function FormBuilderPage({
+  formId,
+  formTitle,
+  onCancel,
+}: FormBuilderPageProps) {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
 
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
   const { data: form, isLoading } = useGetForm(formId);
+  const updateFormStructure = useUpdateFormStructure();
   const [formPagesEnabled, setFormPagesEnabled] = useState(true);
 
   useEffect(() => {
@@ -112,13 +146,16 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     }
   }, [form?.form_pages_enabled]);
 
-
-
   const [sections, setSections] = useState<FormSection[]>([]);
   const [hydratedFormId, setHydratedFormId] = useState<number | null>(null);
-  const [activeDrag, setActiveDrag] = useState<FormBuilderAddQuestionPayload | null>(null);
-  const [activeSectionDrag, setActiveSectionDrag] = useState<string | null>(null);
-  const [activeQuestionDrag, setActiveQuestionDrag] = useState<string | null>(null);
+  const [activeDrag, setActiveDrag] =
+    useState<FormBuilderAddQuestionPayload | null>(null);
+  const [activeSectionDrag, setActiveSectionDrag] = useState<string | null>(
+    null,
+  );
+  const [activeQuestionDrag, setActiveQuestionDrag] = useState<string | null>(
+    null,
+  );
   const [isDraggingAddSection, setIsDraggingAddSection] = useState(false);
   const [focusedQuestion, setFocusedQuestion] = useState<{
     sectionId: string;
@@ -136,14 +173,23 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     sectionId: string;
     questionId?: string;
   } | null>(null);
-  const [managePanelTab, setManagePanelTab] = useState<"addQuestions" | "settings">(
-    "addQuestions",
-  );
-  
+  const [managePanelTab, setManagePanelTab] = useState<
+    "addQuestions" | "settings"
+  >("addQuestions");
+
   const [confirmationMessage, setConfirmationMessage] =
     useState<FormConfirmationMessageConfig>(() =>
       defaultFormConfirmationMessageConfig(intl),
     );
+
+  const [confirmationSectionId, setConfirmationSectionId] = useState<
+    string | null
+  >(null);
+
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string[]>>(
+    {},
+  );
+  const [confirmationErrors, setConfirmationErrors] = useState<string[]>([]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -168,8 +214,57 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       })),
     );
     setConfirmationMessage(hydrated.confirmation);
+    setConfirmationSectionId(hydrated.confirmationSectionId ?? null);
     setHydratedFormId(form.id);
   }, [form, hydratedFormId, intl]);
+
+  useEffect(() => {
+    if (!updateFormStructure.isError) return;
+    const apiErrors = getBackendValidationErrors(updateFormStructure.error);
+    const bySection: Record<string, string[]> = {};
+    let confirmationMessages: string[] = [];
+    let hasSectionError = false;
+    if (apiErrors && typeof apiErrors === "object") {
+      for (const [key, value] of Object.entries(apiErrors)) {
+        const match = key.match(/^sections\.(\d+)/);
+        if (!match) continue;
+        const index = parseInt(match[1], 10);
+        if (!Number.isFinite(index)) continue;
+        const messages = (Array.isArray(value) ? value : [value]).filter(
+          (m): m is string => typeof m === "string" && m.trim().length > 0,
+        );
+        if (messages.length === 0) continue;
+        if (index >= sections.length) {
+          confirmationMessages = [...confirmationMessages, ...messages];
+        } else {
+          const section = sections[index];
+          if (!section) continue;
+          hasSectionError = true;
+          bySection[section.id] = [
+            ...(bySection[section.id] ?? []),
+            ...messages,
+          ];
+        }
+      }
+    }
+    setSectionErrors(bySection);
+    setConfirmationErrors(confirmationMessages);
+    if (!hasSectionError && confirmationMessages.length === 0) {
+      toast.error(
+        getBackendErrorMessage(updateFormStructure.error) ||
+          intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
+    }
+  }, [intl, sections, updateFormStructure.error, updateFormStructure.isError]);
+
+  const hasNavigatedAfterSave = useRef(false);
+
+  useEffect(() => {
+    if (!updateFormStructure.isSuccess) return;
+    if (hasNavigatedAfterSave.current) return;
+    hasNavigatedAfterSave.current = true;
+    onCancel();
+  }, [onCancel, updateFormStructure.isSuccess]);
 
   const usedStandardizedTypes = useMemo(
     () => collectUsedStandardizedTypes(sections),
@@ -192,7 +287,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
 
   const openBuilderPreview = useCallback(() => {
     const redirect = confirmationMessage.redirectUrl.trim();
-    if (redirect && !isValidConfirmationRedirectUrl(confirmationMessage.redirectUrl)) {
+    if (
+      redirect &&
+      !isValidConfirmationRedirectUrl(confirmationMessage.redirectUrl)
+    ) {
       toast.error(
         intl.formatMessage({
           id: "settings.requestsBookings.confirmation.redirectUrlInvalid",
@@ -207,7 +305,10 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     ({ category, type }: FormBuilderAddQuestionPayload): FormQuestion => {
       const questionType = normalizeFormQuestionType(type);
       const questionCategory = resolveFormQuestionCategory(questionType);
-      const paletteItem = findPaletteItem(category ?? questionCategory, questionType);
+      const paletteItem = findPaletteItem(
+        category ?? questionCategory,
+        questionType,
+      );
       const label = paletteItem
         ? intl.formatMessage({ id: paletteItem.labelKey })
         : questionType;
@@ -217,18 +318,14 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         type: questionType,
         label,
         questionTitle:
-          questionType === FormQuestionType.Address
-            ? intl.formatMessage({
-                id: "settings.requestsBookings.preview.streetPlaceholder",
-              })
-            : questionCategory === "standardized"
-              ? label
-              : intl.formatMessage({
-                  id: "settings.requestsBookings.defaultQuestionTitle",
-                }),
+          questionCategory === "standardized"
+            ? label
+            : intl.formatMessage({
+                id: "settings.requestsBookings.defaultQuestionTitle",
+              }),
         required: false,
         isDeletable: true,
-        settings: undefined,
+        settings: defaultQuestionSettingsForType(questionType),
         products: [],
         bookableUsers: [],
         options: questionTypeUsesOptions(questionType)
@@ -247,7 +344,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       payload: FormBuilderAddQuestionPayload,
       insertIndex?: number,
     ) => {
-      if (isConfirmationMessageQuestionType(normalizeFormQuestionType(payload.type))) {
+      if (
+        isConfirmationMessageQuestionType(
+          normalizeFormQuestionType(payload.type),
+        )
+      ) {
         return;
       }
       const question = buildQuestion(payload);
@@ -267,7 +368,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           next = [
             {
               id: `section_${Date.now()}`,
-              title: intl.formatMessage({ id: "settings.requestsBookings.defaultSectionTitle" }),
+              title: intl.formatMessage({
+                id: "settings.requestsBookings.defaultSectionTitle",
+              }),
               isDeletable: true,
               settings: null,
               questions: [question],
@@ -288,7 +391,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
             return { ...s, questions };
           });
         }
-        const targetSection = next.find((s) => s.questions.some((q) => q.id === question.id));
+        const targetSection = next.find((s) =>
+          s.questions.some((q) => q.id === question.id),
+        );
         if (targetSection) {
           setFocusedQuestion({
             sectionId: targetSection.id,
@@ -336,38 +441,43 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     return (
       section.key === "select_service" ||
       section.questions.some(
-        (q) => normalizeFormQuestionType(q.type) === FormQuestionType.ProductsServices,
+        (q) =>
+          normalizeFormQuestionType(q.type) ===
+          FormQuestionType.ProductsServices,
       )
     );
   }, []);
 
   const removeSelectServiceAndDependentBooking = useCallback(
     (target: { sectionId: string; questionId?: string }) => {
-      setSections((prev) =>
-        prev
-          .map((section) => {
-            if (section.id === target.sectionId && !target.questionId) {
-              return null;
-            }
-            if (section.id === target.sectionId && target.questionId) {
+      setSections(
+        (prev) =>
+          prev
+            .map((section) => {
+              if (section.id === target.sectionId && !target.questionId) {
+                return null;
+              }
+              if (section.id === target.sectionId && target.questionId) {
+                return {
+                  ...section,
+                  questions: section.questions.filter(
+                    (q) =>
+                      q.id !== target.questionId &&
+                      normalizeFormQuestionType(q.type) !==
+                        FormQuestionType.JobBooking,
+                  ),
+                };
+              }
               return {
                 ...section,
                 questions: section.questions.filter(
                   (q) =>
-                    q.id !== target.questionId &&
-                    normalizeFormQuestionType(q.type) !== FormQuestionType.JobBooking,
+                    normalizeFormQuestionType(q.type) !==
+                    FormQuestionType.JobBooking,
                 ),
               };
-            }
-            return {
-              ...section,
-              questions: section.questions.filter(
-                (q) =>
-                  normalizeFormQuestionType(q.type) !== FormQuestionType.JobBooking,
-              ),
-            };
-          })
-          .filter(Boolean) as FormSection[],
+            })
+            .filter(Boolean) as FormSection[],
       );
       setFocusedQuestion((prev) =>
         prev?.sectionId === target.sectionId ? null : prev,
@@ -379,18 +489,21 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     [],
   );
 
-  const deleteSection = useCallback((sectionId: string) => {
-    const section = sections.find((s) => s.id === sectionId);
-    if (!section || !section.isDeletable) return;
-    if (form?.type === "job_booking" && isSelectServiceSection(section)) {
-      setPendingSelectServiceDelete({ sectionId });
-      return;
-    }
-    setSections((prev) => prev.filter((s) => s.id !== sectionId));
-    setFocusedSection((prev) =>
-      prev?.sectionId === sectionId ? null : prev,
-    );
-  }, [form?.type, isSelectServiceSection, sections]);
+  const deleteSection = useCallback(
+    (sectionId: string) => {
+      const section = sections.find((s) => s.id === sectionId);
+      if (!section || !section.isDeletable) return;
+      if (form?.type === "job_booking" && isSelectServiceSection(section)) {
+        setPendingSelectServiceDelete({ sectionId });
+        return;
+      }
+      setSections((prev) => prev.filter((s) => s.id !== sectionId));
+      setFocusedSection((prev) =>
+        prev?.sectionId === sectionId ? null : prev,
+      );
+    },
+    [form?.type, isSelectServiceSection, sections],
+  );
 
   const updateSectionTitle = useCallback((sectionId: string, title: string) => {
     setSections((prev) =>
@@ -398,43 +511,50 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     );
   }, []);
 
-  const deleteQuestion = useCallback((sectionId: string, questionId: string) => {
-    setSections((prev) => {
-      const section = prev.find((s) => s.id === sectionId);
-      const question = section?.questions.find((q) => q.id === questionId);
-      if (
-        form?.type === "job_booking" &&
-        section &&
-        question &&
-        normalizeFormQuestionType(question.type) === FormQuestionType.ProductsServices
-      ) {
-        setPendingSelectServiceDelete({ sectionId, questionId });
-        return prev;
-      }
-      if (question && !question.isDeletable) {
-        return prev;
-      }
-      if (
-        question &&
-        !canDeleteStandardizedQuestion(question.type, prev)
-      ) {
-        return prev;
-      }
-      return prev.map((s) =>
-        s.id === sectionId
-          ? { ...s, questions: s.questions.filter((q) => q.id !== questionId) }
-          : s,
+  const deleteQuestion = useCallback(
+    (sectionId: string, questionId: string) => {
+      setSections((prev) => {
+        const section = prev.find((s) => s.id === sectionId);
+        const question = section?.questions.find((q) => q.id === questionId);
+        if (
+          form?.type === "job_booking" &&
+          section &&
+          question &&
+          normalizeFormQuestionType(question.type) ===
+            FormQuestionType.ProductsServices
+        ) {
+          setPendingSelectServiceDelete({ sectionId, questionId });
+          return prev;
+        }
+        if (question && !question.isDeletable) {
+          return prev;
+        }
+        if (question && !canDeleteStandardizedQuestion(question.type, prev)) {
+          return prev;
+        }
+        return prev.map((s) =>
+          s.id === sectionId
+            ? {
+                ...s,
+                questions: s.questions.filter((q) => q.id !== questionId),
+              }
+            : s,
+        );
+      });
+      setFocusedQuestion((prev) =>
+        prev?.questionId === questionId ? null : prev,
       );
-    });
-    setFocusedQuestion((prev) =>
-      prev?.questionId === questionId ? null : prev,
-    );
-  }, [form?.type]);
+    },
+    [form?.type],
+  );
 
-  const handleQuestionFocusIn = useCallback((sectionId: string, questionId: string) => {
-    setFocusedSection(null);
-    setFocusedQuestion({ sectionId, questionId, mode: "in" });
-  }, []);
+  const handleQuestionFocusIn = useCallback(
+    (sectionId: string, questionId: string) => {
+      setFocusedSection(null);
+      setFocusedQuestion({ sectionId, questionId, mode: "in" });
+    },
+    [],
+  );
 
   const handleSectionFocusIn = useCallback((sectionId: string) => {
     setFocusedQuestion(null);
@@ -454,14 +574,17 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     setFocusedSection({ sectionId, mode: "out" });
   }, []);
 
-  const handleQuestionFocusOut = useCallback((sectionId: string, questionId: string) => {
-    setFocusedQuestion((prev) => {
-      if (prev?.sectionId === sectionId && prev.questionId === questionId) {
-        return { sectionId, questionId, mode: "out" };
-      }
-      return prev;
-    });
-  }, []);
+  const handleQuestionFocusOut = useCallback(
+    (sectionId: string, questionId: string) => {
+      setFocusedQuestion((prev) => {
+        if (prev?.sectionId === sectionId && prev.questionId === questionId) {
+          return { sectionId, questionId, mode: "out" };
+        }
+        return prev;
+      });
+    },
+    [],
+  );
 
   const handleCanvasBackgroundClick = useCallback(() => {
     setFocusedQuestion((prev) => {
@@ -495,7 +618,14 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
             ? {
                 ...s,
                 questions: s.questions.map((q) =>
-                  q.id === questionId ? { ...q, required } : q,
+                  q.id === questionId
+                    ? {
+                        ...q,
+                        required: isAlwaysRequiredQuestionType(q.type)
+                          ? true
+                          : required,
+                      }
+                    : q,
                 ),
               }
             : s,
@@ -524,7 +654,12 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
   );
 
   const updateQuestionOptionLabel = useCallback(
-    (sectionId: string, questionId: string, optionId: string, label: string) => {
+    (
+      sectionId: string,
+      questionId: string,
+      optionId: string,
+      label: string,
+    ) => {
       setSections((prev) =>
         prev.map((s) =>
           s.id === sectionId
@@ -704,19 +839,22 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     }
   };
 
-  const moveSectionToGap = useCallback((draggedSectionId: string, gapIndex: number) => {
-    setSections((prev) => {
-      const oldIdx = prev.findIndex((s) => s.id === draggedSectionId);
-      if (oldIdx === -1) return prev;
-      let newIdx = Math.min(Math.max(gapIndex, 0), prev.length);
-      if (oldIdx < newIdx) newIdx -= 1;
-      if (oldIdx === newIdx) return prev;
-      const copy = [...prev];
-      const [item] = copy.splice(oldIdx, 1);
-      copy.splice(newIdx, 0, item);
-      return copy;
-    });
-  }, []);
+  const moveSectionToGap = useCallback(
+    (draggedSectionId: string, gapIndex: number) => {
+      setSections((prev) => {
+        const oldIdx = prev.findIndex((s) => s.id === draggedSectionId);
+        if (oldIdx === -1) return prev;
+        let newIdx = Math.min(Math.max(gapIndex, 0), prev.length);
+        if (oldIdx < newIdx) newIdx -= 1;
+        if (oldIdx === newIdx) return prev;
+        const copy = [...prev];
+        const [item] = copy.splice(oldIdx, 1);
+        copy.splice(newIdx, 0, item);
+        return copy;
+      });
+    },
+    [],
+  );
 
   const moveSection = useCallback((sectionId: string, direction: -1 | 1) => {
     setSections((prev) => {
@@ -756,7 +894,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       const overId = String(event.over.id);
       const questionGap = parseQuestionGapId(overId);
       if (questionGap) {
-        addQuestionToSection(questionGap.sectionId, palettePayload, questionGap.index);
+        addQuestionToSection(
+          questionGap.sectionId,
+          palettePayload,
+          questionGap.index,
+        );
         return;
       }
       if (overId === FORM_CANVAS_DROP_ID) {
@@ -806,11 +948,27 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     const overQuestionGap = parseQuestionGapId(overStr);
 
     setSections((prev) => {
-      const sourceSection = prev.find((s) => s.id === draggedQuestion.sectionId);
+      const sourceSection = prev.find(
+        (s) => s.id === draggedQuestion.sectionId,
+      );
       if (!sourceSection) return prev;
-      const qIdx = sourceSection.questions.findIndex((q) => q.id === draggedQuestion.questionId);
+      const qIdx = sourceSection.questions.findIndex(
+        (q) => q.id === draggedQuestion.questionId,
+      );
       if (qIdx === -1) return prev;
-      const [movedQuestion] = sourceSection.questions.splice(qIdx, 1);
+
+      const draggedType = normalizeFormQuestionType(
+        sourceSection.questions[qIdx].type,
+      );
+      const nextInSource = sourceSection.questions[qIdx + 1];
+      const isPairBlock =
+        draggedType === FormQuestionType.FirstName &&
+        nextInSource != null &&
+        normalizeFormQuestionType(nextInSource.type) ===
+          FormQuestionType.LastName;
+      const blockLength = isPairBlock ? 2 : 1;
+
+      const movedBlock = sourceSection.questions.splice(qIdx, blockLength);
 
       const insertAtGap = (
         targetSectionId: string,
@@ -818,18 +976,18 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       ): FormSection[] => {
         const targetSection = prev.find((s) => s.id === targetSectionId);
         if (!targetSection) {
-          sourceSection.questions.splice(qIdx, 0, movedQuestion);
+          sourceSection.questions.splice(qIdx, 0, ...movedBlock);
           return [...prev];
         }
         let insertAt = index;
-        if (
-          draggedQuestion.sectionId === targetSectionId &&
-          qIdx < insertAt
-        ) {
-          insertAt -= 1;
+        if (draggedQuestion.sectionId === targetSectionId && qIdx < insertAt) {
+          insertAt -= blockLength;
         }
-        insertAt = Math.max(0, Math.min(insertAt, targetSection.questions.length));
-        targetSection.questions.splice(insertAt, 0, movedQuestion);
+        insertAt = Math.max(
+          0,
+          Math.min(insertAt, targetSection.questions.length),
+        );
+        targetSection.questions.splice(insertAt, 0, ...movedBlock);
         return prev.map((s) => {
           if (s.id === sourceSection!.id) return { ...sourceSection! };
           if (s.id === targetSection.id) return { ...targetSection };
@@ -842,23 +1000,33 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       }
 
       if (overQuestion) {
+        if (overQuestion.questionId === draggedQuestion.questionId) {
+          sourceSection.questions.splice(qIdx, 0, ...movedBlock);
+          return [...prev];
+        }
         if (overQuestion.sectionId === draggedQuestion.sectionId) {
-          const newQIdx = sourceSection.questions.findIndex((q) => q.id === overQuestion.questionId);
+          const newQIdx = sourceSection.questions.findIndex(
+            (q) => q.id === overQuestion.questionId,
+          );
           if (newQIdx !== -1) {
-            sourceSection.questions.splice(newQIdx, 0, movedQuestion);
+            sourceSection.questions.splice(newQIdx, 0, ...movedBlock);
           } else {
-            sourceSection.questions.push(movedQuestion);
+            sourceSection.questions.push(...movedBlock);
           }
-          return prev.map((s) => (s.id === sourceSection!.id ? { ...sourceSection! } : s));
+          return prev.map((s) =>
+            s.id === sourceSection!.id ? { ...sourceSection! } : s,
+          );
         }
 
         const targetSection = prev.find((s) => s.id === overQuestion.sectionId);
         if (targetSection) {
-          const newQIdx = targetSection.questions.findIndex((q) => q.id === overQuestion.questionId);
+          const newQIdx = targetSection.questions.findIndex(
+            (q) => q.id === overQuestion.questionId,
+          );
           if (newQIdx !== -1) {
-            targetSection.questions.splice(newQIdx, 0, movedQuestion);
+            targetSection.questions.splice(newQIdx, 0, ...movedBlock);
           } else {
-            targetSection.questions.push(movedQuestion);
+            targetSection.questions.push(...movedBlock);
           }
           return prev.map((s) => {
             if (s.id === sourceSection!.id) return { ...sourceSection! };
@@ -871,7 +1039,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
       if (overSectionPalette) {
         const targetSection = prev.find((s) => s.id === overSectionPalette);
         if (targetSection) {
-          targetSection.questions.push(movedQuestion);
+          targetSection.questions.push(...movedBlock);
           return prev.map((s) => {
             if (s.id === sourceSection!.id) return { ...sourceSection! };
             if (s.id === targetSection.id) return { ...targetSection };
@@ -880,7 +1048,7 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
         }
       }
 
-      sourceSection.questions.splice(qIdx, 0, movedQuestion);
+      sourceSection.questions.splice(qIdx, 0, ...movedBlock);
       return [...prev];
     });
   };
@@ -892,40 +1060,216 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
     setIsDraggingAddSection(false);
   };
 
+  const numericId = (value: string | number | undefined): number | undefined => {
+    if (value == null || value === "") return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+
+  const buildStructurePayload = useCallback((): FormStructurePayload => {
+    const contentSections: FormStructureSectionPayload[] = sections.map(
+      (s, sectionIndex) => ({
+        id: numericId(s.id) ?? null,
+        key: s.key ?? null,
+        title: s.title,
+        section_type: s.sectionType ?? "content",
+        sort_order: sectionIndex,
+        is_deletable: s.isDeletable,
+        settings: s.settings ?? null,
+        questions: s.questions
+          .filter((q) => !isConfirmationMessageQuestionType(q.type))
+          .map((q, questionIndex) => {
+            const question: FormStructureQuestionPayload = {
+              id: numericId(q.id) ?? null,
+              type: q.type,
+              title: q.questionTitle,
+              sort_order: questionIndex,
+              is_required: q.required,
+              is_deletable: q.isDeletable,
+              settings: serializeQuestionSettingsForPayload(q.settings, q.type),
+            };
+            const normalizedType = normalizeFormQuestionType(q.type);
+            if (normalizedType === FormQuestionType.LeadSource) {
+              question.options = q.options.map((o, optionIndex) => {
+                const optionId = numericId(o.id);
+                const leadSourceId =
+                  o.lead_source_id ?? (optionId ?? undefined);
+                const option: FormStructureQuestionOptionPayload = {
+                  label: o.label,
+                  lead_source_id: leadSourceId,
+                  sort_order: optionIndex,
+                };
+                if (optionId !== undefined && optionId !== leadSourceId) {
+                  option.id = optionId;
+                }
+                return option;
+              });
+            } else if (questionTypeUsesOptions(normalizedType)) {
+              question.options = q.options.map((o, optionIndex) => {
+                const option: FormStructureQuestionOptionPayload = {
+                  ...(numericId(o.id) !== undefined
+                    ? { id: numericId(o.id) }
+                    : {}),
+                  label: o.label,
+                  sort_order: optionIndex,
+                };
+                return option;
+              });
+            } else {
+              question.options = [];
+            }
+            const productIds = q.products
+              .map((p) =>
+                p.productId != null ? Number(p.productId) : Number(p.id),
+              )
+              .filter((n) => Number.isFinite(n) && n > 0);
+            question.products = productIds;
+            const bookableUserIds = q.bookableUsers
+              .map((u) => Number(u.id))
+              .filter((n) => Number.isFinite(n) && n > 0);
+            question.bookable_users = bookableUserIds;
+            return question;
+          }),
+      }),
+    );
+
+    contentSections.push({
+      id: numericId(confirmationSectionId ?? undefined) ?? null,
+      key: "confirmation",
+      title: "Confirmation Message",
+      section_type: "confirmation",
+      sort_order: contentSections.length,
+      is_deletable: false,
+      settings: {
+        message_title: confirmationMessage.messageTitle,
+        message_description: confirmationMessage.messageDescription,
+        custom_page_url: confirmationMessage.redirectUrl.trim() || null,
+      },
+      questions: [],
+    });
+
+    return { sections: contentSections };
+  }, [confirmationMessage, confirmationSectionId, sections]);
+
+  const handleSave = useCallback(() => {
+    setSectionErrors({});
+    setConfirmationErrors([]);
+
+    const structureValidation = validateFormStructure(
+      sections.map((s) => ({
+        id: s.id,
+        key: s.key,
+        sectionType: s.sectionType,
+        questions: s.questions
+          .filter((q) => !isConfirmationMessageQuestionType(q.type))
+          .map((q) => ({
+            id: q.id,
+            type: q.type,
+            required: q.required,
+          })),
+      })),
+      intl,
+    );
+
+    const confirmationErrors: string[] = [
+      ...structureValidation.confirmationErrors,
+    ];
+    if (hydratedFormId != null && !confirmationSectionId) {
+      confirmationErrors.push(
+        intl.formatMessage({
+          id: "settings.requestsBookings.structureValidation.confirmationRequired",
+        }),
+      );
+    }
+
+    const hasStructureErrors =
+      !structureValidation.valid ||
+      confirmationErrors.length > 0;
+
+    if (hasStructureErrors) {
+      setSectionErrors(structureValidation.sectionErrors);
+      setConfirmationErrors(confirmationErrors);
+      const firstMessage =
+        structureValidation.formErrors[0] ??
+        confirmationErrors[0] ??
+        Object.values(structureValidation.sectionErrors)[0]?.[0];
+      if (firstMessage) {
+        toast.error(firstMessage);
+      }
+      return;
+    }
+
+    const redirect = confirmationMessage.redirectUrl.trim();
+    if (
+      redirect &&
+      !isValidConfirmationRedirectUrl(confirmationMessage.redirectUrl)
+    ) {
+      toast.error(
+        intl.formatMessage({
+          id: "settings.requestsBookings.confirmation.redirectUrlInvalid",
+        }),
+      );
+      return;
+    }
+    updateFormStructure.mutate({ id: formId, ...buildStructurePayload() });
+  }, [
+    buildStructurePayload,
+    confirmationMessage.redirectUrl,
+    confirmationSectionId,
+    formId,
+    hydratedFormId,
+    intl,
+    sections,
+    updateFormStructure,
+  ]);
+
   const canvasSections: FormBuilderCanvasSection[] = sections.map((s) => ({
     id: s.id,
     key: s.key,
     sectionType: s.sectionType,
     title: s.title,
     isDeletable: s.isDeletable,
+    errors: sectionErrors[s.id],
     questions: s.questions
       .filter((q) => !isConfirmationMessageQuestionType(q.type))
       .map((q) => ({
-      id: q.id,
-      label: q.label,
-      questionTitle: q.questionTitle,
-      category: q.category,
-      type: q.type,
-      required: q.required,
-      isDeletable: q.isDeletable,
-      settings: q.settings,
-      products: q.products,
-      bookableUsers: q.bookableUsers,
-      options: q.options,
-      checkboxStackedOptions: q.checkboxStackedOptions,
-    })),
+        id: q.id,
+        label: q.label,
+        questionTitle: q.questionTitle,
+        category: q.category,
+        type: q.type,
+        required: q.required,
+        isDeletable: q.isDeletable,
+        settings: q.settings,
+        products: q.products,
+        bookableUsers: q.bookableUsers,
+        options: q.options,
+        checkboxStackedOptions: q.checkboxStackedOptions,
+      })),
   }));
 
-  const overlayItem = activeDrag ? findPaletteItem(activeDrag.category, activeDrag.type) : null;
-
-  const sectionSortIds = useMemo(() => sections.map((s) => sectionSortId(s.id)), [sections]);
+  const overlayItem = activeDrag
+    ? findPaletteItem(activeDrag.category, activeDrag.type)
+    : null;
 
   const questionSortIdsBySection = useMemo(() => {
     const map: Record<string, string[]> = {};
     for (const s of sections) {
-      map[s.id] = s.questions
-        .filter((q) => !isConfirmationMessageQuestionType(q.type))
-        .map((q) => `ques:${s.id}:${q.id}`);
+      const qs = s.questions.filter(
+        (q) => !isConfirmationMessageQuestionType(q.type),
+      );
+      const ids: string[] = [];
+      qs.forEach((q, i) => {
+        const prevQ = qs[i - 1];
+        const isLastNameInPair =
+          prevQ != null &&
+          normalizeFormQuestionType(prevQ.type) ===
+            FormQuestionType.FirstName &&
+          normalizeFormQuestionType(q.type) === FormQuestionType.LastName;
+        if (isLastNameInPair) return;
+        ids.push(`ques:${s.id}:${q.id}`);
+      });
+      map[s.id] = ids;
     }
     return map;
   }, [sections]);
@@ -941,7 +1285,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           >
             {isRTL ? <FiArrowRight size={16} /> : <FiArrowLeft size={16} />}
           </button>
-          <span className="text-md font-medium text-[#111827] truncate">{formTitle}</span>
+          <span className="text-md font-medium text-[#111827] truncate">
+            {formTitle}
+          </span>
         </div>
 
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden sm:flex">
@@ -966,7 +1312,9 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
                   : "bg-transparent text-[#6B7280] hover:text-[#111827]"
               }`}
             >
-              {intl.formatMessage({ id: "settings.requestsBookings.builderPreview" })}
+              {intl.formatMessage({
+                id: "settings.requestsBookings.builderPreview",
+              })}
             </button>
           </div>
         </div>
@@ -983,7 +1331,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               }`}
             >
               <FiMonitor size={14} />
-              <span>{intl.formatMessage({ id: "settings.requestsBookings.desktopView" })}</span>
+              <span>
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.desktopView",
+                })}
+              </span>
             </button>
             <button
               type="button"
@@ -995,7 +1347,11 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
               }`}
             >
               <FiSmartphone size={14} />
-              <span>{intl.formatMessage({ id: "settings.requestsBookings.mobileView" })}</span>
+              <span>
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.mobileView",
+                })}
+              </span>
             </button>
           </div>
 
@@ -1007,104 +1363,116 @@ export function FormBuilderPage({ formId, formTitle, onCancel }: FormBuilderPage
           >
             {intl.formatMessage({ id: "settings.requestsBookings.cancel" })}
           </SyncfusionButton>
-          <SyncfusionButton variant="primary" className="rounded-lg" style={{ boxShadow: "none" }}>
+          <SyncfusionButton
+            variant="primary"
+            className="rounded-lg"
+            style={{ boxShadow: "none" }}
+            disabled={updateFormStructure.isPending}
+            onClick={handleSave}
+          >
             {intl.formatMessage({ id: "settings.requestsBookings.save" })}
           </SyncfusionButton>
         </div>
       </div>
 
       {builderSurface === "edit" ? (
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
-      >
-        <div className="flex flex-1 min-h-0 overflow-hidden">
-          <div className={`flex-1 flex items-start ${
-            viewMode === "mobile" ? "justify-center p-4 sm:p-6" : "p-0"
-          } bg-[#F9FAFB] overflow-y-auto`}>
-            {isLoading && !form ? (
-              <FormBuilderCanvasSkeleton viewMode={viewMode} />
-            ) : (
-            <FormBuilderCanvas
-              formTitle={formTitle}
-              viewMode={viewMode}
-              sections={canvasSections}
-              sectionSortIds={sectionSortIds}
-              questionSortIdsBySection={questionSortIdsBySection}
-              onDeleteSection={deleteSection}
-              onUpdateSectionTitle={updateSectionTitle}
-              onMoveSection={moveSection}
-              onDeleteQuestion={deleteQuestion}
-              onAddSection={addSection}
-              focusedQuestion={focusedQuestion}
-              focusedSection={focusedSection}
-              onSectionFocusIn={handleSectionFocusIn}
-              onSectionFocusOut={handleSectionFocusOut}
-              onSectionTitleCommit={handleSectionTitleCommit}
-              onQuestionFocusIn={handleQuestionFocusIn}
-              onQuestionFocusOut={handleQuestionFocusOut}
-              onToggleQuestionRequired={toggleQuestionRequired}
-              onUpdateQuestionTitle={updateQuestionTitle}
-              onUpdateQuestionOptionLabel={updateQuestionOptionLabel}
-              onRemoveQuestionOption={removeQuestionOption}
-              onAddQuestionOption={addQuestionOption}
-              onProductsChange={updateQuestionProducts}
-              onBookableUsersChange={updateQuestionBookableUsers}
-              onCanvasBackgroundClick={handleCanvasBackgroundClick}
-              canDeleteQuestion={canDeleteQuestion}
-              onLeadSourceOptionsChange={updateLeadSourceOptions}
-              pendingSectionTitleEditId={pendingSectionTitleEditId}
-              onPendingSectionTitleEditConsumed={consumePendingSectionTitleEdit}
-              confirmationMessage={confirmationMessage}
-              onConfirmationMessageChange={handleConfirmationMessageChange}
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCorners}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <div className="flex flex-1 min-h-0 overflow-hidden">
+            <div
+              className={`flex-1 flex items-start ${
+                viewMode === "mobile" ? "justify-center p-4 sm:p-6" : "p-0"
+              } bg-[#F9FAFB] overflow-y-auto`}
+            >
+              {isLoading && !form ? (
+                <FormBuilderCanvasSkeleton viewMode={viewMode} />
+              ) : (
+                <FormBuilderCanvas
+                  formTitle={formTitle}
+                  viewMode={viewMode}
+                  sections={canvasSections}
+                  questionSortIdsBySection={questionSortIdsBySection}
+                  onDeleteSection={deleteSection}
+                  onUpdateSectionTitle={updateSectionTitle}
+                  onMoveSection={moveSection}
+                  onDeleteQuestion={deleteQuestion}
+                  onAddSection={addSection}
+                  focusedQuestion={focusedQuestion}
+                  focusedSection={focusedSection}
+                  onSectionFocusIn={handleSectionFocusIn}
+                  onSectionFocusOut={handleSectionFocusOut}
+                  onSectionTitleCommit={handleSectionTitleCommit}
+                  onQuestionFocusIn={handleQuestionFocusIn}
+                  onQuestionFocusOut={handleQuestionFocusOut}
+                  onToggleQuestionRequired={toggleQuestionRequired}
+                  onUpdateQuestionTitle={updateQuestionTitle}
+                  onUpdateQuestionOptionLabel={updateQuestionOptionLabel}
+                  onRemoveQuestionOption={removeQuestionOption}
+                  onAddQuestionOption={addQuestionOption}
+                  onProductsChange={updateQuestionProducts}
+                  onBookableUsersChange={updateQuestionBookableUsers}
+                  onCanvasBackgroundClick={handleCanvasBackgroundClick}
+                  canDeleteQuestion={canDeleteQuestion}
+                  onLeadSourceOptionsChange={updateLeadSourceOptions}
+                  pendingSectionTitleEditId={pendingSectionTitleEditId}
+                  onPendingSectionTitleEditConsumed={
+                    consumePendingSectionTitleEdit
+                  }
+                  confirmationMessage={confirmationMessage}
+                  onConfirmationMessageChange={handleConfirmationMessageChange}
+                  confirmationErrors={confirmationErrors}
+                />
+              )}
+            </div>
+
+            <FormBuilderManagePanel
+              formId={formId}
+              formType={form?.type}
+              usedStandardizedTypes={usedStandardizedTypes}
+              onAddSection={() => addSection()}
+              onAddQuestion={(payload) => addQuestionToSection(null, payload)}
+              formPagesEnabled={formPagesEnabled}
+              onFormPagesEnabledChange={setFormPagesEnabled}
+              activeTab={managePanelTab}
+              onActiveTabChange={setManagePanelTab}
+              className={viewMode === "mobile" ? "hidden" : undefined}
             />
-            )}
           </div>
 
-          <FormBuilderManagePanel
-            formId={formId}
-            formType={form?.type}
-            usedStandardizedTypes={usedStandardizedTypes}
-            onAddSection={() => addSection()}
-            onAddQuestion={(payload) => addQuestionToSection(null, payload)}
-            formPagesEnabled={formPagesEnabled}
-            onFormPagesEnabledChange={setFormPagesEnabled}
-            activeTab={managePanelTab}
-            onActiveTabChange={setManagePanelTab}
-            className={viewMode === "mobile" ? "hidden" : undefined}
-          />
-        </div>
-
-        <DragOverlay dropAnimation={null}>
-          {isDraggingAddSection ? (
-            <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-md text-sm font-medium text-[#374151]">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
-                <FiLayout size={16} />
-              </span>
-              <span className="flex items-center gap-1.5">
-                <FiPlus size={14} className="text-[#15803D]" />
-                {intl.formatMessage({ id: "settings.requestsBookings.addSection" })}
-              </span>
-            </div>
-          ) : overlayItem ? (
-            <PaletteDragPreview item={overlayItem} />
-          ) : activeSectionDrag ? (
-            <div className="rounded-lg border border-[#15803D] bg-white px-4 py-2.5 shadow-md text-sm font-semibold text-[#111827]">
-              {sections.find((s) => s.id === activeSectionDrag)?.title ?? ""}
-            </div>
-          ) : activeQuestionDrag ? (
-            <div className="rounded-lg border border-[#15803D] bg-white px-3 py-2 shadow-md text-sm text-[#374151]">
-              {sections
-                .flatMap((s) => s.questions)
-                .find((q) => q.id === activeQuestionDrag)
-                ?.questionTitle ?? ""}
-            </div>
-          ) : null}
-        </DragOverlay>
-      </DndContext>
+          <DragOverlay dropAnimation={null}>
+            {isDraggingAddSection ? (
+              <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-md text-sm font-medium text-[#374151]">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
+                  <FiLayout size={16} />
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <FiPlus size={14} className="text-[#15803D]" />
+                  {intl.formatMessage({
+                    id: "settings.requestsBookings.addSection",
+                  })}
+                </span>
+              </div>
+            ) : overlayItem ? (
+              <PaletteDragPreview item={overlayItem} />
+            ) : activeSectionDrag ? (
+              <div className="rounded-lg border border-[#15803D] bg-white px-4 py-2.5 shadow-md text-sm font-semibold text-[#111827]">
+                {sections.find((s) => s.id === activeSectionDrag)?.title ?? ""}
+              </div>
+            ) : activeQuestionDrag ? (
+              <div className="rounded-lg border border-[#15803D] bg-white px-3 py-2 shadow-md text-sm text-[#374151]">
+                {sections
+                  .flatMap((s) => s.questions)
+                  .find((q) => q.id === activeQuestionDrag)?.questionTitle ??
+                  ""}
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
       ) : (
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <div

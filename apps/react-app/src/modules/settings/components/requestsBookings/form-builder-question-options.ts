@@ -4,6 +4,8 @@ import { FormQuestionType } from "./form-question-type-enum";
 export interface FormQuestionOption {
   id: string;
   label: string;
+  /** Lead-source question only: the backend lead source id (distinct from `id`). */
+  lead_source_id?: number;
 }
 
 export function questionTypeUsesOptions(type: string): boolean {
