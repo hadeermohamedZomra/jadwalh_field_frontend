@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
+import { FiTrash2 } from "react-icons/fi";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useGetLeadSources } from "@/services/client-service";
 import type { LeadSourceApi } from "@/services/types";
-import {
-  getCustomLeadSources,
-  isCustomLeadSourceItem,
-} from "@/modules/clients/components/clientForm/utils/form";
+import { getCustomLeadSources } from "@/modules/clients/components/clientForm/utils/form";
 import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/popups/CreateLeadSourcePopup";
 import type { FormQuestionOption } from "./form-builder-question-options";
 
@@ -70,8 +68,6 @@ export function FormBuilderLeadSourceQuestionEditor({
     if (system.length > 0) onOptionsChange(system);
   }, [leadSources, options.length, onOptionsChange]);
   const removeOption = (optionId: string) => {
-    const source = leadSources.find((s) => String(s.id) === optionId);
-    if (source && !isCustomLeadSourceItem(source)) return;
     onOptionsChange(options.filter((o) => o.id !== optionId));
   };
 
@@ -84,29 +80,24 @@ export function FormBuilderLeadSourceQuestionEditor({
   return (
     <div className="flex flex-col gap-3 w-full min-w-0">
       <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
-        {options.map((opt) => {
-          const source = leadSources.find((s) => String(s.id) === opt.id);
-          const canRemove = source ? isCustomLeadSourceItem(source) : true;
-          return (
+        {options.map((opt) => (
             <li
               key={opt.id}
               className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#374151]"
             >
               <span className="min-w-0 truncate">{opt.label}</span>
-              {canRemove ? (
-                <button
-                  type="button"
-                  onClick={() => removeOption(opt.id)}
-                  className="shrink-0 text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer bg-transparent border-0"
-                >
-                  {intl.formatMessage({
-                    id: "settings.requestsBookings.removeOption",
-                  })}
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={() => removeOption(opt.id)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-red-500 hover:bg-red-50 cursor-pointer"
+                aria-label={intl.formatMessage({
+                  id: "settings.requestsBookings.removeOption",
+                })}
+              >
+                <FiTrash2 size={16} />
+              </button>
             </li>
-          );
-        })}
+          ))}
       </ul>
 
       <div className="flex flex-col gap-1.5">

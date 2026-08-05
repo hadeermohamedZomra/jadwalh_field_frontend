@@ -275,6 +275,7 @@ export function SyncfusionSelect({
   open: openProp,
   close: closeProp,
   destroyed: destroyedProp,
+  change,
   ...props
 }: SyncfusionSelectProps) {
   const resolvedFloatLabelType =
@@ -286,6 +287,11 @@ export function SyncfusionSelect({
   const placeholder =
     placeholderProp ?? (label != null ? defaultPlaceholder : '')
   const ddlRef = useRef<DropDownListComponent>(null)
+  const changeRef = useRef(change)
+  changeRef.current = change
+  const handleChange = useCallback((args: unknown) => {
+    changeRef.current?.(args)
+  }, [])
   const zIndexRef = useRef(zIndex)
   const cleanupPopupPositionRef = useRef<(() => void) | null>(null)
   zIndexRef.current = zIndex
@@ -484,6 +490,7 @@ export function SyncfusionSelect({
           open={handleOpen}
           close={handleClose}
           destroyed={handleDestroyed}
+          change={handleChange}
           cssClass={cssClass}
           placeholder={placeholder}
           dataSource={dataSource as any}

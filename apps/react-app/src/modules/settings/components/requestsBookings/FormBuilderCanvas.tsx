@@ -47,7 +47,6 @@ import {
   QuestionTitleHeading,
 } from "./FormBuilderQuestionChrome";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
-import { canMoveSectionByRules } from "./form-builder-structure-validation";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
 
@@ -263,7 +262,6 @@ export function FormBuilderCanvas({
                   section={section}
                   sectionIndex={sectionIndex}
                   sectionCount={sections.length}
-                  sections={sections}
                   questionSortIds={questionSortIdsBySection[section.id] ?? []}
                   errors={section.errors}
                   onDeleteSection={onDeleteSection}
@@ -432,16 +430,10 @@ function SectionActionsMenu({
         trigger={
           <button
             type="button"
-            disabled={!hasAnyAction}
-            className={`shrink-0 flex h-7 w-7 items-center justify-center rounded-md border-0 bg-transparent ${
-              hasAnyAction
-                ? "text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer"
-                : "text-[#D1D5DB] cursor-not-allowed opacity-60"
-            }`}
+            className="shrink-0 flex h-7 w-7 items-center justify-center rounded-md border-0 bg-transparent text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer"
             aria-label={intl.formatMessage({
               id: "settings.requestsBookings.sectionActions",
             })}
-            aria-disabled={!hasAnyAction}
           >
             <FiMoreHorizontal size={16} />
           </button>
@@ -508,7 +500,6 @@ function SortableSection({
   section,
   sectionIndex,
   sectionCount,
-  sections,
   questionSortIds,
   onDeleteSection,
   onUpdateSectionTitle,
@@ -538,7 +529,6 @@ function SortableSection({
   section: FormBuilderCanvasSection;
   sectionIndex: number;
   sectionCount: number;
-  sections: FormBuilderCanvasSection[];
   questionSortIds: string[];
   errors?: string[];
   onDeleteSection: (sectionId: string) => void;
@@ -664,9 +654,7 @@ function SortableSection({
     );
 
   const canMoveSectionUp = sectionIndex > 0;
-  const canMoveSectionDown =
-    sectionIndex < sectionCount - 1 &&
-    canMoveSectionByRules(sections, sectionIndex, 1);
+  const canMoveSectionDown = sectionIndex < sectionCount - 1;
 
   const renderQuestionRow = (question: FormBuilderCanvasQuestion) => (
     <SortableQuestionRow

@@ -79,10 +79,7 @@ import {
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
 import { hydrateFormFromDetail } from "./form-builder-hydrate";
-import {
-  validateFormStructure,
-  canMoveSectionByRules,
-} from "./form-builder-structure-validation";
+import { validateFormStructure } from "./form-builder-structure-validation";
 import {
   defaultQuestionSettingsForType,
   serializeQuestionSettingsForPayload,
@@ -859,29 +856,18 @@ export function FormBuilderPage({
     [],
   );
 
-  const moveSection = useCallback(
-    (sectionId: string, direction: -1 | 1) => {
-      setSections((prev) => {
-        const oldIdx = prev.findIndex((s) => s.id === sectionId);
-        if (oldIdx === -1) return prev;
-        if (!canMoveSectionByRules(prev, oldIdx, direction)) {
-          toast.error(
-            intl.formatMessage({
-              id: "settings.requestsBookings.structureValidation.contactMustBeFirst",
-            }),
-          );
-          return prev;
-        }
-        const newIdx = oldIdx + direction;
-        if (newIdx < 0 || newIdx >= prev.length) return prev;
-        const copy = [...prev];
-        const [item] = copy.splice(oldIdx, 1);
-        copy.splice(newIdx, 0, item);
-        return copy;
-      });
-    },
-    [intl],
-  );
+  const moveSection = useCallback((sectionId: string, direction: -1 | 1) => {
+    setSections((prev) => {
+      const oldIdx = prev.findIndex((s) => s.id === sectionId);
+      if (oldIdx === -1) return prev;
+      const newIdx = oldIdx + direction;
+      if (newIdx < 0 || newIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(oldIdx, 1);
+      copy.splice(newIdx, 0, item);
+      return copy;
+    });
+  }, []);
 
   const handleDragEnd = (event: DragEndEvent) => {
     setActiveDrag(null);

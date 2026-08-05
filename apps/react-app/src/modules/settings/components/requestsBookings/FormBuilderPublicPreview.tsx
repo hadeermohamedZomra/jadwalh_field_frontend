@@ -114,6 +114,11 @@ export function FormBuilderPublicPreview({
 
   const isFirstQuestionStep = safeStep <= 0;
 
+  /** Confirmation preview only on the final step (last page or full single-page form). */
+  const showConfirmationPreview =
+    !onPostalStep &&
+    (totalSteps === 0 || !formPagesEnabled || isLastQuestionStep);
+
 
 
   const showFooterNav =
@@ -378,31 +383,18 @@ export function FormBuilderPublicPreview({
 
         )}
 
+        {showConfirmationPreview ? (
+          <div className="flex flex-col gap-3 min-w-0 w-full pt-2 border-t border-[#E5E7EB]">
+            <p className="text-xs font-medium uppercase tracking-wide text-[#9CA3AF] mb-0 text-center">
+              {intl.formatMessage({
+                id: "settings.requestsBookings.confirmation.afterSubmitLabel",
+              })}
+            </p>
+            <FormBuilderConfirmationPreview config={confirmationMessage} />
+          </div>
+        ) : null}
+
       </div>
-
-
-
-      {!onPostalStep ? (
-
-        <div className="px-6 pb-8 border-t border-[#E5E7EB] pt-6">
-
-          <p className="text-xs font-medium uppercase tracking-wide text-[#9CA3AF] mb-3 text-center">
-
-            {intl.formatMessage({
-
-              id: "settings.requestsBookings.confirmation.afterSubmitLabel",
-
-            })}
-
-          </p>
-
-          <FormBuilderConfirmationPreview config={confirmationMessage} />
-
-        </div>
-
-      ) : null}
-
-
 
       <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] px-6 py-4">
 

@@ -80,22 +80,6 @@ function findSectionByKey(
 
 export const CONTACT_SECTION_KEY = "contact";
 
-/** First section can move down only while it is not Contact Information. */
-export function canMoveSectionByRules(
-  sections: Pick<FormStructureValidationSection, "key">[],
-  sectionIndex: number,
-  direction: -1 | 1,
-): boolean {
-  if (
-    direction === 1 &&
-    sectionIndex === 0 &&
-    sections[0]?.key === CONTACT_SECTION_KEY
-  ) {
-    return false;
-  }
-  return true;
-}
-
 export function validateFormStructure(
   sections: FormStructureValidationSection[],
   intl: IntlShape,
@@ -109,26 +93,6 @@ export function validateFormStructure(
     formErrors.push(
       msg(intl, "settings.requestsBookings.structureValidation.contactSectionRequired"),
     );
-  } else {
-    const contactIndex = sections.findIndex(
-      (s) => s.key === CONTACT_SECTION_KEY,
-    );
-    if (contactIndex !== 0) {
-      formErrors.push(
-        msg(
-          intl,
-          "settings.requestsBookings.structureValidation.contactMustBeFirst",
-        ),
-      );
-      pushSectionError(
-        sectionErrors,
-        contactSection.id,
-        msg(
-          intl,
-          "settings.requestsBookings.structureValidation.contactMustBeFirst",
-        ),
-      );
-    }
   }
 
   if (!formHasQuestionType(sections, FormQuestionType.FirstName)) {

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useCallback, useRef, type ReactNode } from "react";
 import { TextBoxComponent } from "@syncfusion/ej2-react-inputs";
 import type { TextBoxModel } from "@syncfusion/ej2-inputs";
 import { FormLabel } from "./FormLabel";
@@ -85,10 +85,16 @@ export function SyncfusionInput({
   maxLength,
   multiline = false,
   rows,
+  change,
   ...props
 }: SyncfusionInputProps) {
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
+  const changeRef = useRef(change);
+  changeRef.current = change;
+  const handleChange = useCallback((args: unknown) => {
+    changeRef.current?.(args);
+  }, []);
   /** Syncfusion `htmlAttributes` is `{ [key: string]: string }`; coerce numbers (e.g. maxLength). */
   const htmlAttrs: Record<string, string> = {};
   if (props.htmlAttributes) {
@@ -115,6 +121,7 @@ export function SyncfusionInput({
         type={multiline ? "text" : type}
         multiline={multiline}
         enabled={!disabled}
+        change={handleChange}
         htmlAttributes={
           Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined
         }
