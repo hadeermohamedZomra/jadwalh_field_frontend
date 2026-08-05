@@ -47,6 +47,7 @@ import {
   QuestionTitleHeading,
 } from "./FormBuilderQuestionChrome";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
+import { canMoveSectionByRules } from "./form-builder-structure-validation";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
 
@@ -262,6 +263,7 @@ export function FormBuilderCanvas({
                   section={section}
                   sectionIndex={sectionIndex}
                   sectionCount={sections.length}
+                  sections={sections}
                   questionSortIds={questionSortIdsBySection[section.id] ?? []}
                   errors={section.errors}
                   onDeleteSection={onDeleteSection}
@@ -506,6 +508,7 @@ function SortableSection({
   section,
   sectionIndex,
   sectionCount,
+  sections,
   questionSortIds,
   onDeleteSection,
   onUpdateSectionTitle,
@@ -535,6 +538,7 @@ function SortableSection({
   section: FormBuilderCanvasSection;
   sectionIndex: number;
   sectionCount: number;
+  sections: FormBuilderCanvasSection[];
   questionSortIds: string[];
   errors?: string[];
   onDeleteSection: (sectionId: string) => void;
@@ -660,7 +664,9 @@ function SortableSection({
     );
 
   const canMoveSectionUp = sectionIndex > 0;
-  const canMoveSectionDown = sectionIndex < sectionCount - 1;
+  const canMoveSectionDown =
+    sectionIndex < sectionCount - 1 &&
+    canMoveSectionByRules(sections, sectionIndex, 1);
 
   const renderQuestionRow = (question: FormBuilderCanvasQuestion) => (
     <SortableQuestionRow

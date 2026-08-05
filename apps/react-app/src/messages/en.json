@@ -2805,6 +2805,7 @@
   "settings.requestsBookings.formTitlePlaceholder": "Enter form title",
   "settings.requestsBookings.save": "Save",
   "settings.requestsBookings.structureValidation.contactSectionRequired": "The form must include a Contact Information section.",
+  "settings.requestsBookings.structureValidation.contactMustBeFirst": "Contact Information must be the first section. Move other sections down until Contact Information is on top.",
   "settings.requestsBookings.structureValidation.confirmationRequired": "The form must include a confirmation section.",
   "settings.requestsBookings.structureValidation.firstNameRequired": "The form must include a first name question.",
   "settings.requestsBookings.structureValidation.lastNameRequired": "The form must include a last name question.",

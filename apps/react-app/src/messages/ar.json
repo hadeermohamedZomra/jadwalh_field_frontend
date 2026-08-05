@@ -2803,6 +2803,7 @@
   "settings.requestsBookings.formTitlePlaceholder": "أدخل عنوان النموذج",
   "settings.requestsBookings.save": "حفظ",
   "settings.requestsBookings.structureValidation.contactSectionRequired": "يجب أن يتضمن النموذج قسم معلومات الاتصال.",
+  "settings.requestsBookings.structureValidation.contactMustBeFirst": "يجب أن يكون قسم معلومات الاتصال أول قسم. انقل الأقسام الأخرى لأسفل حتى يصبح معلومات الاتصال في الأعلى.",
   "settings.requestsBookings.structureValidation.confirmationRequired": "يجب أن يتضمن النموذج قسم رسالة التأكيد.",
   "settings.requestsBookings.structureValidation.firstNameRequired": "يجب أن يتضمن النموذج سؤال الاسم الأول.",
   "settings.requestsBookings.structureValidation.lastNameRequired": "يجب أن يتضمن النموذج سؤال اسم العائلة.",
