@@ -149,6 +149,7 @@ export function FormBuilderQuestionPreview({
     isFixedLabelStandardizedType(questionType);
 
   const titleNode =
+    questionTitle &&
     !hideQuestionTitle &&
     !fieldLabel &&
     !isFocusIn &&
@@ -353,6 +354,7 @@ function renderControl({
         required={required}
         isLive={isLive}
         displayMode={displayMode}
+        questionTitle={questionTitle}
         labelEndAdornment={labelEndAdornment}
       />
     );
@@ -607,16 +609,14 @@ function renderControl({
 }
 
 function standardizedFieldLabel(
-  intl: ReturnType<typeof useIntl>,
-  labelId: string,
+  labelText: string,
   required: boolean,
   showRequiredIndicator: boolean,
 ) {
-  const label = intl.formatMessage({ id: labelId });
-  if (!showRequiredIndicator || !required) return label;
+  if (!showRequiredIndicator || !required) return labelText;
   return (
     <>
-      {label}
+      {labelText}
       <span className="text-red-500 ms-0.5" aria-hidden>
         *
       </span>
@@ -635,6 +635,7 @@ function StandardizedPreview({
   options,
   settings,
   onLeadSourceOptionsChange,
+  questionTitle,
   labelEndAdornment,
 }: {
   type: string;
@@ -647,6 +648,7 @@ function StandardizedPreview({
   options: FormQuestionOption[];
   settings?: unknown;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
+  questionTitle?: string;
   labelEndAdornment?: ReactNode;
 }) {
   const ph = (id: string) => intl.formatMessage({ id });
@@ -685,8 +687,7 @@ function StandardizedPreview({
           disabled={inputDisabled}
           type="email"
           label={standardizedFieldLabel(
-            intl,
-            "settings.requestsBookings.palette.email",
+            questionTitle ?? "",
             required,
             isLive,
           )}

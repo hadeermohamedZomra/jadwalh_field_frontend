@@ -11,11 +11,15 @@ import {
 import {
   DndContext,
   DragOverlay,
+  MeasuringStrategy,
   PointerSensor,
+  TouchSensor,
+  defaultDropAnimationSideEffects,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
+  type DropAnimation,
 } from "@dnd-kit/core";
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field/ui";
@@ -80,6 +84,8 @@ import {
   parseQuestionSortId,
   parseSectionGapId,
   parseQuestionGapId,
+  isQuestionDropLockedSection,
+  resetFormBuilderDndCollisionState,
   type FormBuilderAddQuestionPayload,
 } from "./form-builder-dnd";
 import { hydrateFormFromDetail } from "./form-builder-hydrate";
@@ -185,6 +191,11 @@ export function FormBuilderPage({
     sectionId: string;
     questionId?: string;
   } | null>(null);
+  const [pendingAddressDelete, setPendingAddressDelete] = useState<{
+    sectionId: string;
+    questionId: string;
+    formKind: "job" | "assessment";
+  } | null>(null);
   const [managePanelTab, setManagePanelTab] = useState<
     "addQuestions" | "settings"
   >("addQuestions");
@@ -205,9 +216,24 @@ export function FormBuilderPage({
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
+      activationConstraint: { distance: 6 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 160, tolerance: 8 },
     }),
   );
+
+  const dropAnimation: DropAnimation = {
+    duration: 180,
+    easing: "cubic-bezier(0.25, 1, 0.5, 1)",
+    sideEffects: defaultDropAnimationSideEffects({
+      styles: {
+        active: {
+          opacity: "0.25",
+        },
+      },
+    }),
+  };
 
   useEffect(() => {
     if (!form) return;
@@ -482,18 +508,19 @@ export function FormBuilderPage({
             },
           ];
         } else {
-          // Non-booking questions never land inside a booking section; a
-          // booking-section drop target falls back to the last content section.
+          // Non-booking questions never land inside a locked section
+          // (booking or confirmation); a locked-section drop target falls
+          // back to the last unlocked content section.
           let targetIndex = -1;
           if (sectionId) {
             const idx = prev.findIndex((s) => s.id === sectionId);
-            if (idx >= 0 && prev[idx].sectionType !== "booking") {
+            if (idx >= 0 && !isQuestionDropLockedSection(prev[idx])) {
               targetIndex = idx;
             }
           }
           if (targetIndex === -1) {
             for (let i = prev.length - 1; i >= 0; i -= 1) {
-              if (prev[i].sectionType !== "booking") {
+              if (!isQuestionDropLockedSection(prev[i])) {
                 targetIndex = i;
                 break;
               }
@@ -613,6 +640,27 @@ export function FormBuilderPage({
     );
   }, []);
 
+  const isAssessmentBookingForm = form?.type === "assessment_booking";
+  const isJobBookingForm = form?.type === "job_booking";
+
+  const isBookingActionQuestionType = useCallback((type: string) => {
+    const normalized = normalizeFormQuestionType(type);
+    return (
+      normalized === FormQuestionType.JobBooking ||
+      normalized === FormQuestionType.AssessmentBooking
+    );
+  }, []);
+
+  const isJobBookingQuestionType = useCallback((type: string) => {
+    return normalizeFormQuestionType(type) === FormQuestionType.JobBooking;
+  }, []);
+
+  const isAssessmentBookingQuestionType = useCallback((type: string) => {
+    return (
+      normalizeFormQuestionType(type) === FormQuestionType.AssessmentBooking
+    );
+  }, []);
+
   const removeSelectServiceAndDependentBooking = useCallback(
     (target: { sectionId: string; questionId?: string }) => {
       setSections(
@@ -620,10 +668,7 @@ export function FormBuilderPage({
           prev
             .map((section) => {
               const nextQuestions = section.questions.filter((q) => {
-                if (
-                  normalizeFormQuestionType(q.type) ===
-                  FormQuestionType.JobBooking
-                ) {
+                if (isBookingActionQuestionType(q.type)) {
                   return false;
                 }
                 if (section.id === target.sectionId && target.questionId) {
@@ -650,7 +695,40 @@ export function FormBuilderPage({
       setFocusedQuestion(null);
       setFocusedSection(null);
     },
-    [],
+    [isBookingActionQuestionType],
+  );
+
+  const removeAddressAndDependentBooking = useCallback(
+    (target: {
+      sectionId: string;
+      questionId: string;
+      formKind: "job" | "assessment";
+    }) => {
+      const isDependent =
+        target.formKind === "job"
+          ? isJobBookingQuestionType
+          : isAssessmentBookingQuestionType;
+      setSections((prev) => {
+        const next = prev.map((section) => ({
+          ...section,
+          questions: section.questions.filter((q) => {
+            if (section.id === target.sectionId && q.id === target.questionId) {
+              return false;
+            }
+            return !isDependent(q.type);
+          }),
+        }));
+        setFocusedQuestion((focused) => {
+          if (!focused) return null;
+          const stillExists = next.some((section) =>
+            section.questions.some((q) => q.id === focused.questionId),
+          );
+          return stillExists ? focused : null;
+        });
+        return next;
+      });
+    },
+    [isAssessmentBookingQuestionType, isJobBookingQuestionType],
   );
 
   const deleteSection = useCallback(
@@ -690,6 +768,27 @@ export function FormBuilderPage({
           setPendingSelectServiceDelete({ sectionId, questionId });
           return prev;
         }
+        if (
+          question &&
+          normalizeFormQuestionType(question.type) === FormQuestionType.Address
+        ) {
+          if (isAssessmentBookingForm) {
+            setPendingAddressDelete({
+              sectionId,
+              questionId,
+              formKind: "assessment",
+            });
+            return prev;
+          }
+          if (isJobBookingForm) {
+            setPendingAddressDelete({
+              sectionId,
+              questionId,
+              formKind: "job",
+            });
+            return prev;
+          }
+        }
         if (question && !question.isDeletable) {
           return prev;
         }
@@ -712,7 +811,7 @@ export function FormBuilderPage({
         prev?.questionId === questionId ? null : prev,
       );
     },
-    [hasJobBookingQuestion],
+    [hasJobBookingQuestion, isAssessmentBookingForm, isJobBookingForm],
   );
 
   const handleQuestionFocusIn = useCallback(
@@ -1042,6 +1141,7 @@ export function FormBuilderPage({
     setActiveSectionDrag(null);
     setActiveQuestionDrag(null);
     setIsDraggingAddSection(false);
+    resetFormBuilderDndCollisionState();
 
     if (String(event.active.id) === ADD_SECTION_DRAG_ID) {
       if (!event.over) return;
@@ -1180,7 +1280,7 @@ export function FormBuilderPage({
         index: number,
       ): FormSection[] => {
         const targetSection = prev.find((s) => s.id === targetSectionId);
-        if (!targetSection) {
+        if (!targetSection || isQuestionDropLockedSection(targetSection)) {
           sourceSection.questions.splice(qIdx, 0, ...movedBlock);
           return [...prev];
         }
@@ -1224,7 +1324,7 @@ export function FormBuilderPage({
         }
 
         const targetSection = prev.find((s) => s.id === overQuestion.sectionId);
-        if (targetSection) {
+        if (targetSection && !isQuestionDropLockedSection(targetSection)) {
           const newQIdx = targetSection.questions.findIndex(
             (q) => q.id === overQuestion.questionId,
           );
@@ -1243,7 +1343,7 @@ export function FormBuilderPage({
 
       if (overSectionPalette) {
         const targetSection = prev.find((s) => s.id === overSectionPalette);
-        if (targetSection) {
+        if (targetSection && !isQuestionDropLockedSection(targetSection)) {
           targetSection.questions.push(...movedBlock);
           return prev.map((s) => {
             if (s.id === sourceSection!.id) return { ...sourceSection! };
@@ -1263,6 +1363,7 @@ export function FormBuilderPage({
     setActiveSectionDrag(null);
     setActiveQuestionDrag(null);
     setIsDraggingAddSection(false);
+    resetFormBuilderDndCollisionState();
   };
 
   const numericId = (
@@ -1297,19 +1398,40 @@ export function FormBuilderPage({
             };
             const normalizedType = normalizeFormQuestionType(q.type);
             if (normalizedType === FormQuestionType.LeadSource) {
-              question.options = q.options.map((o, optionIndex) => {
-                const optionId = numericId(o.id);
-                const leadSourceId = o.lead_source_id ?? optionId ?? undefined;
-                const option: FormStructureQuestionOptionPayload = {
-                  label: o.label,
-                  lead_source_id: leadSourceId,
+              question.options = q.options
+                .map((o) => {
+                  const isNewClientOption =
+                    typeof o.id === "string" && o.id.startsWith("new-ls-");
+                  const persistedOptionId = isNewClientOption
+                    ? null
+                    : (numericId(o.id) ?? null);
+
+                  const leadSourceIdFromField =
+                    o.lead_source_id != null &&
+                    Number.isFinite(Number(o.lead_source_id)) &&
+                    Number(o.lead_source_id) > 0
+                      ? Number(o.lead_source_id)
+                      : undefined;
+                  const leadSourceIdFromNewId = isNewClientOption
+                    ? numericId(o.id.slice("new-ls-".length))
+                    : undefined;
+                  const leadSourceId =
+                    leadSourceIdFromField ?? leadSourceIdFromNewId;
+                  if (leadSourceId == null) return null;
+
+                  return {
+                    id: persistedOptionId,
+                    label: o.label,
+                    lead_source_id: leadSourceId,
+                  };
+                })
+                .filter(
+                  (o): o is NonNullable<typeof o> => o != null,
+                )
+                .map((o, optionIndex) => ({
+                  ...o,
                   sort_order: optionIndex,
-                };
-                if (optionId !== undefined && optionId !== leadSourceId) {
-                  option.id = optionId;
-                }
-                return option;
-              });
+                }));
             } else if (questionTypeUsesOptions(normalizedType)) {
               question.options = q.options.map((o, optionIndex) => {
                 const option: FormStructureQuestionOptionPayload = {
@@ -1588,6 +1710,13 @@ export function FormBuilderPage({
         <DndContext
           sensors={sensors}
           collisionDetection={formBuilderCollisionDetection}
+          measuring={{
+            droppable: { strategy: MeasuringStrategy.Always },
+          }}
+          autoScroll={{
+            threshold: { x: 0.12, y: 0.12 },
+            acceleration: 12,
+          }}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
@@ -1652,9 +1781,9 @@ export function FormBuilderPage({
             />
           </div>
 
-          <DragOverlay dropAnimation={null}>
+          <DragOverlay dropAnimation={dropAnimation} style={{ cursor: "grabbing" }}>
             {isDraggingAddSection ? (
-              <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-md text-sm font-medium text-[#374151]">
+              <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-lg text-sm font-medium text-[#374151] scale-[1.02]">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
                   <FiLayout size={16} />
                 </span>
@@ -1666,17 +1795,34 @@ export function FormBuilderPage({
                 </span>
               </div>
             ) : overlayItem ? (
-              <PaletteDragPreview item={overlayItem} />
+              <div className="scale-[1.02] shadow-lg rounded-lg">
+                <PaletteDragPreview item={overlayItem} />
+              </div>
             ) : activeSectionDrag ? (
-              <div className="rounded-lg border border-[#15803D] bg-white px-4 py-2.5 shadow-md text-sm font-semibold text-[#111827]">
+              <div className="rounded-lg border border-[#15803D] bg-white px-4 py-2.5 shadow-lg text-sm font-semibold text-[#111827] scale-[1.02]">
                 {sections.find((s) => s.id === activeSectionDrag)?.title ?? ""}
               </div>
             ) : activeQuestionDrag ? (
-              <div className="rounded-lg border border-[#15803D] bg-white px-3 py-2 shadow-md text-sm text-[#374151]">
-                {sections
-                  .flatMap((s) => s.questions)
-                  .find((q) => q.id === activeQuestionDrag)?.questionTitle ??
-                  ""}
+              <div className="rounded-lg border border-[#15803D] bg-white px-3 py-2 shadow-lg text-sm text-[#374151] scale-[1.02]">
+                {(() => {
+                  const allQuestions = sections.flatMap((s) => s.questions);
+                  const qIndex = allQuestions.findIndex(
+                    (q) => q.id === activeQuestionDrag,
+                  );
+                  const question = allQuestions[qIndex];
+                  if (!question) return "";
+                  const next = allQuestions[qIndex + 1];
+                  const isPair =
+                    normalizeFormQuestionType(question.type) ===
+                      FormQuestionType.FirstName &&
+                    next != null &&
+                    normalizeFormQuestionType(next.type) ===
+                      FormQuestionType.LastName;
+                  if (isPair) {
+                    return `${question.questionTitle} / ${next.questionTitle}`;
+                  }
+                  return question.questionTitle;
+                })()}
               </div>
             ) : null}
           </DragOverlay>
@@ -1685,7 +1831,7 @@ export function FormBuilderPage({
         <div className="flex flex-1 min-h-0 overflow-hidden">
           <div
             className={`flex-1 flex justify-center items-start ${
-              viewMode === "mobile" ? "p-4 sm:p-6" : "p-6 md:p-10"
+              viewMode === "mobile" ? "p-6 sm:p-6" : "p-6 md:p-10"
             } bg-[#F9FAFB] overflow-y-auto min-w-0`}
           >
             <FormBuilderPublicPreview
@@ -1731,6 +1877,69 @@ export function FormBuilderPage({
                 id: "settings.requestsBookings.deleteSelectServices.dependentDateTime",
               })}
             </li>
+          </ul>
+        </div>
+      </DeleteConfirmationModal>
+      <DeleteConfirmationModal
+        isOpen={!!pendingAddressDelete}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.deleteAddress.title",
+        })}
+        maxWidth="480px"
+        onConfirm={() => {
+          if (pendingAddressDelete) {
+            removeAddressAndDependentBooking(pendingAddressDelete);
+          }
+          setPendingAddressDelete(null);
+        }}
+        onClose={() => setPendingAddressDelete(null)}
+        cancelLabel={intl.formatMessage({
+          id: "settings.requestsBookings.deleteAddress.cancel",
+        })}
+        confirmLabel={intl.formatMessage({
+          id: "settings.requestsBookings.deleteAddress.confirm",
+        })}
+      >
+        <div className="flex flex-col gap-3 text-sm text-[#374151]">
+          {pendingAddressDelete?.formKind === "assessment" ? (
+            <p>
+              {intl.formatMessage({
+                id: "settings.requestsBookings.deleteAddress.warning",
+              })}
+            </p>
+          ) : null}
+          <p>
+            {intl.formatMessage({
+              id: "settings.requestsBookings.deleteAddress.dependentIntro",
+            })}
+          </p>
+          <ul className="m-0 list-disc ps-5">
+            {(() => {
+              const dependentTypeCheck =
+                pendingAddressDelete?.formKind === "job"
+                  ? isJobBookingQuestionType
+                  : isAssessmentBookingQuestionType;
+              const dependents = sections
+                .flatMap((s) => s.questions)
+                .filter((q) => dependentTypeCheck(q.type));
+              if (dependents.length === 0) {
+                return (
+                  <li>
+                    {intl.formatMessage({
+                      id: "settings.requestsBookings.deleteAddress.dependentDateTime",
+                    })}
+                  </li>
+                );
+              }
+              return dependents.map((q) => (
+                <li key={q.id}>
+                  {q.questionTitle.trim() ||
+                    intl.formatMessage({
+                      id: "settings.requestsBookings.deleteAddress.dependentDateTime",
+                    })}
+                </li>
+              ));
+            })()}
           </ul>
         </div>
       </DeleteConfirmationModal>

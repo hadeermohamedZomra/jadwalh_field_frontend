@@ -31,16 +31,10 @@ export function FormBuilderConfirmationPreview({
       {!useRedirect ? (
         <div className="px-6 pb-8 pt-5 text-center">
           <p className="text-base font-semibold text-[#1E3A5F] break-words">
-            {title ||
-              intl.formatMessage({
-                id: "settings.requestsBookings.confirmation.defaultTitle",
-              })}
+            {title}
           </p>
           <p className="mt-2 text-sm text-[#6B7280] break-words whitespace-pre-line">
-            {description ||
-              intl.formatMessage({
-                id: "settings.requestsBookings.confirmation.defaultDescription",
-              })}
+            {description}
           </p>
         </div>
       ) : (

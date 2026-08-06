@@ -27,6 +27,7 @@ import {
   parsePaletteDragId,
   parseQuestionSortId,
   parseSectionSortId,
+  isQuestionDropLockedSection,
 } from "./form-builder-dnd";
 import {
   FormBuilderCanvasQuestionBlock,
@@ -135,7 +136,7 @@ interface FormBuilderCanvasProps {
 }
 
 const DROP_PLACEHOLDER_BASE =
-  "w-full rounded-lg border border-dashed py-8 px-4 text-center text-sm transition-colors";
+  "w-full rounded-lg border border-dashed py-6 px-4 text-center text-sm pointer-events-none shadow-sm";
 
 function DropPlaceholder({ label }: { label: string }) {
   return (
@@ -252,16 +253,16 @@ export function FormBuilderCanvas({
         </div>
       ) : (
         <div className="flex flex-col gap-0">
+          <SectionGapDropZone
+            index={0}
+            onAdd={() => onAddSection(0)}
+          />
           <SortableContext
             items={sections.map((s) => sectionSortId(s.id))}
             strategy={verticalListSortingStrategy}
           >
             {sections.map((section, sectionIndex) => (
               <Fragment key={section.id}>
-                <SectionGapDropZone
-                  index={sectionIndex}
-                  onAdd={() => onAddSection(sectionIndex)}
-                />
                 <SortableSection
                   section={section}
                   sectionIndex={sectionIndex}
@@ -293,13 +294,13 @@ export function FormBuilderCanvas({
                     onPendingSectionTitleEditConsumed
                   }
                 />
+                <SectionGapDropZone
+                  index={sectionIndex + 1}
+                  onAdd={() => onAddSection(sectionIndex + 1)}
+                />
               </Fragment>
             ))}
           </SortableContext>
-          <SectionGapDropZone
-            index={sections.length}
-            onAdd={() => onAddSection(sections.length)}
-          />
         </div>
       )}
       <FormBuilderConfirmationCanvasBlock
@@ -320,39 +321,40 @@ function SectionGapDropZone({
 }) {
   const intl = useIntl();
   const sectionDragActive = useSectionDragActive();
+  const { over } = useDndContext();
   const { setNodeRef, isOver } = useDroppable({
     id: sectionGapId(index),
-    disabled: !sectionDragActive,
   });
   const [hovered, setHovered] = useState(false);
-
-  if (sectionDragActive) {
-    return (
-      <div
-        ref={setNodeRef}
-        className={`w-full ${isOver ? "py-1.5" : "flex min-h-[32px] items-center py-1.5"}`}
-      >
-        {isOver ? (
-          <DropPlaceholder
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.dragDropSectionsPlaceholder",
-            })}
-          />
-        ) : (
-          <div className="h-px w-full bg-transparent" aria-hidden />
-        )}
-      </div>
-    );
-  }
+  const gapId = sectionGapId(index);
+  const showPlaceholder =
+    sectionDragActive &&
+    (isOver || (over != null && String(over.id) === gapId));
 
   return (
     <div
-      className="relative flex items-center"
-      style={{ height: "48px" }}
+      ref={setNodeRef}
+      className={
+        sectionDragActive
+          ? "relative w-full min-h-[14px] py-1"
+          : "relative flex h-12 items-center"
+      }
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {hovered ? (
+      {sectionDragActive ? (
+        showPlaceholder ? (
+          <div className="relative z-20 w-full">
+            <DropPlaceholder
+              label={intl.formatMessage({
+                id: "settings.requestsBookings.dragDropSectionsPlaceholder",
+              })}
+            />
+          </div>
+        ) : (
+          <div className="h-px w-full bg-transparent" aria-hidden />
+        )
+      ) : hovered ? (
         <button
           type="button"
           onClick={onAdd}
@@ -375,30 +377,46 @@ function SectionGapDropZone({
 function QuestionGapDropZone({
   sectionId,
   index,
+  disabled = false,
 }: {
   sectionId: string;
   index: number;
+  disabled?: boolean;
 }) {
   const intl = useIntl();
   const questionDragActive = useQuestionDragActive();
+  const { over } = useDndContext();
+  const gapId = questionGapId(sectionId, index);
   const { setNodeRef, isOver } = useDroppable({
-    id: questionGapId(sectionId, index),
-    disabled: !questionDragActive,
+    id: gapId,
+    disabled,
   });
+  const showPlaceholder =
+    !disabled &&
+    questionDragActive &&
+    (isOver || (over != null && String(over.id) === gapId));
 
-  if (!questionDragActive) return null;
+  if (disabled) {
+    return null;
+  }
+
+  if (!questionDragActive) {
+    return <div ref={setNodeRef} className="h-0 w-full overflow-hidden" />;
+  }
 
   return (
     <div
       ref={setNodeRef}
-      className={`w-full ${isOver ? "py-1.5" : "flex min-h-[32px] items-center py-1.5"}`}
+      className={`relative w-full ${index === 0 ? "min-h-[20px] py-1.5" : "min-h-[12px] py-1"}`}
     >
-      {isOver ? (
-        <DropPlaceholder
-          label={intl.formatMessage({
-            id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-          })}
-        />
+      {showPlaceholder ? (
+        <div className="relative z-20 w-full">
+          <DropPlaceholder
+            label={intl.formatMessage({
+              id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+            })}
+          />
+        </div>
       ) : (
         <div className="h-px w-full bg-transparent" aria-hidden />
       )}
@@ -599,6 +617,7 @@ function SortableSection({
   const questionDragActive = useQuestionDragActive();
   const sectionDragActive = useSectionDragActive();
   const isBookingSection = section.sectionType === "booking";
+  const acceptsQuestionDrops = !isQuestionDropLockedSection(section);
   const sectionFocusMode: SectionFocusMode =
     focusedSection?.sectionId === section.id ? focusedSection.mode : "none";
   const [editingTitle, setEditingTitle] = useState(false);
@@ -607,8 +626,11 @@ function SortableSection({
 
   const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppable({
     id: sectionDropId(section.id),
-    // Only empty sections accept whole-section drops; otherwise gaps own targeting.
-    disabled: sectionDragActive || section.questions.length > 0,
+    // Only empty unlocked sections accept whole-section drops; otherwise gaps own targeting.
+    disabled:
+      !acceptsQuestionDrops ||
+      sectionDragActive ||
+      section.questions.length > 0,
   });
 
   const {
@@ -618,7 +640,6 @@ function SortableSection({
     transform: sectionTransform,
     transition: sectionTransition,
     isDragging: isSectionDragging,
-    isOver: isSectionSortOver,
   } = useSortable({
     id: sectionSortId(section.id),
     data: { type: "section" },
@@ -639,17 +660,6 @@ function SortableSection({
       <RxDragHandleDots2 size={16} />
     </button>
   );
-
-  const sectionInsertPlaceholder =
-    isSectionSortOver && !isSectionDragging ? (
-      <div className="w-full py-1.5">
-        <DropPlaceholder
-          label={intl.formatMessage({
-            id: "settings.requestsBookings.dragDropSectionsPlaceholder",
-          })}
-        />
-      </div>
-    ) : null;
 
   useEffect(() => {
     if (!editingTitle) {
@@ -689,7 +699,7 @@ function SortableSection({
   };
 
   const emptySectionPlaceholder =
-    questionDragActive && isDropOver ? (
+    questionDragActive && acceptsQuestionDrops && isDropOver ? (
       <DropPlaceholder
         label={intl.formatMessage({
           id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
@@ -845,13 +855,13 @@ function SortableSection({
                       <QuestionGapDropZone
                         sectionId={section.id}
                         index={qIndex}
+                        disabled={!acceptsQuestionDrops}
                       />
                       <SortablePairRow
                         sectionId={section.id}
                         first={q}
                         last={nextQuestion}
                         focusMode={pairFocusMode}
-                        stacked={questionDragActive}
                         canDeleteFirst={canDeleteQuestion(section.id, q.id)}
                         canDeleteLast={canDeleteQuestion(
                           section.id,
@@ -886,6 +896,7 @@ function SortableSection({
                     <QuestionGapDropZone
                       sectionId={section.id}
                       index={qIndex}
+                      disabled={!acceptsQuestionDrops}
                     />
                     {renderQuestionRow(q)}
                   </Fragment>
@@ -894,6 +905,7 @@ function SortableSection({
               <QuestionGapDropZone
                 sectionId={section.id}
                 index={section.questions.length}
+                disabled={!acceptsQuestionDrops}
               />
             </div>
           </SortableContext>
@@ -922,9 +934,8 @@ function SortableSection({
             : CSS.Translate.toString(sectionTransform),
           transition: isSectionDragging ? undefined : sectionTransition,
         }}
-        className={`group/section relative py-2 ${isSectionDragging ? "opacity-40" : ""}`}
+        className={`group/section relative py-2 ${isSectionDragging ? "opacity-25" : ""}`}
       >
-        {sectionInsertPlaceholder}
         {sectionDragHandle}
         <div
           role="button"
@@ -955,9 +966,8 @@ function SortableSection({
           : CSS.Translate.toString(sectionTransform),
         transition: isSectionDragging ? undefined : sectionTransition,
       }}
-      className={`relative py-2 ${isSectionDragging ? "opacity-40" : ""}`}
+      className={`relative py-2 ${isSectionDragging ? "opacity-25" : ""}`}
     >
-      {sectionInsertPlaceholder}
       <div className="group/section relative">
         {sectionDragHandle}
         {sectionCard}
@@ -999,7 +1009,6 @@ function SortableQuestionRow({
   canDelete: boolean;
   onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
 }) {
-  const intl = useIntl();
   const bookingQuestion = isBookingActionType(question.type);
   const {
     attributes,
@@ -1008,7 +1017,6 @@ function SortableQuestionRow({
     transform,
     transition,
     isDragging,
-    isOver,
   } = useSortable({
     id: questionSortId(sectionId, question.id),
     data: { type: "question" },
@@ -1023,19 +1031,10 @@ function SortableQuestionRow({
 
   return (
     <div onMouseDown={(e) => e.stopPropagation()}>
-      {isOver && !isDragging ? (
-        <div className="w-full py-1.5">
-          <DropPlaceholder
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-            })}
-          />
-        </div>
-      ) : null}
       <div
         ref={setNodeRef}
         style={style}
-        className={isDragging ? "opacity-40" : undefined}
+        className={isDragging ? "opacity-25" : undefined}
       >
         <FormBuilderCanvasQuestionBlock
           question={question}
@@ -1066,7 +1065,6 @@ function SortablePairRow({
   first,
   last,
   focusMode,
-  stacked,
   canDeleteFirst,
   canDeleteLast,
   onFocusIn,
@@ -1077,7 +1075,6 @@ function SortablePairRow({
   first: FormBuilderCanvasQuestion;
   last: FormBuilderCanvasQuestion;
   focusMode: QuestionFocusMode;
-  stacked: boolean;
   canDeleteFirst: boolean;
   canDeleteLast: boolean;
   onFocusIn: () => void;
@@ -1095,7 +1092,6 @@ function SortablePairRow({
     transform,
     transition,
     isDragging,
-    isOver,
   } = useSortable({
     id: questionSortId(sectionId, first.id),
     data: { type: "question" },
@@ -1157,25 +1153,15 @@ function SortablePairRow({
     />
   );
 
-  const columnsClass = `min-w-0 w-full gap-3 ${
-    stacked ? "flex flex-col" : "grid grid-cols-1 md:grid-cols-2"
-  }`;
+  const columnsClass =
+    "min-w-0 w-full gap-3 grid grid-cols-1 md:grid-cols-2";
 
   const shell = (inner: ReactNode) => (
     <div onMouseDown={(e) => e.stopPropagation()}>
-      {isOver && !isDragging ? (
-        <div className="w-full py-1.5">
-          <DropPlaceholder
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-            })}
-          />
-        </div>
-      ) : null}
       <div
         ref={setNodeRef}
         style={style}
-        className={isDragging ? "opacity-40" : undefined}
+        className={isDragging ? "opacity-25" : undefined}
       >
         {inner}
       </div>

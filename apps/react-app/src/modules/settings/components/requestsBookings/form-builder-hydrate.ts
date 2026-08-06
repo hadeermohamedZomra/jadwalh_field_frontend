@@ -59,12 +59,21 @@ function mapApiOptions(
   const type = normalizeFormQuestionType(question.type);
   const rawOptions = Array.isArray(question.options) ? question.options : [];
   if (rawOptions.length > 0) {
-    return rawOptions.map((o, index) => ({
-      id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
-      label: String(o.label ?? o.value ?? o.title ?? ""),
-      lead_source_id:
-        o.lead_source_id != null ? Number(o.lead_source_id) : undefined,
-    }));
+    return rawOptions.map((o, index) => {
+      const option: FormQuestionOption = {
+        id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
+        label: String(o.label ?? o.value ?? o.title ?? ""),
+      };
+      if (type === FormQuestionType.LeadSource) {
+        option.lead_source_id =
+          o.lead_source_id != null && Number(o.lead_source_id) > 0
+            ? Number(o.lead_source_id)
+            : undefined;
+      } else if (o.lead_source_id != null && Number(o.lead_source_id) > 0) {
+        option.lead_source_id = Number(o.lead_source_id);
+      }
+      return option;
+    });
   }
   if (questionTypeUsesOptions(type)) {
     return createDefaultQuestionOptions(intl, type);

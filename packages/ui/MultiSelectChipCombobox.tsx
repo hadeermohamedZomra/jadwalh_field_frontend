@@ -11,7 +11,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { HiXMark } from "react-icons/hi2";
-import { useAnchoredDropdownPosition } from "./useAnchoredDropdownPosition";
+import { getAnchoredDropdownStyle, useAnchoredDropdownPosition } from "./useAnchoredDropdownPosition";
 
 export interface MultiSelectChipComboboxChip {
   id: string;
@@ -358,12 +358,8 @@ export function MultiSelectChipCombobox({
         ref={dropdownRef}
         className="rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
         style={{
-          position: "fixed",
-          top: portalRect.top,
-          left: portalRect.left,
-          width: portalRect.width,
+          ...getAnchoredDropdownStyle(portalRect),
           zIndex: PORTAL_Z,
-          maxHeight: portalRect.maxHeight,
           overflowY: "auto",
         }}
         data-multi-select-chip-combobox-portal=""

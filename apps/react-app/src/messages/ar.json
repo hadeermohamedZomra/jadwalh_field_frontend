@@ -3050,5 +3050,11 @@
   "settings.requestsBookings.deleteSelectServices.message": "الأسئلة التالية تعتمد على اختيار خدماتك وسيتم حذفها أيضًا:",
   "settings.requestsBookings.deleteSelectServices.dependentDateTime": "اختيار تاريخ ووقت",
   "settings.requestsBookings.deleteSelectServices.confirm": "حذف",
-  "settings.requestsBookings.deleteSelectServices.cancel": "إلغاء"
+  "settings.requestsBookings.deleteSelectServices.cancel": "إلغاء",
+  "settings.requestsBookings.deleteAddress.title": "حذف عنوان الشارع",
+  "settings.requestsBookings.deleteAddress.warning": "إزالة عنوان الشارع ستحوّل النموذج إلى نموذج طلب. لن يظهر نموذج الحجز في بوابة العميل بعد الآن",
+  "settings.requestsBookings.deleteAddress.dependentIntro": "الأسئلة التالية تعتمد على عنوان الشارع وسيتم حذفها أيضًا:",
+  "settings.requestsBookings.deleteAddress.dependentDateTime": "اختيار تاريخ ووقت",
+  "settings.requestsBookings.deleteAddress.confirm": "حذف",
+  "settings.requestsBookings.deleteAddress.cancel": "إلغاء"
 }

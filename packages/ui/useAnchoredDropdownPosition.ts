@@ -3,6 +3,7 @@ import {
   useEffect,
   useLayoutEffect,
   useState,
+  type CSSProperties,
   type RefObject,
 } from "react";
 
@@ -10,7 +11,16 @@ export type DropdownPlacement = "below" | "above";
 
 export interface AnchoredDropdownRect {
   left: number;
+  /**
+   * Distance from the viewport top. Used when `placement` is `"below"`.
+   * When `"above"`, prefer `bottom` so short panels sit flush against the anchor.
+   */
   top: number;
+  /**
+   * Distance from the viewport bottom. Used when `placement` is `"above"` so the
+   * panel's bottom edge pins to the anchor regardless of content height.
+   */
+  bottom: number;
   width: number;
   maxHeight: number;
   placement: DropdownPlacement;
@@ -57,6 +67,26 @@ export function getScrollableAncestors(element: HTMLElement | null): HTMLElement
 }
 
 /**
+ * Fixed-position styles for a portaled anchored dropdown.
+ * Uses `bottom` when placed above so content shorter than `maxHeight` still
+ * sits flush against the trigger (not floating with a gap).
+ */
+export function getAnchoredDropdownStyle(
+  rect: AnchoredDropdownRect,
+): CSSProperties {
+  const base: CSSProperties = {
+    position: "fixed",
+    left: rect.left,
+    width: rect.width,
+    maxHeight: rect.maxHeight,
+  };
+  if (rect.placement === "above") {
+    return { ...base, bottom: rect.bottom, top: "auto" };
+  }
+  return { ...base, top: rect.top, bottom: "auto" };
+}
+
+/**
  * Computes a `position: fixed` rect for a portaled dropdown that stays inside
  * the **visual viewport** — the area not covered by the iOS/Android virtual
  * keyboard.
@@ -68,6 +98,8 @@ export function getScrollableAncestors(element: HTMLElement | null): HTMLElement
  *    when the keyboard is open and the field sits low in a bottom sheet).
  *  - Clamps `maxHeight` to the available space so the list scrolls internally
  *    and every option stays reachable.
+ *  - When opening above, exposes CSS `bottom` so the panel pins to the trigger
+ *    even if content is shorter than `maxHeight`.
  *  - Repositions live on viewport resize/scroll and on scroll of modal bodies.
  *
  * Returns `null` while closed or before the anchor has been measured.
@@ -109,13 +141,18 @@ export function useAnchoredDropdownPosition({
       ? {
           left: anchorRect.left,
           top: anchorRect.bottom + gap,
+          // Unused when below; keep a stable number for equality checks.
+          bottom: 0,
           width: anchorRect.width,
           maxHeight,
           placement: "below",
         }
       : {
           left: anchorRect.left,
-          top: anchorRect.top - gap - maxHeight,
+          // Unused when above (consumers should use `bottom` / getAnchoredDropdownStyle).
+          top: 0,
+          // Pin the panel's bottom edge just above the anchor, independent of content height.
+          bottom: window.innerHeight - anchorRect.top + gap,
           width: anchorRect.width,
           maxHeight,
           placement: "above",
@@ -125,6 +162,7 @@ export function useAnchoredDropdownPosition({
       prev &&
       prev.left === next.left &&
       prev.top === next.top &&
+      prev.bottom === next.bottom &&
       prev.width === next.width &&
       prev.maxHeight === next.maxHeight &&
       prev.placement === next.placement
