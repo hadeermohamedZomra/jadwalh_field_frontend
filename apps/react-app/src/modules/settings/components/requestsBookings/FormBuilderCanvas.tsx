@@ -41,11 +41,12 @@ import {
   FormQuestionType,
   normalizeFormQuestionType,
 } from "./form-question-type-enum";
+import { isBookingActionType } from "./form-builder-catalog";
 import { FormBuilderConfirmationCanvasBlock } from "./FormBuilderConfirmationCanvasBlock";
 import { QuestionTitleHeading } from "./FormBuilderQuestionChrome";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
-import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
+import type { FormBuilderBookableUser } from "./form-builder-action-question-shared";
 
 export type SectionFocusMode = "none" | "in" | "out";
 
@@ -112,6 +113,11 @@ interface FormBuilderCanvasProps {
     questionId: string,
     users: FormBuilderBookableUser[],
   ) => void;
+  onQuestionSettingsChange: (
+    sectionId: string,
+    questionId: string,
+    settings: unknown,
+  ) => void;
   canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
   onLeadSourceOptionsChange: (
     sectionId: string,
@@ -177,6 +183,7 @@ export function FormBuilderCanvas({
   onAddQuestionOption,
   onProductsChange,
   onBookableUsersChange,
+  onQuestionSettingsChange,
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
@@ -274,6 +281,7 @@ export function FormBuilderCanvas({
                   onAddQuestionOption={onAddQuestionOption}
                   onProductsChange={onProductsChange}
                   onBookableUsersChange={onBookableUsersChange}
+                  onQuestionSettingsChange={onQuestionSettingsChange}
                   canDeleteQuestion={canDeleteQuestion}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                   onCanvasBackgroundClick={onCanvasBackgroundClick}
@@ -572,6 +580,11 @@ function SortableSection({
     questionId: string,
     users: FormBuilderBookableUser[],
   ) => void;
+  onQuestionSettingsChange: (
+    sectionId: string,
+    questionId: string,
+    settings: unknown,
+  ) => void;
   canDeleteQuestion: (sectionId: string, questionId: string) => boolean;
   onLeadSourceOptionsChange: (
     sectionId: string,
@@ -585,6 +598,7 @@ function SortableSection({
   const intl = useIntl();
   const questionDragActive = useQuestionDragActive();
   const sectionDragActive = useSectionDragActive();
+  const isBookingSection = section.sectionType === "booking";
   const sectionFocusMode: SectionFocusMode =
     focusedSection?.sectionId === section.id ? focusedSection.mode : "none";
   const [editingTitle, setEditingTitle] = useState(false);
@@ -608,10 +622,11 @@ function SortableSection({
   } = useSortable({
     id: sectionSortId(section.id),
     data: { type: "section" },
+    disabled: isBookingSection,
     animateLayoutChanges: () => false,
   });
 
-  const sectionDragHandle = (
+  const sectionDragHandle = isBookingSection ? null : (
     <button
       type="button"
       className="absolute left-1/2 -top-3 z-10 flex h-6 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] shadow-sm cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
@@ -688,8 +703,9 @@ function SortableSection({
       </p>
     );
 
-  const canMoveSectionUp = sectionIndex > 0;
-  const canMoveSectionDown = sectionIndex < sectionCount - 1;
+  const canMoveSectionUp = !isBookingSection && sectionIndex > 0;
+  const canMoveSectionDown =
+    !isBookingSection && sectionIndex < sectionCount - 1;
 
   const renderQuestionRow = (question: FormBuilderCanvasQuestion) => (
     <SortableQuestionRow
@@ -721,6 +737,9 @@ function SortableSection({
       }
       onBookableUsersChange={(users) =>
         onBookableUsersChange(section.id, question.id, users)
+      }
+      onQuestionSettingsChange={(settings) =>
+        onQuestionSettingsChange(section.id, question.id, settings)
       }
       canDelete={canDeleteQuestion(section.id, question.id)}
       onLeadSourceOptionsChange={(options) =>
@@ -960,6 +979,7 @@ function SortableQuestionRow({
   onAddOption,
   onProductsChange,
   onBookableUsersChange,
+  onQuestionSettingsChange,
   canDelete,
   onLeadSourceOptionsChange,
 }: {
@@ -975,10 +995,12 @@ function SortableQuestionRow({
   onAddOption: () => void;
   onProductsChange: (products: ProductServiceItem[]) => void;
   onBookableUsersChange: (users: FormBuilderBookableUser[]) => void;
+  onQuestionSettingsChange: (settings: unknown) => void;
   canDelete: boolean;
   onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
 }) {
   const intl = useIntl();
+  const bookingQuestion = isBookingActionType(question.type);
   const {
     attributes,
     listeners,
@@ -990,6 +1012,7 @@ function SortableQuestionRow({
   } = useSortable({
     id: questionSortId(sectionId, question.id),
     data: { type: "question" },
+    disabled: bookingQuestion,
     animateLayoutChanges: () => false,
   });
 
@@ -1027,6 +1050,7 @@ function SortableQuestionRow({
           onAddOption={onAddOption}
           onProductsChange={onProductsChange}
           onBookableUsersChange={onBookableUsersChange}
+          onQuestionSettingsChange={onQuestionSettingsChange}
           canDelete={canDelete}
           onLeadSourceOptionsChange={onLeadSourceOptionsChange}
           sortableListeners={listeners}

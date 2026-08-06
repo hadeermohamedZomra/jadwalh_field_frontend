@@ -1,6 +1,5 @@
 import { useIntl } from "react-intl";
 import { FormLabel, SyncfusionInput } from "@jadwalh-field/ui";
-import type { ReactNode } from "react";
 import {
   AddressFieldKey,
   resolveAddressFieldKeys,

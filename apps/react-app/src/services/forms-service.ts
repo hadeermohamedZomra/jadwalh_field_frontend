@@ -58,8 +58,8 @@ export interface FormQuestionDetail {
   is_deletable?: boolean;
   settings?: unknown;
   options?: FormQuestionOptionDetail[];
-  products?: number[];
-  bookable_users?: number[];
+  products?: unknown[];
+  bookable_users?: unknown[];
 }
 
 export interface FormSectionDetail {
@@ -257,7 +257,10 @@ function normalizeFormDetail(raw: unknown): FormDetail {
         title: String(secRaw.title ?? ""),
         section_type: secRaw.section_type != null ? String(secRaw.section_type) : undefined,
         sort_order: secRaw.sort_order != null ? Number(secRaw.sort_order) : undefined,
-        is_deletable: secRaw.is_deletable === true || secRaw.is_deletable === 1,
+        is_deletable:
+          secRaw.is_deletable != null
+            ? secRaw.is_deletable === true || secRaw.is_deletable === 1
+            : undefined,
         settings:
           secRaw.settings != null ? (secRaw.settings as Record<string, unknown>) : null,
         questions: questionsRaw.map((qRaw) => {
@@ -270,13 +273,18 @@ function normalizeFormDetail(raw: unknown): FormDetail {
             title: String(qRaw.title ?? ""),
             sort_order: qRaw.sort_order != null ? Number(qRaw.sort_order) : undefined,
             is_required: qRaw.is_required === true || qRaw.is_required === 1,
-            is_deletable: qRaw.is_deletable === true || qRaw.is_deletable === 1,
+            is_deletable:
+              qRaw.is_deletable != null
+                ? qRaw.is_deletable === true || qRaw.is_deletable === 1
+                : undefined,
             settings: qRaw.settings ?? undefined,
             options: optionsRaw.map((oRaw) => ({
               id: typeof oRaw.id === "number" ? oRaw.id : Number(oRaw.id) || undefined,
               label: oRaw.label != null ? String(oRaw.label) : undefined,
               value: oRaw.value != null ? String(oRaw.value) : undefined,
               title: oRaw.title != null ? String(oRaw.title) : undefined,
+              lead_source_id:
+                oRaw.lead_source_id != null ? Number(oRaw.lead_source_id) : undefined,
             })),
             products: Array.isArray(qRaw.products) ? qRaw.products : [],
             bookable_users: Array.isArray(qRaw.bookable_users) ? qRaw.bookable_users : [],

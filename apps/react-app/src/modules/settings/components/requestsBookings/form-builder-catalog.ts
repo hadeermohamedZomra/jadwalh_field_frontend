@@ -1,5 +1,4 @@
 import type { IconType } from "react-icons";
-import type { FormType } from "@/services/forms-service";
 import {
   FormQuestionType,
   normalizeFormQuestionType,
@@ -167,20 +166,57 @@ export const FORM_BUILDER_ACTION_ITEMS: FormBuilderPaletteItem[] = [
   },
 ];
 
-export function getFormBuilderActionItems(
-  formType: FormType | undefined,
-): FormBuilderPaletteItem[] {
-  if (formType === "job_booking") {
-    return FORM_BUILDER_ACTION_ITEMS.filter(
-      (item) => item.type !== FormQuestionType.JobBooking,
-    );
-  }
-  if (formType === "assessment_booking") {
-    return FORM_BUILDER_ACTION_ITEMS.filter(
-      (item) => item.type !== FormQuestionType.AssessmentBooking,
-    );
-  }
+export function getFormBuilderActionItems(): FormBuilderPaletteItem[] {
   return FORM_BUILDER_ACTION_ITEMS;
+}
+
+const BOOKING_ACTION_TYPES: readonly string[] = [
+  FormQuestionType.JobBooking,
+  FormQuestionType.AssessmentBooking,
+];
+
+/** Booking questions (job / assessment) are locked into their own end-of-form section. */
+export function isBookingActionType(type: string): boolean {
+  return BOOKING_ACTION_TYPES.includes(normalizeFormQuestionType(type));
+}
+
+/**
+ * Action palette items that must be disabled: every action is a singleton and
+ * only one booking type (job XOR assessment) is allowed per form.
+ */
+export function collectDisabledActionTypes(
+  sections: ReadonlyArray<{ questions: ReadonlyArray<{ type: string }> }>,
+): Set<string> {
+  const disabled = new Set<string>();
+  let usedBookingType: string | null = null;
+  let hasProductsServices = false;
+  for (const section of sections) {
+    for (const question of section.questions) {
+      const type = normalizeFormQuestionType(question.type);
+      if (
+        type === FormQuestionType.ProductsServices ||
+        BOOKING_ACTION_TYPES.includes(type)
+      ) {
+        disabled.add(type);
+        if (type === FormQuestionType.ProductsServices) {
+          hasProductsServices = true;
+        }
+        if (BOOKING_ACTION_TYPES.includes(type)) usedBookingType = type;
+      }
+    }
+  }
+  if (usedBookingType) {
+    for (const bookingType of BOOKING_ACTION_TYPES) {
+      if (bookingType !== usedBookingType) disabled.add(bookingType);
+    }
+  }
+  if (usedBookingType === FormQuestionType.AssessmentBooking) {
+    disabled.add(FormQuestionType.ProductsServices);
+  }
+  if (hasProductsServices) {
+    disabled.add(FormQuestionType.AssessmentBooking);
+  }
+  return disabled;
 }
 
 const ALL_PALETTE_ITEMS: FormBuilderPaletteItem[] = [

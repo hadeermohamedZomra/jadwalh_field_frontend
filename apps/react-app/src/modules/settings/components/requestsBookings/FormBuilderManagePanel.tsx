@@ -11,8 +11,6 @@ import { SyncfusionSwitch } from "@jadwalh-field/ui";
 
 import { useGetForm } from "@/services/forms-service";
 
-import type { FormType } from "@/services/forms-service";
-
 import {
   FORM_BUILDER_CUSTOM_ITEMS,
   FORM_BUILDER_STANDARDIZED_ITEMS,
@@ -31,8 +29,8 @@ type ManagePanelTab = "addQuestions" | "settings";
 
 interface FormBuilderManagePanelProps {
   formId: number;
-  formType?: FormType;
   usedStandardizedTypes: Set<string>;
+  disabledActionTypes: Set<string>;
   onAddSection: () => void;
   onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
   formPagesEnabled: boolean;
@@ -44,8 +42,8 @@ interface FormBuilderManagePanelProps {
 
 export function FormBuilderManagePanel({
   formId,
-  formType,
   usedStandardizedTypes,
+  disabledActionTypes,
   onAddSection,
   onAddQuestion,
   formPagesEnabled,
@@ -149,7 +147,7 @@ export function FormBuilderManagePanel({
             })}
           >
             <ActionQuestionsPalette
-              formType={formType}
+              disabledActionTypes={disabledActionTypes}
               onAddQuestion={onAddQuestion}
             />
           </PaletteSection>
@@ -247,14 +245,14 @@ function PaletteSection({
 }
 
 function ActionQuestionsPalette({
-  formType,
+  disabledActionTypes,
   onAddQuestion,
 }: {
-  formType?: FormType;
+  disabledActionTypes: Set<string>;
   onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
 }) {
   const intl = useIntl();
-  const items = getFormBuilderActionItems(formType);
+  const items = getFormBuilderActionItems();
   if (items.length === 0) {
     return (
       <p className="text-xs text-[#9CA3AF] m-0">
@@ -270,7 +268,7 @@ function ActionQuestionsPalette({
         <FormBuilderPaletteItemRow
           key={`${item.category}-${item.type}`}
           item={item}
-          variant="action"
+          disabled={disabledActionTypes.has(item.type)}
           onClickAdd={onAddQuestion}
         />
       ))}

@@ -8,18 +8,11 @@ import type { FormBuilderAddQuestionPayload } from "./form-builder-dnd";
 
 interface FormBuilderPaletteItemRowProps {
   item: FormBuilderPaletteItem;
-  variant?: "default" | "action";
   disabled?: boolean;
   onClickAdd?: (payload: FormBuilderAddQuestionPayload) => void;
 }
 
-function PaletteItemContent({
-  item,
-  variant = "default",
-}: {
-  item: FormBuilderPaletteItem;
-  variant?: "default" | "action";
-}) {
+function PaletteItemContent({ item }: { item: FormBuilderPaletteItem }) {
   const intl = useIntl();
   const Icon = item.icon;
   const label = intl.formatMessage({ id: item.labelKey });
@@ -27,8 +20,6 @@ function PaletteItemContent({
     item.descriptionKey && item.showInfo
       ? intl.formatMessage({ id: item.descriptionKey })
       : undefined;
-  const isAction = variant === "action";
-
   return (
     <>
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">
@@ -51,22 +42,16 @@ function PaletteItemContent({
     </>
   );
 }
-// isAction ? "text-[#9CA3AF]" :
 export function PaletteDragPreview({ item }: { item: FormBuilderPaletteItem }) {
-  const isAction = item.category === "action";
   return (
-    <div
-      className={`flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-2 py-2 text-sm shadow-md text-[#374151]
-      }`}
-    >
-      <PaletteItemContent item={item} variant={isAction ? "action" : "default"} />
+    <div className="flex items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-2 py-2 text-sm text-[#374151] shadow-md">
+      <PaletteItemContent item={item} />
     </div>
   );
 }
 
 export function FormBuilderPaletteItemRow({
   item,
-  variant = "default",
   disabled = false,
   onClickAdd,
 }: FormBuilderPaletteItemRowProps) {
@@ -78,8 +63,6 @@ export function FormBuilderPaletteItemRow({
   });
 
   const style = transform ? { transform: CSS.Translate.toString(transform) } : undefined;
-  const isAction = variant === "action";
-
   return (
     <li ref={setNodeRef} style={style} className={isDragging ? "opacity-40" : undefined}>
       <button
@@ -96,7 +79,7 @@ export function FormBuilderPaletteItemRow({
         }`}
         {...(disabled ? {} : { ...listeners, ...attributes })}
       >
-        <PaletteItemContent item={item} variant={variant} />
+        <PaletteItemContent item={item} />
       </button>
     </li>
   );

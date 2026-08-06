@@ -24,6 +24,17 @@ export function defaultQuestionSettingsForType(type: string): unknown {
         max_file_mb: 50,
         button_label: "Select Images",
       };
+    case FormQuestionType.ProductsServices:
+      return {
+        show_prices: true,
+        show_free: true,
+      };
+    case FormQuestionType.AssessmentBooking:
+      return {
+        duration_minutes: 60,
+        price: 0,
+        show_free: false,
+      };
     default:
       return [];
   }

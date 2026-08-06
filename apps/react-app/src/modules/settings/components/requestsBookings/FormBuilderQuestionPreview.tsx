@@ -35,8 +35,8 @@ import { FormBuilderImageUploadField } from "./FormBuilderImageUploadField";
 import { FormBuilderYesNoField } from "./FormBuilderYesNoField";
 import {
   FormBuilderActionQuestionEditor,
-  type FormBuilderBookableUser,
 } from "./FormBuilderActionQuestionEditor";
+import type { FormBuilderBookableUser } from "./form-builder-action-question-shared";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 
 export interface FormBuilderQuestionPreviewProps {
@@ -60,6 +60,7 @@ export interface FormBuilderQuestionPreviewProps {
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
   onProductsChange?: (products: ProductServiceItem[]) => void;
   onBookableUsersChange?: (users: FormBuilderBookableUser[]) => void;
+  onSettingsChange?: (settings: unknown) => void;
   textValue?: string;
   onTextValueChange?: (value: string) => void;
   fieldLabel?: string;
@@ -90,6 +91,7 @@ export function FormBuilderQuestionPreview({
   onLeadSourceOptionsChange,
   onProductsChange,
   onBookableUsersChange,
+  onSettingsChange,
   textValue,
   onTextValueChange,
   fieldLabel,
@@ -194,6 +196,7 @@ export function FormBuilderQuestionPreview({
             onLeadSourceOptionsChange,
             onProductsChange,
             onBookableUsersChange,
+            onSettingsChange,
             textValue,
             onTextValueChange,
             fieldLabel,
@@ -278,6 +281,7 @@ function renderControl({
   onLeadSourceOptionsChange,
   onProductsChange,
   onBookableUsersChange,
+  onSettingsChange,
   textValue,
   onTextValueChange,
   fieldLabel,
@@ -304,6 +308,7 @@ function renderControl({
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
   onProductsChange?: (products: ProductServiceItem[]) => void;
   onBookableUsersChange?: (users: FormBuilderBookableUser[]) => void;
+  onSettingsChange?: (settings: unknown) => void;
   textValue?: string;
   onTextValueChange?: (value: string) => void;
   fieldLabel?: string;
@@ -324,11 +329,13 @@ function renderControl({
       <ActionPreview
         type={normalizedType}
         displayMode={displayMode}
+        required={required}
         settings={settings}
         products={products}
         bookableUsers={bookableUsers}
         onProductsChange={onProductsChange}
         onBookableUsersChange={onBookableUsersChange}
+        onSettingsChange={onSettingsChange}
       />
     );
   }
@@ -696,7 +703,11 @@ function StandardizedPreview({
           labelEndAdornment={labelEndAdornment}
         />
       );
-    case FormQuestionType.LeadSource:
+    case FormQuestionType.LeadSource: {
+      const leadSourcePreviewOptions =
+        options.length > 0
+          ? options
+          : createDefaultQuestionOptions(intl, FormQuestionType.LeadSource);
       if (isFocusIn && onLeadSourceOptionsChange) {
         return (
           <FormBuilderLeadSourceQuestionEditor
@@ -710,17 +721,13 @@ function StandardizedPreview({
           <CollapsedSelectField placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")} />
         );
       }
-      if (options.length > 0) {
-        return (
-          <LiveDropdownSingleField
-            options={options}
-            placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")}
-          />
-        );
-      }
       return (
-        <CollapsedSelectField placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")} />
+        <LiveDropdownSingleField
+          options={leadSourcePreviewOptions}
+          placeholder={ph("settings.requestsBookings.preview.selectPlaceholder")}
+        />
       );
+    }
     default:
       return (
         <SyncfusionInput
@@ -735,19 +742,23 @@ function StandardizedPreview({
 function ActionPreview({
   type,
   displayMode,
+  required,
   settings,
   products,
   bookableUsers,
   onProductsChange,
   onBookableUsersChange,
+  onSettingsChange,
 }: {
   type: string;
   displayMode: "idle" | "focusIn" | "focusOut" | "live";
+  required: boolean;
   settings?: unknown;
   products?: ProductServiceItem[];
   bookableUsers?: FormBuilderBookableUser[];
   onProductsChange?: (products: ProductServiceItem[]) => void;
   onBookableUsersChange?: (users: FormBuilderBookableUser[]) => void;
+  onSettingsChange?: (settings: unknown) => void;
 }) {
   switch (type) {
     case FormQuestionType.ProductsServices:
@@ -759,23 +770,27 @@ function ActionPreview({
             products={products}
             bookableUsers={bookableUsers}
             displayMode={displayMode}
+            required={required}
             onProductsChange={onProductsChange}
             onBookableUsersChange={onBookableUsersChange}
+            onSettingsChange={onSettingsChange}
           />
         </div>
       );
     case FormQuestionType.JobBooking:
     case FormQuestionType.AssessmentBooking:
       return (
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4">
+        <div>
           <FormBuilderActionQuestionEditor
             type={type}
             settings={settings}
             products={products}
             bookableUsers={bookableUsers}
             displayMode={displayMode}
+            required={required}
             onProductsChange={onProductsChange}
             onBookableUsersChange={onBookableUsersChange}
+            onSettingsChange={onSettingsChange}
           />
         </div>
       );

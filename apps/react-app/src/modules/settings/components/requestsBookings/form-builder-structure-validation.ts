@@ -9,7 +9,12 @@ export interface FormStructureValidationSection {
   id: string;
   key?: string;
   sectionType?: string;
-  questions: { id: string; type: string; required: boolean }[];
+  questions: {
+    id: string;
+    type: string;
+    required: boolean;
+    products?: unknown[];
+  }[];
 }
 
 export interface FormStructureValidationResult {
@@ -216,11 +221,30 @@ export function validateFormStructure(
   }
 
   for (const section of sections) {
+    const emptyProductsQuestion = section.questions.some(
+      (question) =>
+        normalizeFormQuestionType(question.type) ===
+          FormQuestionType.ProductsServices &&
+        (question.products?.length ?? 0) === 0,
+    );
+    if (emptyProductsQuestion) {
+      pushSectionError(
+        sectionErrors,
+        section.id,
+        msg(
+          intl,
+          "settings.requestsBookings.structureValidation.productsRequired",
+        ),
+      );
+    }
+  }
+
+  for (const section of sections) {
     if (section.sectionType !== "booking") continue;
     const actionCount = section.questions.filter((q) =>
       ACTION_BOOKING_TYPES.has(normalizeFormQuestionType(q.type)),
     ).length;
-    if (actionCount !== 1) {
+    if (actionCount !== 1 || section.questions.length !== 1) {
       pushSectionError(
         sectionErrors,
         section.id,

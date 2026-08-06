@@ -15,8 +15,11 @@ import {
 } from "./form-builder-question-options";
 import {
   defaultFormConfirmationMessageConfig,
+  resolveHydratedConfirmationMessageConfig,
   type FormConfirmationMessageConfig,
 } from "./form-builder-confirmation";
+import { resolveHydratedQuestionTitle } from "./form-builder-question-titles";
+import { resolveHydratedSectionTitle } from "./form-builder-section-titles";
 
 export interface HydratedBuilderQuestion {
   id: string;
@@ -82,7 +85,11 @@ function mapApiQuestion(
   const options = mapApiOptions(question, intl);
   const questionTitle = isFixedLabelStandardizedType(type)
     ? label
-    : String(question.title ?? "").trim() || label;
+    : resolveHydratedQuestionTitle(intl, {
+        rawTitle: question.title,
+        type,
+        fallbackLabel: label,
+      });
   return {
     id: String(question.id),
     category,
@@ -123,11 +130,11 @@ export function hydrateFormFromDetail(
       const messageTitle = String(settings.message_title ?? "").trim();
       const messageDescription = String(settings.message_description ?? "").trim();
       const redirectUrl = String(settings.custom_page_url ?? "").trim();
-      confirmation = {
+      confirmation = resolveHydratedConfirmationMessageConfig(intl, {
         messageTitle: messageTitle || confirmation.messageTitle,
         messageDescription: messageDescription || confirmation.messageDescription,
         redirectUrl: redirectUrl || confirmation.redirectUrl,
-      };
+      });
       continue;
     }
     const questions = [...(section.questions ?? [])]
@@ -137,14 +144,28 @@ export function hydrateFormFromDetail(
       id: String(section.id),
       key: section.key,
       sectionType: section.section_type,
-      title:
-        String(section.title ?? "").trim() ||
-        intl.formatMessage({ id: "settings.requestsBookings.defaultSectionTitle" }),
+      title: resolveHydratedSectionTitle(intl, {
+        rawTitle: section.title,
+        key: section.key,
+        sectionType: section.section_type,
+        questionTypes: questions.map((question) => question.type),
+      }),
       isDeletable: section.is_deletable !== false,
       settings: section.settings ?? null,
       questions,
     });
   }
 
-  return { sections, confirmation, confirmationSectionId };
+  const contentSections = sections.filter(
+    (section) => section.sectionType !== "booking",
+  );
+  const bookingSections = sections.filter(
+    (section) => section.sectionType === "booking",
+  );
+
+  return {
+    sections: [...contentSections, ...bookingSections],
+    confirmation,
+    confirmationSectionId,
+  };
 }

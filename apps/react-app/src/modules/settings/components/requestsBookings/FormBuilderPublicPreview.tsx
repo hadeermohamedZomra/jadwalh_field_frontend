@@ -362,6 +362,9 @@ export function FormBuilderPublicPreview({
                       displayMode="live"
                       required={question.required}
                       options={question.options}
+                      settings={question.settings}
+                      products={question.products}
+                      bookableUsers={question.bookableUsers}
                       showEmailMarketingConsent={
                         normalizeFormQuestionType(question.type) ===
                         FormQuestionType.Email
@@ -463,4 +466,3 @@ export function FormBuilderPublicPreview({
   );
 
 }
-

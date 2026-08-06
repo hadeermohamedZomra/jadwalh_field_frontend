@@ -29,6 +29,31 @@ export function defaultFormConfirmationMessageConfig(
   };
 }
 
+const DEFAULT_CONFIRMATION_MESSAGE_TITLES = ["Message title", "عنوان الرسالة"];
+const DEFAULT_CONFIRMATION_MESSAGE_DESCRIPTIONS = ["Description", "الوصف"];
+
+export function resolveHydratedConfirmationMessageConfig(
+  intl: IntlShape,
+  config: FormConfirmationMessageConfig,
+): FormConfirmationMessageConfig {
+  const defaults = defaultFormConfirmationMessageConfig(intl);
+  const messageTitle = config.messageTitle.trim();
+  const messageDescription = config.messageDescription.trim();
+
+  return {
+    ...config,
+    messageTitle:
+      !messageTitle || DEFAULT_CONFIRMATION_MESSAGE_TITLES.includes(messageTitle)
+        ? defaults.messageTitle
+        : config.messageTitle,
+    messageDescription:
+      !messageDescription ||
+      DEFAULT_CONFIRMATION_MESSAGE_DESCRIPTIONS.includes(messageDescription)
+        ? defaults.messageDescription
+        : config.messageDescription,
+  };
+}
+
 export function isValidConfirmationRedirectUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return true;

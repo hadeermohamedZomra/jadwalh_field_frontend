@@ -19,6 +19,7 @@ import {
   QuestionTitleHeading,
 } from "./FormBuilderQuestionChrome";
 import type { FormQuestionCategory } from "./form-builder-catalog";
+import { isBookingActionType } from "./form-builder-catalog";
 import type { FormQuestionOption } from "./form-builder-question-options";
 import { isCheckboxInlineLayout } from "./form-builder-question-options";
 import {
@@ -29,7 +30,7 @@ import {
   isAlwaysRequiredQuestionType,
 } from "./form-question-type-enum";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
-import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
+import type { FormBuilderBookableUser } from "./form-builder-action-question-shared";
 
 export interface FormBuilderCanvasQuestion {
   id: string;
@@ -61,6 +62,7 @@ interface FormBuilderCanvasQuestionBlockProps {
   onAddOption: () => void;
   onProductsChange: (products: ProductServiceItem[]) => void;
   onBookableUsersChange: (users: FormBuilderBookableUser[]) => void;
+  onQuestionSettingsChange: (settings: unknown) => void;
   canDelete?: boolean;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
   sortableListeners?: SyntheticListenerMap;
@@ -80,6 +82,7 @@ export function FormBuilderCanvasQuestionBlock({
   onAddOption,
   onProductsChange,
   onBookableUsersChange,
+  onQuestionSettingsChange,
   canDelete = true,
   onLeadSourceOptionsChange,
   sortableListeners,
@@ -100,8 +103,9 @@ export function FormBuilderCanvasQuestionBlock({
   const lockedQuestionTitle =
     question.category === "standardized" &&
     isLockedQuestionTitleStandardizedType(question.type);
+  const bookingQuestion = isBookingActionType(question.type);
 
-  const reorderButton = (
+  const reorderButton = bookingQuestion ? null : (
     <button
       type="button"
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
@@ -116,7 +120,7 @@ export function FormBuilderCanvasQuestionBlock({
     </button>
   );
 
-  const idleReorderButton = (
+  const idleReorderButton = bookingQuestion ? null : (
     <button
       type="button"
       className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
@@ -144,9 +148,13 @@ export function FormBuilderCanvasQuestionBlock({
               onFocusIn();
             }
           }}
-          className="relative rounded-lg border-2 border-[#4F46E5] bg-white p-4 cursor-pointer"
+          className={
+            bookingQuestion
+              ? "relative rounded-lg bg-white py-1 cursor-pointer"
+              : "relative rounded-lg border-2 border-[#4F46E5] bg-white p-4 cursor-pointer"
+          }
         >
-          <FormBuilderSelectionHandles />
+          {bookingQuestion ? null : <FormBuilderSelectionHandles />}
           {!checkboxInline && !fixedFieldLabel ? (
             <QuestionTitleHeading title={question.questionTitle} />
           ) : null}
@@ -171,9 +179,10 @@ export function FormBuilderCanvasQuestionBlock({
             products={question.products}
             bookableUsers={question.bookableUsers}
             checkboxStackedOptions={question.checkboxStackedOptions}
+            onSettingsChange={onQuestionSettingsChange}
           />
         </div>
-        <FormBuilderLayoutToolbar />
+        {bookingQuestion ? null : <FormBuilderLayoutToolbar />}
       </div>
     );
   }
@@ -201,7 +210,13 @@ export function FormBuilderCanvasQuestionBlock({
 
     return (
       <div className="py-2">
-        <div className="rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-3">
+        <div
+          className={
+            bookingQuestion
+              ? "rounded-lg bg-[#F3F4F6] p-3"
+              : "rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-3"
+          }
+        >
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               {checkboxInline ? (
@@ -266,6 +281,7 @@ export function FormBuilderCanvasQuestionBlock({
                   onAddOption={onAddOption}
                   onProductsChange={onProductsChange}
                   onBookableUsersChange={onBookableUsersChange}
+                  onSettingsChange={onQuestionSettingsChange}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                 />
               )}
@@ -273,21 +289,23 @@ export function FormBuilderCanvasQuestionBlock({
             {sideActions}
           </div>
 
-          <div className="mt-3 flex items-center gap-3 border-t border-[#E5E7EB] pt-3">
-            {isAlwaysRequiredQuestionType(question.type) ? null : (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-[#374151]">
-                  {intl.formatMessage({
-                    id: "settings.requestsBookings.fieldRequired",
-                  })}
-                </span>
-                <SyncfusionSwitch
-                  checked={required}
-                  change={() => onToggleRequired(!required)}
-                />
-              </div>
-            )}
-          </div>
+          {bookingQuestion ? null : (
+            <div className="mt-3 flex items-center gap-3 border-t border-[#E5E7EB] pt-3">
+              {isAlwaysRequiredQuestionType(question.type) ? null : (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-[#374151]">
+                    {intl.formatMessage({
+                      id: "settings.requestsBookings.fieldRequired",
+                    })}
+                  </span>
+                  <SyncfusionSwitch
+                    checked={required}
+                    change={() => onToggleRequired(!required)}
+                  />
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     );
@@ -295,7 +313,13 @@ export function FormBuilderCanvasQuestionBlock({
 
   return (
     <div className="group/question py-1">
-      <div className="flex items-start gap-2 rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors">
+      <div
+        className={
+          bookingQuestion
+            ? "flex items-start gap-2 rounded-lg bg-white py-1"
+            : "flex items-start gap-2 rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors"
+        }
+      >
         <div
           role="button"
           tabIndex={0}
@@ -331,6 +355,7 @@ export function FormBuilderCanvasQuestionBlock({
             products={question.products}
             bookableUsers={question.bookableUsers}
             checkboxStackedOptions={question.checkboxStackedOptions}
+            onSettingsChange={onQuestionSettingsChange}
           />
         </div>
         {idleReorderButton}

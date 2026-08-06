@@ -29,12 +29,15 @@ import {
   type FormStructureSectionPayload,
 } from "@/services/forms-service";
 import {
+  collectDisabledActionTypes,
   findPaletteItem,
+  isBookingActionType,
   type FormQuestionCategory,
 } from "./form-builder-catalog";
 import {
   FormQuestionType,
   isAlwaysRequiredQuestionType,
+  isFixedLabelStandardizedType,
   normalizeFormQuestionType,
   resolveFormQuestionCategory,
 } from "./form-question-type-enum";
@@ -59,6 +62,7 @@ import {
   defaultFormConfirmationMessageConfig,
   isConfirmationMessageQuestionType,
   isValidConfirmationRedirectUrl,
+  resolveHydratedConfirmationMessageConfig,
   type FormConfirmationMessageConfig,
 } from "./form-builder-confirmation";
 import {
@@ -85,10 +89,18 @@ import {
   serializeQuestionSettingsForPayload,
 } from "./form-builder-question-settings";
 import {
+  getBuilderSectionTitle,
+  resolveHydratedSectionTitle,
+} from "./form-builder-section-titles";
+import {
+  getDefaultBuilderQuestionTitle,
+  resolveHydratedQuestionTitle,
+} from "./form-builder-question-titles";
+import {
   normalizeBuilderBookableUser,
   normalizeBuilderProduct,
   type FormBuilderBookableUser,
-} from "./FormBuilderActionQuestionEditor";
+} from "./form-builder-action-question-shared";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 
 type ViewMode = "desktop" | "mobile";
@@ -221,6 +233,41 @@ export function FormBuilderPage({
   }, [form, hydratedFormId, intl]);
 
   useEffect(() => {
+    setSections((prev) =>
+      prev.map((section) => ({
+        ...section,
+        title: resolveHydratedSectionTitle(intl, {
+          rawTitle: section.title,
+          key: section.key,
+          sectionType: section.sectionType,
+          questionTypes: section.questions.map((question) => question.type),
+        }),
+        questions: section.questions.map((question) => {
+          const paletteItem = findPaletteItem(question.category, question.type);
+          const localizedLabel = paletteItem
+            ? intl.formatMessage({ id: paletteItem.labelKey })
+            : question.type;
+
+          return {
+            ...question,
+            label: localizedLabel,
+            questionTitle: isFixedLabelStandardizedType(question.type)
+              ? localizedLabel
+              : resolveHydratedQuestionTitle(intl, {
+                  rawTitle: question.questionTitle,
+                  type: question.type,
+                  fallbackLabel: localizedLabel,
+                }),
+          };
+        }),
+      })),
+    );
+    setConfirmationMessage((prev) =>
+      resolveHydratedConfirmationMessageConfig(intl, prev),
+    );
+  }, [intl]);
+
+  useEffect(() => {
     if (!updateFormStructure.isError) return;
     const apiErrors = getBackendValidationErrors(updateFormStructure.error);
     const bySection: Record<string, string[]> = {};
@@ -273,6 +320,11 @@ export function FormBuilderPage({
     [sections],
   );
 
+  const disabledActionTypes = useMemo(
+    () => collectDisabledActionTypes(sections),
+    [sections],
+  );
+
   const canDeleteQuestion = useCallback(
     (sectionId: string, questionId: string) => {
       for (const section of sections) {
@@ -322,10 +374,12 @@ export function FormBuilderPage({
         questionTitle:
           questionCategory === "standardized"
             ? label
-            : intl.formatMessage({
-                id: "settings.requestsBookings.defaultQuestionTitle",
-              }),
-        required: false,
+            : questionCategory === "action"
+              ? getDefaultBuilderQuestionTitle(intl, questionType)
+              : intl.formatMessage({
+                  id: "settings.requestsBookings.defaultQuestionTitle",
+                }),
+        required: questionType === FormQuestionType.ProductsServices,
         isDeletable: true,
         settings: defaultQuestionSettingsForType(questionType),
         products: [],
@@ -346,32 +400,81 @@ export function FormBuilderPage({
       payload: FormBuilderAddQuestionPayload,
       insertIndex?: number,
     ) => {
-      if (
-        isConfirmationMessageQuestionType(
-          normalizeFormQuestionType(payload.type),
-        )
-      ) {
+      const normalizedType = normalizeFormQuestionType(payload.type);
+      if (isConfirmationMessageQuestionType(normalizedType)) {
+        return;
+      }
+      if (disabledActionTypes.has(normalizedType)) {
         return;
       }
       const question = buildQuestion(payload);
       setFocusedSection(null);
       setSections((prev) => {
         const used = collectUsedStandardizedTypes(prev);
-        if (
-          !isStandardizedTypeAvailable(
-            normalizeFormQuestionType(payload.type),
-            used,
-          )
-        ) {
+        if (!isStandardizedTypeAvailable(normalizedType, used)) {
           return prev;
         }
+
         let next: FormSection[];
-        if (prev.length === 0) {
+
+        if (isBookingActionType(normalizedType)) {
+          // Booking questions always live alone in a new section at the end
+          // of the form; the drop target is ignored.
+          next = prev;
+          if (normalizedType === FormQuestionType.JobBooking) {
+            const hasProductsQuestion = prev.some((s) =>
+              s.questions.some(
+                (q) =>
+                  normalizeFormQuestionType(q.type) ===
+                  FormQuestionType.ProductsServices,
+              ),
+            );
+            if (!hasProductsQuestion) {
+              const productsQuestion = buildQuestion({
+                category: "action",
+                type: FormQuestionType.ProductsServices,
+              });
+              let lastContentIndex = -1;
+              for (let i = prev.length - 1; i >= 0; i -= 1) {
+                if (prev[i].sectionType !== "booking") {
+                  lastContentIndex = i;
+                  break;
+                }
+              }
+              if (lastContentIndex === -1) {
+                next = [
+                  ...prev,
+                  {
+                    id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    key: "select_service",
+                    title: getBuilderSectionTitle(intl, {
+                      key: "select_service",
+                      questionTypes: [FormQuestionType.ProductsServices],
+                    }),
+                    isDeletable: true,
+                    settings: null,
+                    questions: [productsQuestion],
+                  },
+                ];
+              } else {
+                next = prev.map((s, i) =>
+                  i === lastContentIndex
+                    ? { ...s, questions: [...s.questions, productsQuestion] }
+                    : s,
+                );
+              }
+            }
+          }
           next = [
+            ...next,
             {
-              id: `section_${Date.now()}`,
-              title: intl.formatMessage({
-                id: "settings.requestsBookings.defaultSectionTitle",
+              id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              key: "booking",
+              sectionType: "booking",
+              title: getBuilderSectionTitle(intl, {
+                key: "booking",
+                sectionType: "booking",
+                questionTypes: [normalizedType],
               }),
               isDeletable: true,
               settings: null,
@@ -379,20 +482,56 @@ export function FormBuilderPage({
             },
           ];
         } else {
-          const targetId = sectionId ?? prev[prev.length - 1].id;
-          const idx = prev.findIndex((s) => s.id === targetId);
-          const insertAt = idx >= 0 ? idx : prev.length - 1;
-          next = prev.map((s, i) => {
-            if (i !== insertAt) return s;
-            const questions = [...s.questions];
-            if (insertIndex !== undefined && insertIndex >= 0) {
-              questions.splice(insertIndex, 0, question);
-            } else {
-              questions.push(question);
+          // Non-booking questions never land inside a booking section; a
+          // booking-section drop target falls back to the last content section.
+          let targetIndex = -1;
+          if (sectionId) {
+            const idx = prev.findIndex((s) => s.id === sectionId);
+            if (idx >= 0 && prev[idx].sectionType !== "booking") {
+              targetIndex = idx;
             }
-            return { ...s, questions };
-          });
+          }
+          if (targetIndex === -1) {
+            for (let i = prev.length - 1; i >= 0; i -= 1) {
+              if (prev[i].sectionType !== "booking") {
+                targetIndex = i;
+                break;
+              }
+            }
+          }
+          if (targetIndex === -1) {
+            const newSection: FormSection = {
+              id: `section_${Date.now()}`,
+              title: intl.formatMessage({
+                id: "settings.requestsBookings.defaultSectionTitle",
+              }),
+              isDeletable: true,
+              settings: null,
+              questions: [question],
+            };
+            const firstBookingIndex = prev.findIndex(
+              (s) => s.sectionType === "booking",
+            );
+            next = [...prev];
+            next.splice(
+              firstBookingIndex === -1 ? next.length : firstBookingIndex,
+              0,
+              newSection,
+            );
+          } else {
+            next = prev.map((s, i) => {
+              if (i !== targetIndex) return s;
+              const questions = [...s.questions];
+              if (insertIndex !== undefined && insertIndex >= 0) {
+                questions.splice(insertIndex, 0, question);
+              } else {
+                questions.push(question);
+              }
+              return { ...s, questions };
+            });
+          }
         }
+
         const targetSection = next.find((s) =>
           s.questions.some((q) => q.id === question.id),
         );
@@ -406,7 +545,7 @@ export function FormBuilderPage({
         return next;
       });
     },
-    [buildQuestion, intl],
+    [buildQuestion, disabledActionTypes, intl],
   );
 
   const addSection = useCallback(
@@ -424,16 +563,30 @@ export function FormBuilderPage({
       setFocusedSection({ sectionId: newSection.id, mode: "in" });
       setFocusedQuestion(null);
       setSections((prev) => {
+        const bookingSectionIndex = prev.findIndex(
+          (section) => section.sectionType === "booking",
+        );
         if (
           insertIndex !== undefined &&
           insertIndex >= 0 &&
           insertIndex <= prev.length
         ) {
           const copy = [...prev];
-          copy.splice(insertIndex, 0, newSection);
+          copy.splice(
+            bookingSectionIndex === -1
+              ? insertIndex
+              : Math.min(insertIndex, bookingSectionIndex),
+            0,
+            newSection,
+          );
           return copy;
         }
-        return [...prev, newSection];
+        if (bookingSectionIndex === -1) {
+          return [...prev, newSection];
+        }
+        const copy = [...prev];
+        copy.splice(bookingSectionIndex, 0, newSection);
+        return copy;
       });
     },
     [intl],
@@ -450,43 +603,52 @@ export function FormBuilderPage({
     );
   }, []);
 
+  const hasJobBookingQuestion = useCallback((items: FormSection[]) => {
+    return items.some((section) =>
+      section.questions.some(
+        (question) =>
+          normalizeFormQuestionType(question.type) ===
+          FormQuestionType.JobBooking,
+      ),
+    );
+  }, []);
+
   const removeSelectServiceAndDependentBooking = useCallback(
     (target: { sectionId: string; questionId?: string }) => {
       setSections(
         (prev) =>
           prev
             .map((section) => {
+              const nextQuestions = section.questions.filter((q) => {
+                if (
+                  normalizeFormQuestionType(q.type) ===
+                  FormQuestionType.JobBooking
+                ) {
+                  return false;
+                }
+                if (section.id === target.sectionId && target.questionId) {
+                  return q.id !== target.questionId;
+                }
+                return true;
+              });
               if (section.id === target.sectionId && !target.questionId) {
                 return null;
               }
-              if (section.id === target.sectionId && target.questionId) {
-                return {
-                  ...section,
-                  questions: section.questions.filter(
-                    (q) =>
-                      q.id !== target.questionId &&
-                      normalizeFormQuestionType(q.type) !==
-                        FormQuestionType.JobBooking,
-                  ),
-                };
+              if (
+                section.sectionType === "booking" &&
+                nextQuestions.length === 0
+              ) {
+                return null;
               }
               return {
                 ...section,
-                questions: section.questions.filter(
-                  (q) =>
-                    normalizeFormQuestionType(q.type) !==
-                    FormQuestionType.JobBooking,
-                ),
+                questions: nextQuestions,
               };
             })
             .filter(Boolean) as FormSection[],
       );
-      setFocusedQuestion((prev) =>
-        prev?.sectionId === target.sectionId ? null : prev,
-      );
-      setFocusedSection((prev) =>
-        prev?.sectionId === target.sectionId ? null : prev,
-      );
+      setFocusedQuestion(null);
+      setFocusedSection(null);
     },
     [],
   );
@@ -495,7 +657,7 @@ export function FormBuilderPage({
     (sectionId: string) => {
       const section = sections.find((s) => s.id === sectionId);
       if (!section || !section.isDeletable) return;
-      if (form?.type === "job_booking" && isSelectServiceSection(section)) {
+      if (isSelectServiceSection(section) && hasJobBookingQuestion(sections)) {
         setPendingSelectServiceDelete({ sectionId });
         return;
       }
@@ -504,7 +666,7 @@ export function FormBuilderPage({
         prev?.sectionId === sectionId ? null : prev,
       );
     },
-    [form?.type, isSelectServiceSection, sections],
+    [hasJobBookingQuestion, isSelectServiceSection, sections],
   );
 
   const updateSectionTitle = useCallback((sectionId: string, title: string) => {
@@ -519,9 +681,9 @@ export function FormBuilderPage({
         const section = prev.find((s) => s.id === sectionId);
         const question = section?.questions.find((q) => q.id === questionId);
         if (
-          form?.type === "job_booking" &&
           section &&
           question &&
+          hasJobBookingQuestion(prev) &&
           normalizeFormQuestionType(question.type) ===
             FormQuestionType.ProductsServices
         ) {
@@ -533,6 +695,9 @@ export function FormBuilderPage({
         }
         if (question && !canDeleteStandardizedQuestion(question.type, prev)) {
           return prev;
+        }
+        if (question && isBookingActionType(question.type)) {
+          return prev.filter((s) => s.id !== sectionId);
         }
         return prev.map((s) =>
           s.id === sectionId
@@ -547,7 +712,7 @@ export function FormBuilderPage({
         prev?.questionId === questionId ? null : prev,
       );
     },
-    [form?.type],
+    [hasJobBookingQuestion],
   );
 
   const handleQuestionFocusIn = useCallback(
@@ -795,6 +960,26 @@ export function FormBuilderPage({
     [],
   );
 
+  const updateQuestionSettings = useCallback(
+    (sectionId: string, questionId: string, settings: unknown) => {
+      setSections((prev) =>
+        prev.map((section) =>
+          section.id === sectionId
+            ? {
+                ...section,
+                questions: section.questions.map((question) =>
+                  question.id === questionId
+                    ? { ...question, settings }
+                    : question,
+                ),
+              }
+            : section,
+        ),
+      );
+    },
+    [],
+  );
+
   const consumePendingSectionTitleEdit = useCallback(() => {
     setPendingSectionTitleEditId(null);
   }, []);
@@ -841,8 +1026,10 @@ export function FormBuilderPage({
     setSections((prev) => {
       const oldIdx = prev.findIndex((s) => s.id === sectionId);
       if (oldIdx === -1) return prev;
+      if (prev[oldIdx]?.sectionType === "booking") return prev;
       const newIdx = oldIdx + direction;
       if (newIdx < 0 || newIdx >= prev.length) return prev;
+      if (prev[newIdx]?.sectionType === "booking") return prev;
       const copy = [...prev];
       const [item] = copy.splice(oldIdx, 1);
       copy.splice(newIdx, 0, item);
@@ -902,9 +1089,18 @@ export function FormBuilderPage({
     const draggedSectionId = parseSectionSortId(event.active.id);
     if (draggedSectionId) {
       if (!event.over) return;
+      // The booking section is locked as the last section of the form.
+      const draggedSection = sections.find((s) => s.id === draggedSectionId);
+      if (draggedSection?.sectionType === "booking") return;
+      const bookingSectionIndex = sections.findIndex(
+        (s) => s.sectionType === "booking",
+      );
       const overId = String(event.over.id);
       const gapIndex = parseSectionGapId(overId);
       if (gapIndex !== null) {
+        if (bookingSectionIndex !== -1 && gapIndex > bookingSectionIndex) {
+          return;
+        }
         moveSectionToGap(draggedSectionId, gapIndex);
         return;
       }
@@ -914,6 +1110,8 @@ export function FormBuilderPage({
         parseQuestionSortId(overId)?.sectionId ??
         parseQuestionGapId(overId)?.sectionId;
       if (!overSectionId || overSectionId === draggedSectionId) return;
+      const overSection = sections.find((s) => s.id === overSectionId);
+      if (overSection?.sectionType === "booking") return;
 
       setSections((prev) => {
         const oldIdx = prev.findIndex((s) => s.id === draggedSectionId);
@@ -931,6 +1129,28 @@ export function FormBuilderPage({
     const overQuestion = parseQuestionSortId(overStr);
     const overSectionPalette = parseSectionDropId(overStr);
     const overQuestionGap = parseQuestionGapId(overStr);
+
+    // Booking questions are locked in their end-of-form section: they cannot
+    // be dragged out, and nothing else can be dragged in.
+    const dragSourceSection = sections.find(
+      (s) => s.id === draggedQuestion.sectionId,
+    );
+    const draggedQuestionData = dragSourceSection?.questions.find(
+      (q) => q.id === draggedQuestion.questionId,
+    );
+    if (draggedQuestionData && isBookingActionType(draggedQuestionData.type)) {
+      return;
+    }
+    const questionTargetSectionId =
+      overQuestionGap?.sectionId ??
+      overQuestion?.sectionId ??
+      overSectionPalette;
+    if (questionTargetSectionId) {
+      const targetSection = sections.find(
+        (s) => s.id === questionTargetSectionId,
+      );
+      if (targetSection?.sectionType === "booking") return;
+    }
 
     setSections((prev) => {
       const sourceSection = prev.find(
@@ -1122,7 +1342,10 @@ export function FormBuilderPage({
     contentSections.push({
       id: numericId(confirmationSectionId ?? undefined) ?? null,
       key: "confirmation",
-      title: "Confirmation Message",
+      title: getBuilderSectionTitle(intl, {
+        key: "confirmation",
+        sectionType: "confirmation",
+      }),
       section_type: "confirmation",
       sort_order: contentSections.length,
       is_deletable: false,
@@ -1135,7 +1358,7 @@ export function FormBuilderPage({
     });
 
     return { sections: contentSections };
-  }, [confirmationMessage, confirmationSectionId, sections]);
+  }, [confirmationMessage, confirmationSectionId, intl, sections]);
 
   const handleSave = useCallback(() => {
     setSectionErrors({});
@@ -1152,6 +1375,7 @@ export function FormBuilderPage({
             id: q.id,
             type: q.type,
             required: q.required,
+            products: q.products,
           })),
       })),
       intl,
@@ -1399,6 +1623,7 @@ export function FormBuilderPage({
                   onAddQuestionOption={addQuestionOption}
                   onProductsChange={updateQuestionProducts}
                   onBookableUsersChange={updateQuestionBookableUsers}
+                  onQuestionSettingsChange={updateQuestionSettings}
                   onCanvasBackgroundClick={handleCanvasBackgroundClick}
                   canDeleteQuestion={canDeleteQuestion}
                   onLeadSourceOptionsChange={updateLeadSourceOptions}
@@ -1415,8 +1640,8 @@ export function FormBuilderPage({
 
             <FormBuilderManagePanel
               formId={formId}
-              formType={form?.type}
               usedStandardizedTypes={usedStandardizedTypes}
+              disabledActionTypes={disabledActionTypes}
               onAddSection={() => addSection()}
               onAddQuestion={(payload) => addQuestionToSection(null, payload)}
               formPagesEnabled={formPagesEnabled}
