@@ -127,10 +127,7 @@ import {
   parsePaymentTermSnapshotFromShowRaw,
   readPaymentTermNameFromShowRaw,
 } from "@/modules/invoices/invoice-show-snapshots";
-import {
-  useGetWorkSettings,
-  useGetPaymentTerms,
-} from "@/services/work-settings-service";
+import { useGetWorkSettings } from "@/services/work-settings-service";
 import {
   isCommercialClientFromListItem,
   isInvoiceCustomDatePaymentTermSelected,
@@ -267,7 +264,6 @@ export function AddInvoiceForm() {
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
   const { data: workSettings, isSuccess: isWorkSettingsLoaded } =
     useGetWorkSettings();
-  const { data: paymentTermCatalog = [] } = useGetPaymentTerms();
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const taxRates = taxCatalog.rates;
   const [issuedDatePickerOpen, setIssuedDatePickerOpen] = useState(false);
@@ -685,10 +681,10 @@ export function AddInvoiceForm() {
     propertyAddressToSelectOption,
   );
 
-  const mergedPaymentTermCatalog = useMemo(() => {
-    const embedded = workSettings?.invoices?.payment_terms ?? [];
-    return embedded.length > 0 ? embedded : paymentTermCatalog;
-  }, [workSettings?.invoices?.payment_terms, paymentTermCatalog]);
+  const mergedPaymentTermCatalog = useMemo(
+    () => workSettings?.invoices?.payment_terms ?? [],
+    [workSettings?.invoices?.payment_terms],
+  );
 
   const settingsDefaultPaymentTermId = useMemo(
     () =>
