@@ -25,16 +25,44 @@ export function isAddressFieldKey(value: string): value is AddressFieldKeyValue 
 }
 
 export function resolveAddressFieldKeys(settings: unknown): AddressFieldKeyValue[] {
+  return resolveAddressFieldEntries(settings).map((entry) => entry.key);
+}
+
+export interface AddressFieldEntry {
+  key: AddressFieldKeyValue;
+  label: string;
+}
+
+/**
+ * Parse `settings.fields` entries. Each entry is either a slug string
+ * (`"street"`) or an object (`{ key|slug, label }`). Labels come from the
+ * backend when present; otherwise they are empty.
+ */
+export function resolveAddressFieldEntries(settings: unknown): AddressFieldEntry[] {
   if (settings && typeof settings === "object" && !Array.isArray(settings)) {
     const raw = (settings as Record<string, unknown>).fields;
-    if (Array.isArray(raw) && raw.length > 0) {
-      const keys = raw
-        .map((entry) => String(entry).trim())
-        .filter(isAddressFieldKey);
-      if (keys.length > 0) return keys;
+    if (Array.isArray(raw)) {
+      const entries: AddressFieldEntry[] = [];
+      for (const entry of raw) {
+        if (typeof entry === "string") {
+          const key = entry.trim();
+          if (isAddressFieldKey(key)) entries.push({ key, label: "" });
+          continue;
+        }
+        if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+          const obj = entry as Record<string, unknown>;
+          const key = String(obj.key ?? obj.slug ?? obj.field ?? "").trim();
+          if (!isAddressFieldKey(key)) continue;
+          entries.push({
+            key,
+            label: String(obj.label ?? obj.title ?? obj.name ?? "").trim(),
+          });
+        }
+      }
+      if (entries.length > 0) return entries;
     }
   }
-  return [...DEFAULT_ADDRESS_FIELD_KEYS];
+  return DEFAULT_ADDRESS_FIELD_KEYS.map((key) => ({ key, label: "" }));
 }
 
 export function defaultAddressQuestionSettings(): {

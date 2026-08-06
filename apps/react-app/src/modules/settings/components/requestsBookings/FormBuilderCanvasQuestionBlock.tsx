@@ -100,6 +100,9 @@ export function FormBuilderCanvasQuestionBlock({
   const lockedQuestionTitle =
     question.category === "standardized" &&
     isLockedQuestionTitleStandardizedType(question.type);
+  const requiredLocked =
+    questionType === FormQuestionType.JobBooking ||
+    questionType === FormQuestionType.AssessmentBooking;
 
   const reorderButton = (
     <button
@@ -282,7 +285,8 @@ export function FormBuilderCanvasQuestionBlock({
                   })}
                 </span>
                 <SyncfusionSwitch
-                  checked={required}
+                  checked={requiredLocked || required}
+                  disabled={requiredLocked}
                   change={() => onToggleRequired(!required)}
                 />
               </div>

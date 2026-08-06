@@ -8,7 +8,12 @@ import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/p
 import type { FormQuestionOption } from "./form-builder-question-options";
 
 function leadSourceToOption(source: LeadSourceApi): FormQuestionOption {
-  return { id: String(source.id), label: source.name, lead_source_id: source.id };
+  // Client-only row id — never the backend lead_source_id (that goes in lead_source_id).
+  return {
+    id: `new-ls-${source.id}`,
+    label: source.name,
+    lead_source_id: source.id,
+  };
 }
 
 function getSystemLeadSources(sources: LeadSourceApi[]): LeadSourceApi[] {
@@ -36,15 +41,24 @@ export function FormBuilderLeadSourceQuestionEditor({
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addMenuRef = useRef<HTMLDivElement>(null);
 
-  const configuredIds = useMemo(
-    () => new Set(options.map((o) => o.id)),
-    [options],
-  );
+  const configuredLeadSourceIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const option of options) {
+      if (option.lead_source_id != null && option.lead_source_id > 0) {
+        ids.add(option.lead_source_id);
+        continue;
+      }
+      // Legacy rows stored the lead source id in `id`.
+      const legacyId = Number(option.id);
+      if (Number.isFinite(legacyId) && legacyId > 0) ids.add(legacyId);
+    }
+    return ids;
+  }, [options]);
 
-  const addableCustomSources = useMemo(() => {
-    const custom = getCustomLeadSources(leadSources);
-    return custom.filter((s) => !configuredIds.has(String(s.id)));
-  }, [leadSources, configuredIds]);
+  const addableLeadSources = useMemo(
+    () => leadSources.filter((s) => !configuredLeadSourceIds.has(s.id)),
+    [leadSources, configuredLeadSourceIds],
+  );
 
   useEffect(() => {
     if (options.length > 0 || leadSources.length === 0) return;
@@ -74,8 +88,7 @@ export function FormBuilderLeadSourceQuestionEditor({
   };
 
   const appendOption = (source: LeadSourceApi) => {
-    const id = String(source.id);
-    if (configuredIds.has(id)) return;
+    if (configuredLeadSourceIds.has(source.id)) return;
     onOptionsChange([...options, leadSourceToOption(source)]);
     setAddMenuOpen(false);
   };
@@ -123,7 +136,7 @@ export function FormBuilderLeadSourceQuestionEditor({
             role="menu"
             className="absolute start-0 top-full z-20 mt-1 w-64 max-h-60 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
           >
-            {addableCustomSources.map((source) => (
+            {addableLeadSources.map((source) => (
               <button
                 key={source.id}
                 type="button"
@@ -134,7 +147,7 @@ export function FormBuilderLeadSourceQuestionEditor({
                 {source.name}
               </button>
             ))}
-            {addableCustomSources.length > 0 ? (
+            {addableLeadSources.length > 0 ? (
               <div className="my-1 border-t border-gray-100" aria-hidden />
             ) : null}
             <button

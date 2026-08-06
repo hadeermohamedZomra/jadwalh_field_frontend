@@ -56,12 +56,21 @@ function mapApiOptions(
   const type = normalizeFormQuestionType(question.type);
   const rawOptions = Array.isArray(question.options) ? question.options : [];
   if (rawOptions.length > 0) {
-    return rawOptions.map((o, index) => ({
-      id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
-      label: String(o.label ?? o.value ?? o.title ?? ""),
-      lead_source_id:
-        o.lead_source_id != null ? Number(o.lead_source_id) : undefined,
-    }));
+    return rawOptions.map((o, index) => {
+      const option: FormQuestionOption = {
+        id: o.id != null ? String(o.id) : `opt_${question.id}_${index + 1}`,
+        label: String(o.label ?? o.value ?? o.title ?? ""),
+      };
+      if (type === FormQuestionType.LeadSource) {
+        option.lead_source_id =
+          o.lead_source_id != null && Number(o.lead_source_id) > 0
+            ? Number(o.lead_source_id)
+            : undefined;
+      } else if (o.lead_source_id != null && Number(o.lead_source_id) > 0) {
+        option.lead_source_id = Number(o.lead_source_id);
+      }
+      return option;
+    });
   }
   if (questionTypeUsesOptions(type)) {
     return createDefaultQuestionOptions(intl, type);
@@ -80,9 +89,13 @@ function mapApiQuestion(
     ? intl.formatMessage({ id: paletteItem.labelKey })
     : type;
   const options = mapApiOptions(question, intl);
-  const questionTitle = isFixedLabelStandardizedType(type)
-    ? label
-    : String(question.title ?? "").trim() || label;
+  const rawTitle = String(question.title ?? "").trim();
+  const questionTitle =
+    type === FormQuestionType.Email || type === FormQuestionType.Address
+      ? rawTitle
+      : isFixedLabelStandardizedType(type)
+        ? label
+        : rawTitle || label;
   return {
     id: String(question.id),
     category,
@@ -120,13 +133,10 @@ export function hydrateFormFromDetail(
     if (section.section_type === "confirmation") {
       confirmationSectionId = String(section.id);
       const settings = (section.settings ?? {}) as Record<string, unknown>;
-      const messageTitle = String(settings.message_title ?? "").trim();
-      const messageDescription = String(settings.message_description ?? "").trim();
-      const redirectUrl = String(settings.custom_page_url ?? "").trim();
       confirmation = {
-        messageTitle: messageTitle || confirmation.messageTitle,
-        messageDescription: messageDescription || confirmation.messageDescription,
-        redirectUrl: redirectUrl || confirmation.redirectUrl,
+        messageTitle: String(settings.message_title ?? "").trim(),
+        messageDescription: String(settings.message_description ?? "").trim(),
+        redirectUrl: String(settings.custom_page_url ?? "").trim(),
       };
       continue;
     }

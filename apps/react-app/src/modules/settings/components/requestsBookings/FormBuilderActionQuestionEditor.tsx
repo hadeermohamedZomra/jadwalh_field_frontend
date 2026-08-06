@@ -311,13 +311,8 @@ function BookingBuilderControl({
     id: u.id,
     label: u.name,
   }));
-  const settingsRecord =
-    settings && typeof settings === "object"
-      ? (settings as Record<string, unknown>)
-      : {};
-  const infoNote =
-    String(settingsRecord.info_note ?? "").trim() ||
-    intl.formatMessage({
+
+  const infoNote =intl.formatMessage({
       id: "settings.requestsBookings.booking.infoNote",
     });
 

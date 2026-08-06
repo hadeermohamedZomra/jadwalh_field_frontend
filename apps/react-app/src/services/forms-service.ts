@@ -96,7 +96,7 @@ export interface FormUpdatePayload {
 }
 
 export interface FormStructureQuestionOptionPayload {
-  id?: number;
+  id?: number | null;
   label: string;
   lead_source_id?: number;
   sort_order?: number;
@@ -277,6 +277,12 @@ function normalizeFormDetail(raw: unknown): FormDetail {
               label: oRaw.label != null ? String(oRaw.label) : undefined,
               value: oRaw.value != null ? String(oRaw.value) : undefined,
               title: oRaw.title != null ? String(oRaw.title) : undefined,
+              lead_source_id:
+                oRaw.lead_source_id != null &&
+                Number.isFinite(Number(oRaw.lead_source_id)) &&
+                Number(oRaw.lead_source_id) > 0
+                  ? Number(oRaw.lead_source_id)
+                  : undefined,
             })),
             products: Array.isArray(qRaw.products) ? qRaw.products : [],
             bookable_users: Array.isArray(qRaw.bookable_users) ? qRaw.bookable_users : [],

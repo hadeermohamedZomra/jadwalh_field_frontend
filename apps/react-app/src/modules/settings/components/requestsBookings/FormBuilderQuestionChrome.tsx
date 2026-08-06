@@ -1,9 +1,8 @@
 import { useIntl } from "react-intl";
 import { FormLabel, SyncfusionInput } from "@jadwalh-field/ui";
-import type { ReactNode } from "react";
 import {
   AddressFieldKey,
-  resolveAddressFieldKeys,
+  resolveAddressFieldEntries,
   type AddressFieldKeyValue,
 } from "./form-builder-address-settings";
 
@@ -55,7 +54,7 @@ export function FormBuilderAddressPreviewFields({
   const intl = useIntl();
   const label = (id: string) => intl.formatMessage({ id });
   const placeholder = (id: string) => intl.formatMessage({ id });
-  const fieldKeys = resolveAddressFieldKeys(settings);
+  const fieldEntries = resolveAddressFieldEntries(settings);
 
   const fieldConfig: Record<
     AddressFieldKeyValue,
@@ -87,14 +86,17 @@ export function FormBuilderAddressPreviewFields({
     },
   };
 
+  const fieldKeys = fieldEntries.map((entry) => entry.key);
+
   const renderField = (key: AddressFieldKeyValue) => {
+    const entry = fieldEntries.find((item) => item.key === key);
     const cfg = fieldConfig[key];
     return (
       <SyncfusionInput
         key={key}
         fullWidth
         disabled={inputDisabled}
-        label={label(cfg.labelKey)}
+        label={entry?.label || label(cfg.labelKey)}
         placeholder={placeholder(cfg.placeholderKey)}
       />
     );
@@ -129,6 +131,7 @@ export function FormBuilderAddressPreviewFields({
 }
 
 export function QuestionTitleHeading({ title }: { title: string }) {
+  if (!title) return null;
   return <p className="text-sm font-medium text-[#374151] mb-3">{title}</p>;
 }
 

@@ -3013,5 +3013,11 @@
   "settings.requestsBookings.deleteSelectServices.message": "The following questions are dependent on Select your services and will also be deleted:",
   "settings.requestsBookings.deleteSelectServices.dependentDateTime": "Choose a date and time",
   "settings.requestsBookings.deleteSelectServices.confirm": "Delete",
-  "settings.requestsBookings.deleteSelectServices.cancel": "Cancel"
+  "settings.requestsBookings.deleteSelectServices.cancel": "Cancel",
+  "settings.requestsBookings.deleteAddress.title": "Delete Street address",
+  "settings.requestsBookings.deleteAddress.warning": "Removing Street address will turn the form into a request form. Your booking form in Client Hub will no longer appear",
+  "settings.requestsBookings.deleteAddress.dependentIntro": "The following questions are dependent on Street address and will also be deleted:",
+  "settings.requestsBookings.deleteAddress.dependentDateTime": "Choose a date and time",
+  "settings.requestsBookings.deleteAddress.confirm": "Delete",
+  "settings.requestsBookings.deleteAddress.cancel": "Cancel"
 }
