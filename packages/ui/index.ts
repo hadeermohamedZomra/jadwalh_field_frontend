@@ -14,7 +14,10 @@ export { Modal } from './Modal'
 export type { ModalProps } from './Modal'
 export { useModalKeyboardScroll } from './useModalKeyboardScroll'
 export { useVisualViewportKeyboardInset } from './useVisualViewportKeyboardInset'
-export { useAnchoredDropdownPosition } from './useAnchoredDropdownPosition'
+export {
+  useAnchoredDropdownPosition,
+  getAnchoredDropdownStyle,
+} from './useAnchoredDropdownPosition'
 export type {
   AnchoredDropdownRect,
   DropdownPlacement,

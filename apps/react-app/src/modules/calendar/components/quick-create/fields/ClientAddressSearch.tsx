@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
-import { useAnchoredDropdownPosition } from "@jadwalh-field/ui";
+import { getAnchoredDropdownStyle, useAnchoredDropdownPosition } from "@jadwalh-field/ui";
 import {
   type AddressSearchResult,
   useSearchAddresses,
@@ -162,11 +162,7 @@ export function ClientAddressSearch({
             ref={dropdownRef}
             className="flex flex-col overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
             style={{
-              position: "fixed",
-              left: dropdownRect.left,
-              top: dropdownRect.top,
-              width: dropdownRect.width,
-              maxHeight: dropdownRect.maxHeight,
+              ...getAnchoredDropdownStyle(dropdownRect),
               zIndex: DROPDOWN_Z_INDEX,
             }}
           >

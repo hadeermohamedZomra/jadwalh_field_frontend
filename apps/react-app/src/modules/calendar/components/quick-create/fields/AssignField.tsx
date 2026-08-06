@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { HiXMark, HiCheck } from "react-icons/hi2";
-import { useAnchoredDropdownPosition } from "@jadwalh-field/ui";
+import { getAnchoredDropdownStyle, useAnchoredDropdownPosition } from "@jadwalh-field/ui";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import type { User } from "@/services/types";
 
@@ -127,11 +127,7 @@ export function AssignField({ assignedUserIds, onChange }: AssignFieldProps) {
                 ref={dropdownRef}
                 className="overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
                 style={{
-                  position: "fixed",
-                  left: dropdownRect.left,
-                  top: dropdownRect.top,
-                  width: dropdownRect.width,
-                  maxHeight: dropdownRect.maxHeight,
+                  ...getAnchoredDropdownStyle(dropdownRect),
                   zIndex: DROPDOWN_Z_INDEX,
                 }}
               >

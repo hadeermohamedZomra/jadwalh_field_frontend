@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { FiPlus, FiX } from "react-icons/fi";
+import { getAnchoredDropdownStyle, useAnchoredDropdownPosition } from "@jadwalh-field/ui";
 import { useGetLeadSources } from "@/services/client-service";
 import type { LeadSourceApi } from "@/services/types";
 import { getCustomLeadSources } from "@/modules/clients/components/clientForm/utils/form";
@@ -39,7 +41,9 @@ export function FormBuilderLeadSourceQuestionEditor({
 
   const [createOpen, setCreateOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
   const addMenuRef = useRef<HTMLDivElement>(null);
+  const openedAtRef = useRef(0);
 
   const configuredLeadSourceIds = useMemo(() => {
     const ids = new Set<number>();
@@ -60,6 +64,14 @@ export function FormBuilderLeadSourceQuestionEditor({
     [leadSources, configuredLeadSourceIds],
   );
 
+  const menuRect = useAnchoredDropdownPosition({
+    enabled: addMenuOpen,
+    anchorRef: addButtonRef,
+    deps: [addableLeadSources.length],
+    preferredMaxHeight: 240,
+    minHeight: 80,
+  });
+
   useEffect(() => {
     if (options.length > 0 || leadSources.length === 0) return;
     const system = getSystemLeadSources(leadSources).map(leadSourceToOption);
@@ -68,8 +80,11 @@ export function FormBuilderLeadSourceQuestionEditor({
 
   useEffect(() => {
     if (!addMenuOpen) return;
+    openedAtRef.current = Date.now();
     const onPointerDown = (event: MouseEvent) => {
+      if (Date.now() - openedAtRef.current < 200) return;
       const target = event.target as Node;
+      if (addButtonRef.current?.contains(target)) return;
       if (addMenuRef.current?.contains(target)) return;
       setAddMenuOpen(false);
     };
@@ -92,6 +107,50 @@ export function FormBuilderLeadSourceQuestionEditor({
     onOptionsChange([...options, leadSourceToOption(source)]);
     setAddMenuOpen(false);
   };
+
+  const addMenu =
+    addMenuOpen && menuRect
+      ? createPortal(
+          <div
+            ref={addMenuRef}
+            role="menu"
+            className="overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+            style={{
+              ...getAnchoredDropdownStyle(menuRect),
+              width: Math.max(menuRect.width, 256),
+              zIndex: 2147483000,
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {addableLeadSources.map((source) => (
+              <button
+                key={source.id}
+                type="button"
+                role="menuitem"
+                onClick={() => appendOption(source)}
+                className="flex w-full items-center px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+              >
+                {source.name}
+              </button>
+            ))}
+            {addableLeadSources.length > 0 ? (
+              <div className="my-1 border-t border-gray-100" aria-hidden />
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAddMenuOpen(false);
+                setCreateOpen(true);
+              }}
+              className="flex w-full items-center px-4 py-2 text-start text-sm text-[#2563EB] hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+            >
+              {intl.formatMessage({ id: "addClient.createNewLeadSource" })}
+            </button>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2">
@@ -119,8 +178,9 @@ export function FormBuilderLeadSourceQuestionEditor({
         </div>
       ))}
 
-      <div ref={addMenuRef} className="relative mt-1 w-fit">
+      <div className="relative mt-1 w-fit">
         <button
+          ref={addButtonRef}
           type="button"
           aria-expanded={addMenuOpen}
           aria-haspopup="menu"
@@ -130,39 +190,7 @@ export function FormBuilderLeadSourceQuestionEditor({
           {intl.formatMessage({ id: "settings.requestsBookings.addOption" })}
           <FiPlus size={14} aria-hidden />
         </button>
-
-        {addMenuOpen ? (
-          <div
-            role="menu"
-            className="absolute start-0 top-full z-20 mt-1 w-64 max-h-60 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
-          >
-            {addableLeadSources.map((source) => (
-              <button
-                key={source.id}
-                type="button"
-                role="menuitem"
-                onClick={() => appendOption(source)}
-                className="flex w-full items-center px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
-              >
-                {source.name}
-              </button>
-            ))}
-            {addableLeadSources.length > 0 ? (
-              <div className="my-1 border-t border-gray-100" aria-hidden />
-            ) : null}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setAddMenuOpen(false);
-                setCreateOpen(true);
-              }}
-              className="flex w-full items-center px-4 py-2 text-start text-sm text-[#2563EB] hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
-            >
-              {intl.formatMessage({ id: "addClient.createNewLeadSource" })}
-            </button>
-          </div>
-        ) : null}
+        {addMenu}
       </div>
 
       <CreateLeadSourcePopup

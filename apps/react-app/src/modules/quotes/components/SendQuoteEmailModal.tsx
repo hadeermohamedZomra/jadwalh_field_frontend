@@ -11,6 +11,7 @@ import {
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
+  getAnchoredDropdownStyle,
   useAnchoredDropdownPosition,
 } from "@jadwalh-field/ui";
 import {
@@ -428,11 +429,7 @@ function EmailTagsField({
                 ref={contactMenuRef}
                 className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
                 style={{
-                  position: "fixed",
-                  left: contactMenuRect.left,
-                  top: contactMenuRect.top,
-                  width: contactMenuRect.width,
-                  maxHeight: contactMenuRect.maxHeight,
+                  ...getAnchoredDropdownStyle(contactMenuRect),
                   zIndex: EMAIL_TAGS_CONTACT_MENU_Z_INDEX,
                 }}
                 onMouseDown={(event) => event.preventDefault()}
@@ -595,11 +592,7 @@ function ReplyToUserDropdownField({
                 ref={menuRef}
                 className="overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
                 style={{
-                  position: "fixed",
-                  left: menuRect.left,
-                  top: menuRect.top,
-                  width: menuRect.width,
-                  maxHeight: menuRect.maxHeight,
+                  ...getAnchoredDropdownStyle(menuRect),
                   zIndex: EMAIL_TAGS_CONTACT_MENU_Z_INDEX,
                 }}
                 onMouseDown={(event) => event.preventDefault()}

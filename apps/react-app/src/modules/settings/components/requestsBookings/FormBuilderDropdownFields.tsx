@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { FiChevronDown, FiX } from "react-icons/fi";
-import { SyncfusionSelect, useAnchoredDropdownPosition } from "@jadwalh-field/ui";
-import type { FormQuestionOption } from "./form-builder-question-options";
 import {
-  formatSelectedOptionLabels,
-  optionsToSelectData,
-} from "./form-builder-question-options";
+  getAnchoredDropdownStyle,
+  useAnchoredDropdownPosition,
+} from "@jadwalh-field/ui";
+import type { FormQuestionOption } from "./form-builder-question-options";
+import { formatSelectedOptionLabels } from "./form-builder-question-options";
 
 export function CollapsedSelectField({
   placeholder,
@@ -114,21 +114,105 @@ export function LiveDropdownSingleField({
   options: FormQuestionOption[];
   placeholder: string;
 }) {
-  const data = useMemo(() => optionsToSelectData(options), [options]);
-  const [value, setValue] = useState<string | number | undefined>();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState<string | undefined>();
+  const anchorRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const openedAtRef = useRef(0);
+  const listId = useMemo(
+    () => `form-builder-single-${Math.random().toString(36).slice(2, 9)}`,
+    [],
+  );
+
+  const selectedLabel = options.find((o) => o.id === value)?.label;
+  const panelRect = useAnchoredDropdownPosition({
+    enabled: open,
+    anchorRef,
+    deps: [options.length, value],
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    openedAtRef.current = Date.now();
+    const onPointerDown = (event: MouseEvent) => {
+      if (Date.now() - openedAtRef.current < MULTI_DROPDOWN_OUTSIDE_GUARD_MS) {
+        return;
+      }
+      const target = event.target as Node;
+      if (anchorRef.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown, true);
+    return () => document.removeEventListener("mousedown", onPointerDown, true);
+  }, [open]);
+
+  const panel =
+    open && panelRect
+      ? createPortal(
+          <div
+            ref={panelRef}
+            id={listId}
+            role="listbox"
+            className="overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+            style={{
+              ...getAnchoredDropdownStyle(panelRect),
+              zIndex: 2147483000,
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {options.map((opt) => {
+              const selected = opt.id === value;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setValue(opt.id);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full cursor-pointer items-center px-3 py-2 text-start text-sm border-0 bg-transparent hover:bg-[#F3F4F6] ${
+                    selected ? "text-[#1E3A5F] font-medium" : "text-[#1E293B]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
-    <SyncfusionSelect
-      enabled
-      placeholder={placeholder}
-      dataSource={data}
-      fields={{ text: "text", value: "value" }}
-      value={value}
-      change={(args: { value?: string | number }) => setValue(args.value)}
-      className="w-full"
-      repositionPopupOnOpen
-      closePopupOnParentScroll
-    />
+    <div className="relative w-full">
+      <button
+        ref={anchorRef}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex h-[38px] w-full items-center justify-between gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-start cursor-pointer hover:border-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+      >
+        <span
+          className={`min-w-0 truncate ${
+            selectedLabel ? "text-[#1E293B]" : "text-[#64748B]"
+          }`}
+        >
+          {selectedLabel || placeholder}
+        </span>
+        <FiChevronDown
+          className={`size-4 shrink-0 text-[#475569] transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
+          aria-hidden
+        />
+      </button>
+      {panel}
+    </div>
   );
 }
 
@@ -202,11 +286,7 @@ export function LiveDropdownMultiField({
             aria-multiselectable
             className="overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
             style={{
-              position: "fixed",
-              left: panelRect.left,
-              top: panelRect.top,
-              width: panelRect.width,
-              maxHeight: panelRect.maxHeight,
+              ...getAnchoredDropdownStyle(panelRect),
               zIndex: 2147483000,
             }}
             onMouseDown={(event) => event.stopPropagation()}
