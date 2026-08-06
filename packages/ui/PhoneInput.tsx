@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  type ReactNode,
+} from "react";
 import { SyncfusionInput } from "./SyncfusionInput";
 import { SyncfusionSelect } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
@@ -68,7 +74,9 @@ export interface PhoneInputProps {
   /** Optional class name */
   className?: string;
   /** Label for the group (optional) */
-  label?: string;
+  label?: ReactNode;
+  /** Optional control rendered on the same row as the label (e.g. drag handle). */
+  labelEndAdornment?: ReactNode;
   /** When true, shows error border on the number input. Use for phone_number validation. */
   error?: boolean;
   /** When true, shows error border on the country code select. Use for phone_code validation if needed. */
@@ -102,6 +110,7 @@ export function PhoneInput({
   disabled = false,
   className = "",
   label,
+  labelEndAdornment,
   error = false,
   countryCodeError = false,
   onNumberFocus,
@@ -223,7 +232,14 @@ export function PhoneInput({
 
   return (
     <div className={className}>
-      {label && <FormLabel>{label}</FormLabel>}
+      {label != null && labelEndAdornment != null ? (
+        <div className="mb-1 flex flex-row items-center gap-2">
+          <FormLabel className="mb-0 flex-1">{label}</FormLabel>
+          {labelEndAdornment}
+        </div>
+      ) : label ? (
+        <FormLabel>{label}</FormLabel>
+      ) : null}
       {/* Inputs always LTR: code + number. Stack on narrow screens so the number field is full width. */}
       <div
         className="flex flex-col gap-2 sm:flex-row"

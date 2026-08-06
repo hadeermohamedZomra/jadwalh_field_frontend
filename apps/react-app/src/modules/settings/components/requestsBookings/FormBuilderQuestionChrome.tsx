@@ -1,5 +1,6 @@
 import { useIntl } from "react-intl";
-import { SyncfusionInput } from "@jadwalh-field/ui";
+import { FormLabel, SyncfusionInput } from "@jadwalh-field/ui";
+import type { ReactNode } from "react";
 import {
   AddressFieldKey,
   resolveAddressFieldKeys,
@@ -134,15 +135,37 @@ export function QuestionTitleHeading({ title }: { title: string }) {
 export function QuestionTitleEditor({
   value,
   onChange,
+  endAdornment,
 }: {
   value: string;
   onChange: (value: string) => void;
+  endAdornment?: React.ReactNode;
 }) {
   const intl = useIntl();
+  const label = intl.formatMessage({
+    id: "settings.requestsBookings.questionTitleLabel",
+  });
+
+  if (endAdornment) {
+    return (
+      <div className="flex w-full flex-row items-center gap-2">
+        <FormLabel className="shrink-0">{label}</FormLabel>
+        <div className="min-w-0 flex-1">
+          <SyncfusionInput
+            fullWidth
+            value={value}
+            change={(e: { value?: string }) => onChange(String(e.value ?? ""))}
+          />
+        </div>
+        {endAdornment}
+      </div>
+    );
+  }
+
   return (
     <SyncfusionInput
       fullWidth
-      label={intl.formatMessage({ id: "settings.requestsBookings.questionTitleLabel" })}
+      label={label}
       value={value}
       change={(e: { value?: string }) => onChange(String(e.value ?? ""))}
     />

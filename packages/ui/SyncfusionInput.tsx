@@ -58,6 +58,8 @@ interface SyncfusionInputProps extends Omit<
   label?: ReactNode;
   /** Extra classes on the label (FormLabel). */
   labelClassName?: string;
+  /** Optional control rendered on the same row as the label (e.g. drag handle). */
+  labelEndAdornment?: ReactNode;
   /** Min length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
   minLength?: number;
   /** Max length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
@@ -81,6 +83,7 @@ export function SyncfusionInput({
   id: idProp,
   label,
   labelClassName,
+  labelEndAdornment,
   minLength,
   maxLength,
   multiline = false,
@@ -106,14 +109,27 @@ export function SyncfusionInput({
   if (maxLength != null) htmlAttrs.maxLength = String(maxLength);
   if (rows != null) htmlAttrs.rows = String(rows);
 
+  const labelNode =
+    label != null ? (
+      <FormLabel
+        htmlFor={id}
+        className={`break-words ${labelEndAdornment ? "mb-0 flex-1" : ""} ${labelClassName}`}
+      >
+        {label}
+      </FormLabel>
+    ) : null;
+
   return (
     <div
       className={`syncfusion-input-wrapper flex flex-col ${multiline ? "syncfusion-input-multiline" : ""} ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
     >
-      {label != null && (
-        <FormLabel htmlFor={id} className={`break-words ${labelClassName}`}>
-          {label}
-        </FormLabel>
+      {labelNode != null && labelEndAdornment != null ? (
+        <div className="mb-1 flex flex-row items-center gap-2">
+          {labelNode}
+          {labelEndAdornment}
+        </div>
+      ) : (
+        labelNode
       )}
       <TextBoxComponent
         {...props}

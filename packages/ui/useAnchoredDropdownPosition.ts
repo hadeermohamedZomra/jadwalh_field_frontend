@@ -44,7 +44,7 @@ function isScrollableElement(element: HTMLElement) {
 }
 
 /** Scroll does not bubble; attach listeners to every scrollable ancestor. */
-function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
+export function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
   const ancestors: HTMLElement[] = [];
   let current = element?.parentElement ?? null;
   while (current) {

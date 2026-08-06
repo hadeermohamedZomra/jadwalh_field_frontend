@@ -45,6 +45,7 @@ export function FormBuilderImageUploadField({
         id: "settings.requestsBookings.preview.uploadMaxFilesReached",
       })}
       contentDir={isRtl ? "rtl" : "ltr"}
+      hideFileCount
       className="w-full"
     />
   );

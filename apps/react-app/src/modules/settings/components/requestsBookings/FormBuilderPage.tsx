@@ -14,7 +14,6 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
-  closestCorners,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -70,6 +69,7 @@ import {
 import {
   ADD_SECTION_DRAG_ID,
   FORM_CANVAS_DROP_ID,
+  formBuilderCollisionDetection,
   parsePaletteDragId,
   parseSectionDropId,
   parseSectionSortId,
@@ -192,7 +192,9 @@ export function FormBuilderPage({
   const [confirmationErrors, setConfirmationErrors] = useState<string[]>([]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
+    }),
   );
 
   useEffect(() => {
@@ -561,30 +563,9 @@ export function FormBuilderPage({
     setFocusedSection({ sectionId, mode: "in" });
   }, []);
 
-  const handleSectionFocusOut = useCallback((sectionId: string) => {
-    setFocusedSection((prev) => {
-      if (prev?.sectionId === sectionId) {
-        return { sectionId, mode: "out" };
-      }
-      return prev;
-    });
-  }, []);
-
   const handleSectionTitleCommit = useCallback((sectionId: string) => {
     setFocusedSection({ sectionId, mode: "out" });
   }, []);
-
-  const handleQuestionFocusOut = useCallback(
-    (sectionId: string, questionId: string) => {
-      setFocusedQuestion((prev) => {
-        if (prev?.sectionId === sectionId && prev.questionId === questionId) {
-          return { sectionId, questionId, mode: "out" };
-        }
-        return prev;
-      });
-    },
-    [],
-  );
 
   const handleCanvasBackgroundClick = useCallback(() => {
     setFocusedQuestion((prev) => {
@@ -927,8 +908,12 @@ export function FormBuilderPage({
         moveSectionToGap(draggedSectionId, gapIndex);
         return;
       }
-      const overSectionId = parseSectionSortId(overId);
-      if (!overSectionId) return;
+      const overSectionId =
+        parseSectionSortId(overId) ??
+        parseSectionDropId(overId) ??
+        parseQuestionSortId(overId)?.sectionId ??
+        parseQuestionGapId(overId)?.sectionId;
+      if (!overSectionId || overSectionId === draggedSectionId) return;
 
       setSections((prev) => {
         const oldIdx = prev.findIndex((s) => s.id === draggedSectionId);
@@ -1060,7 +1045,9 @@ export function FormBuilderPage({
     setIsDraggingAddSection(false);
   };
 
-  const numericId = (value: string | number | undefined): number | undefined => {
+  const numericId = (
+    value: string | number | undefined,
+  ): number | undefined => {
     if (value == null || value === "") return undefined;
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -1092,8 +1079,7 @@ export function FormBuilderPage({
             if (normalizedType === FormQuestionType.LeadSource) {
               question.options = q.options.map((o, optionIndex) => {
                 const optionId = numericId(o.id);
-                const leadSourceId =
-                  o.lead_source_id ?? (optionId ?? undefined);
+                const leadSourceId = o.lead_source_id ?? optionId ?? undefined;
                 const option: FormStructureQuestionOptionPayload = {
                   label: o.label,
                   lead_source_id: leadSourceId,
@@ -1183,8 +1169,7 @@ export function FormBuilderPage({
     }
 
     const hasStructureErrors =
-      !structureValidation.valid ||
-      confirmationErrors.length > 0;
+      !structureValidation.valid || confirmationErrors.length > 0;
 
     if (hasStructureErrors) {
       setSectionErrors(structureValidation.sectionErrors);
@@ -1275,7 +1260,7 @@ export function FormBuilderPage({
   }, [sections]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col bg-[#F9FAFB] px-4 sm:px-6">
       <div className="flex shrink-0 items-center justify-between px-4 py-3 border-b border-[#E5E7EB] bg-white relative">
         <div className="flex items-center gap-3">
           <button
@@ -1294,17 +1279,6 @@ export function FormBuilderPage({
           <div className="flex items-center rounded-lg border border-[#E5E7EB] p-0.5 bg-[#F3F4F6]">
             <button
               type="button"
-              onClick={() => setBuilderSurface("edit")}
-              className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
-                builderSurface === "edit"
-                  ? " bg-[#111827] text-white shadow-sm"
-                  : "bg-transparent text-[#6B7280] hover:text-[#111827]"
-              }`}
-            >
-              {intl.formatMessage({ id: "settings.requestsBookings.edit" })}
-            </button>
-            <button
-              type="button"
               onClick={openBuilderPreview}
               className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
                 builderSurface === "preview"
@@ -1315,6 +1289,17 @@ export function FormBuilderPage({
               {intl.formatMessage({
                 id: "settings.requestsBookings.builderPreview",
               })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBuilderSurface("edit")}
+              className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
+                builderSurface === "edit"
+                  ? " bg-[#111827] text-white shadow-sm"
+                  : "bg-transparent text-[#6B7280] hover:text-[#111827]"
+              }`}
+            >
+              {intl.formatMessage({ id: "settings.requestsBookings.edit" })}
             </button>
           </div>
         </div>
@@ -1378,16 +1363,16 @@ export function FormBuilderPage({
       {builderSurface === "edit" ? (
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={formBuilderCollisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
-          <div className="flex flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-1 min-h-0 overflow-hidden mt-2">
             <div
               className={`flex-1 flex items-start ${
                 viewMode === "mobile" ? "justify-center p-4 sm:p-6" : "p-0"
-              } bg-[#F9FAFB] overflow-y-auto`}
+              } bg-[#f1f3f4] overflow-y-auto`}
             >
               {isLoading && !form ? (
                 <FormBuilderCanvasSkeleton viewMode={viewMode} />
@@ -1405,10 +1390,8 @@ export function FormBuilderPage({
                   focusedQuestion={focusedQuestion}
                   focusedSection={focusedSection}
                   onSectionFocusIn={handleSectionFocusIn}
-                  onSectionFocusOut={handleSectionFocusOut}
                   onSectionTitleCommit={handleSectionTitleCommit}
                   onQuestionFocusIn={handleQuestionFocusIn}
-                  onQuestionFocusOut={handleQuestionFocusOut}
                   onToggleQuestionRequired={toggleQuestionRequired}
                   onUpdateQuestionTitle={updateQuestionTitle}
                   onUpdateQuestionOptionLabel={updateQuestionOptionLabel}

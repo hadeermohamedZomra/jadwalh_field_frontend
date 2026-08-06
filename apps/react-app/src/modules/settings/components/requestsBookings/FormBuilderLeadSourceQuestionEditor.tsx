@@ -1,14 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiTrash2 } from "react-icons/fi";
-import { SyncfusionSelect } from "@jadwalh-field/ui";
+import { FiPlus, FiX } from "react-icons/fi";
 import { useGetLeadSources } from "@/services/client-service";
 import type { LeadSourceApi } from "@/services/types";
 import { getCustomLeadSources } from "@/modules/clients/components/clientForm/utils/form";
 import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/popups/CreateLeadSourcePopup";
 import type { FormQuestionOption } from "./form-builder-question-options";
-
-const CREATE_LEAD_SOURCE_VALUE = "__create_lead_source__";
 
 function leadSourceToOption(source: LeadSourceApi): FormQuestionOption {
   return { id: String(source.id), label: source.name, lead_source_id: source.id };
@@ -36,7 +33,8 @@ export function FormBuilderLeadSourceQuestionEditor({
   );
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [addSelectKey, setAddSelectKey] = useState(0);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement>(null);
 
   const configuredIds = useMemo(
     () => new Set(options.map((o) => o.id)),
@@ -48,83 +46,110 @@ export function FormBuilderLeadSourceQuestionEditor({
     return custom.filter((s) => !configuredIds.has(String(s.id)));
   }, [leadSources, configuredIds]);
 
-  const selectOptions = useMemo(
-    () => [
-      ...addableCustomSources.map((item) => ({
-        value: String(item.id),
-        text: item.name,
-      })),
-      {
-        value: CREATE_LEAD_SOURCE_VALUE,
-        text: intl.formatMessage({ id: "addClient.createNewLeadSource" }),
-      },
-    ],
-    [addableCustomSources, intl],
-  );
-
   useEffect(() => {
     if (options.length > 0 || leadSources.length === 0) return;
     const system = getSystemLeadSources(leadSources).map(leadSourceToOption);
     if (system.length > 0) onOptionsChange(system);
   }, [leadSources, options.length, onOptionsChange]);
+
+  useEffect(() => {
+    if (!addMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (addMenuRef.current?.contains(target)) return;
+      setAddMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown, true);
+    return () => document.removeEventListener("mousedown", onPointerDown, true);
+  }, [addMenuOpen]);
+
   const removeOption = (optionId: string) => {
     onOptionsChange(options.filter((o) => o.id !== optionId));
+  };
+
+  const updateOptionLabel = (optionId: string, label: string) => {
+    onOptionsChange(
+      options.map((o) => (o.id === optionId ? { ...o, label } : o)),
+    );
   };
 
   const appendOption = (source: LeadSourceApi) => {
     const id = String(source.id);
     if (configuredIds.has(id)) return;
     onOptionsChange([...options, leadSourceToOption(source)]);
+    setAddMenuOpen(false);
   };
 
   return (
-    <div className="flex flex-col gap-3 w-full min-w-0">
-      <ul className="flex flex-col gap-1.5 m-0 p-0 list-none">
-        {options.map((opt) => (
-            <li
-              key={opt.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#374151]"
-            >
-              <span className="min-w-0 truncate">{opt.label}</span>
-              <button
-                type="button"
-                onClick={() => removeOption(opt.id)}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-red-500 hover:bg-red-50 cursor-pointer"
-                aria-label={intl.formatMessage({
-                  id: "settings.requestsBookings.removeOption",
-                })}
-              >
-                <FiTrash2 size={16} />
-              </button>
-            </li>
-          ))}
-      </ul>
+    <div className="flex w-full min-w-0 flex-col gap-2">
+      {options.map((opt, index) => (
+        <div key={opt.id} className="flex items-center gap-2">
+          <span className="w-6 shrink-0 text-sm font-medium text-[#111827] tabular-nums">
+            {index + 1}.
+          </span>
+          <input
+            type="text"
+            value={opt.label}
+            onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] px-3 py-2 text-sm text-[#6B7280] outline-none focus:border-[#4F46E5] focus:bg-white focus:text-[#111827]"
+          />
+          <button
+            type="button"
+            onClick={() => removeOption(opt.id)}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-red-500 hover:bg-red-50 cursor-pointer"
+            aria-label={intl.formatMessage({
+              id: "settings.requestsBookings.removeOption",
+            })}
+          >
+            <FiX size={16} />
+          </button>
+        </div>
+      ))}
 
-      <div className="flex flex-col gap-1.5">
-        <SyncfusionSelect
-          key={addSelectKey}
-          fullWidth
-          placeholder={intl.formatMessage({
-            id: "settings.requestsBookings.leadSourceAddOptionPlaceholder",
-          })}
-          dataSource={selectOptions}
-          fields={{ value: "value", text: "text" }}
-          change={(e: { value?: string }) => {
-            const value = e.value ?? "";
-            if (value === CREATE_LEAD_SOURCE_VALUE) {
-              setCreateOpen(true);
-            } else if (value) {
-              const source = leadSources.find((s) => String(s.id) === value);
-              if (source) appendOption(source);
-            }
-            setAddSelectKey((k) => k + 1);
-          }}
-        />
-        <p className="text-xs text-[#6B7280] m-0 leading-relaxed">
-          {intl.formatMessage({
-            id: "settings.requestsBookings.leadSourceAddHint",
-          })}
-        </p>
+      <div ref={addMenuRef} className="relative mt-1 w-fit">
+        <button
+          type="button"
+          aria-expanded={addMenuOpen}
+          aria-haspopup="menu"
+          onClick={() => setAddMenuOpen((open) => !open)}
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#2563EB] hover:bg-[#F9FAFB] cursor-pointer"
+        >
+          {intl.formatMessage({ id: "settings.requestsBookings.addOption" })}
+          <FiPlus size={14} aria-hidden />
+        </button>
+
+        {addMenuOpen ? (
+          <div
+            role="menu"
+            className="absolute start-0 top-full z-20 mt-1 w-64 max-h-60 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+          >
+            {addableCustomSources.map((source) => (
+              <button
+                key={source.id}
+                type="button"
+                role="menuitem"
+                onClick={() => appendOption(source)}
+                className="flex w-full items-center px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+              >
+                {source.name}
+              </button>
+            ))}
+            {addableCustomSources.length > 0 ? (
+              <div className="my-1 border-t border-gray-100" aria-hidden />
+            ) : null}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAddMenuOpen(false);
+                setCreateOpen(true);
+              }}
+              className="flex w-full items-center px-4 py-2 text-start text-sm text-[#2563EB] hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+            >
+              {intl.formatMessage({ id: "addClient.createNewLeadSource" })}
+            </button>
+          </div>
+        ) : null}
       </div>
 
       <CreateLeadSourcePopup

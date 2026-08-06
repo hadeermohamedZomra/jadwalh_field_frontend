@@ -10,8 +10,6 @@ import { useIntl } from "react-intl";
 import {
   FiPlus,
   FiTrash2,
-  FiEdit3,
-  FiX,
   FiMoreHorizontal,
   FiArrowUp,
   FiArrowDown,
@@ -22,6 +20,7 @@ import {
   ADD_SECTION_DRAG_ID,
   FORM_CANVAS_DROP_ID,
   sectionDropId,
+  sectionSortId,
   questionSortId,
   sectionGapId,
   questionGapId,
@@ -43,9 +42,7 @@ import {
   normalizeFormQuestionType,
 } from "./form-question-type-enum";
 import { FormBuilderConfirmationCanvasBlock } from "./FormBuilderConfirmationCanvasBlock";
-import {
-  QuestionTitleHeading,
-} from "./FormBuilderQuestionChrome";
+import { QuestionTitleHeading } from "./FormBuilderQuestionChrome";
 import { FormBuilderQuestionPreview } from "./FormBuilderQuestionPreview";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import type { FormBuilderBookableUser } from "./FormBuilderActionQuestionEditor";
@@ -81,10 +78,8 @@ interface FormBuilderCanvasProps {
   } | null;
   focusedSection: { sectionId: string; mode: "in" | "out" } | null;
   onSectionFocusIn: (sectionId: string) => void;
-  onSectionFocusOut: (sectionId: string) => void;
   onSectionTitleCommit: (sectionId: string) => void;
   onQuestionFocusIn: (sectionId: string, questionId: string) => void;
-  onQuestionFocusOut: (sectionId: string, questionId: string) => void;
   onToggleQuestionRequired: (
     sectionId: string,
     questionId: string,
@@ -134,7 +129,7 @@ interface FormBuilderCanvasProps {
 }
 
 const DROP_PLACEHOLDER_BASE =
-  "rounded-lg border border-dashed py-8 px-4 text-center text-sm transition-colors";
+  "w-full rounded-lg border border-dashed py-8 px-4 text-center text-sm transition-colors";
 
 function DropPlaceholder({ label }: { label: string }) {
   return (
@@ -173,10 +168,8 @@ export function FormBuilderCanvas({
   focusedQuestion,
   focusedSection,
   onSectionFocusIn,
-  onSectionFocusOut,
   onSectionTitleCommit,
   onQuestionFocusIn,
-  onQuestionFocusOut,
   onToggleQuestionRequired,
   onUpdateQuestionTitle,
   onUpdateQuestionOptionLabel,
@@ -203,7 +196,7 @@ export function FormBuilderCanvas({
   return (
     <div
       ref={setNodeRef}
-      className={`bg-white rounded-lg border p-4 sm:p-6 transition-all ${
+      className={` rounded-lg border p-4 sm:p-6 transition-all ${
         viewMode === "mobile" ? "max-w-[375px] mx-auto w-full" : "w-full"
       } ${
         isOver
@@ -251,7 +244,11 @@ export function FormBuilderCanvas({
           )}
         </div>
       ) : (
-          <div className="flex flex-col gap-0">
+        <div className="flex flex-col gap-0">
+          <SortableContext
+            items={sections.map((s) => sectionSortId(s.id))}
+            strategy={verticalListSortingStrategy}
+          >
             {sections.map((section, sectionIndex) => (
               <Fragment key={section.id}>
                 <SectionGapDropZone
@@ -270,7 +267,6 @@ export function FormBuilderCanvas({
                   onDeleteQuestion={onDeleteQuestion}
                   focusedQuestion={focusedQuestion}
                   onQuestionFocusIn={onQuestionFocusIn}
-                  onQuestionFocusOut={onQuestionFocusOut}
                   onToggleQuestionRequired={onToggleQuestionRequired}
                   onUpdateQuestionTitle={onUpdateQuestionTitle}
                   onUpdateQuestionOptionLabel={onUpdateQuestionOptionLabel}
@@ -283,7 +279,6 @@ export function FormBuilderCanvas({
                   onCanvasBackgroundClick={onCanvasBackgroundClick}
                   focusedSection={focusedSection}
                   onSectionFocusIn={onSectionFocusIn}
-                  onSectionFocusOut={onSectionFocusOut}
                   onSectionTitleCommit={onSectionTitleCommit}
                   startEditingTitle={pendingSectionTitleEditId === section.id}
                   onStartEditingTitleConsumed={
@@ -292,11 +287,12 @@ export function FormBuilderCanvas({
                 />
               </Fragment>
             ))}
-            <SectionGapDropZone
-              index={sections.length}
-              onAdd={() => onAddSection(sections.length)}
-            />
-          </div>
+          </SortableContext>
+          <SectionGapDropZone
+            index={sections.length}
+            onAdd={() => onAddSection(sections.length)}
+          />
+        </div>
       )}
       <FormBuilderConfirmationCanvasBlock
         config={confirmationMessage}
@@ -316,14 +312,17 @@ function SectionGapDropZone({
 }) {
   const intl = useIntl();
   const sectionDragActive = useSectionDragActive();
-  const { setNodeRef, isOver } = useDroppable({ id: sectionGapId(index) });
+  const { setNodeRef, isOver } = useDroppable({
+    id: sectionGapId(index),
+    disabled: !sectionDragActive,
+  });
   const [hovered, setHovered] = useState(false);
 
   if (sectionDragActive) {
     return (
       <div
         ref={setNodeRef}
-        className={isOver ? "py-1.5" : "py-0.5 flex items-center min-h-[12px]"}
+        className={`w-full ${isOver ? "py-1.5" : "flex min-h-[32px] items-center py-1.5"}`}
       >
         {isOver ? (
           <DropPlaceholder
@@ -332,7 +331,7 @@ function SectionGapDropZone({
             })}
           />
         ) : (
-          <div className="w-full h-px bg-transparent" aria-hidden />
+          <div className="h-px w-full bg-transparent" aria-hidden />
         )}
       </div>
     );
@@ -340,9 +339,8 @@ function SectionGapDropZone({
 
   return (
     <div
-      ref={setNodeRef}
       className="relative flex items-center"
-      style={{ height: hovered ? "48px" : "8px" }}
+      style={{ height: "48px" }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -377,6 +375,7 @@ function QuestionGapDropZone({
   const questionDragActive = useQuestionDragActive();
   const { setNodeRef, isOver } = useDroppable({
     id: questionGapId(sectionId, index),
+    disabled: !questionDragActive,
   });
 
   if (!questionDragActive) return null;
@@ -384,7 +383,7 @@ function QuestionGapDropZone({
   return (
     <div
       ref={setNodeRef}
-      className={isOver ? "py-1.5" : "py-0.5 flex items-center min-h-[12px]"}
+      className={`w-full ${isOver ? "py-1.5" : "flex min-h-[32px] items-center py-1.5"}`}
     >
       {isOver ? (
         <DropPlaceholder
@@ -393,7 +392,7 @@ function QuestionGapDropZone({
           })}
         />
       ) : (
-        <div className="w-full h-px bg-transparent" aria-hidden />
+        <div className="h-px w-full bg-transparent" aria-hidden />
       )}
     </div>
   );
@@ -416,7 +415,6 @@ function SectionActionsMenu({
 }) {
   const intl = useIntl();
   const hasMoveActions = canMoveUp || canMoveDown;
-  const hasAnyAction = hasMoveActions || canDelete;
 
   return (
     <div
@@ -439,58 +437,58 @@ function SectionActionsMenu({
           </button>
         }
       >
-      {(close) => (
-        <div className="py-1">
-          {canMoveUp ? (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                onMoveUp();
-              }}
-              className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
-            >
-              <FiArrowUp size={14} className="shrink-0 text-gray-500" />
-              {intl.formatMessage({
-                id: "settings.requestsBookings.moveSectionUp",
-              })}
-            </button>
-          ) : null}
-          {canMoveDown ? (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                onMoveDown();
-              }}
-              className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
-            >
-              <FiArrowDown size={14} className="shrink-0 text-gray-500" />
-              {intl.formatMessage({
-                id: "settings.requestsBookings.moveSectionDown",
-              })}
-            </button>
-          ) : null}
-          {hasMoveActions && canDelete ? (
-            <div className="my-1 border-t border-gray-100" aria-hidden />
-          ) : null}
-          {canDelete ? (
-            <button
-              type="button"
-              onClick={() => {
-                close();
-                onDelete();
-              }}
-              className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-red-600 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
-            >
-              <FiTrash2 size={14} className="shrink-0" />
-              {intl.formatMessage({
-                id: "settings.requestsBookings.deleteSection",
-              })}
-            </button>
-          ) : null}
-        </div>
-      )}
+        {(close) => (
+          <div className="py-1">
+            {canMoveUp ? (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onMoveUp();
+                }}
+                className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+              >
+                <FiArrowUp size={14} className="shrink-0 text-gray-500" />
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.moveSectionUp",
+                })}
+              </button>
+            ) : null}
+            {canMoveDown ? (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onMoveDown();
+                }}
+                className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+              >
+                <FiArrowDown size={14} className="shrink-0 text-gray-500" />
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.moveSectionDown",
+                })}
+              </button>
+            ) : null}
+            {hasMoveActions && canDelete ? (
+              <div className="my-1 border-t border-gray-100" aria-hidden />
+            ) : null}
+            {canDelete ? (
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onDelete();
+                }}
+                className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-red-600 hover:bg-gray-50 cursor-pointer border-0 bg-transparent"
+              >
+                <FiTrash2 size={14} className="shrink-0" />
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.deleteSection",
+                })}
+              </button>
+            ) : null}
+          </div>
+        )}
       </DropdownMenu>
     </div>
   );
@@ -508,10 +506,8 @@ function SortableSection({
   focusedQuestion,
   focusedSection,
   onSectionFocusIn,
-  onSectionFocusOut,
   onSectionTitleCommit,
   onQuestionFocusIn,
-  onQuestionFocusOut,
   onToggleQuestionRequired,
   onUpdateQuestionTitle,
   onUpdateQuestionOptionLabel,
@@ -542,10 +538,8 @@ function SortableSection({
   } | null;
   focusedSection: { sectionId: string; mode: "in" | "out" } | null;
   onSectionFocusIn: (sectionId: string) => void;
-  onSectionFocusOut: (sectionId: string) => void;
   onSectionTitleCommit: (sectionId: string) => void;
   onQuestionFocusIn: (sectionId: string, questionId: string) => void;
-  onQuestionFocusOut: (sectionId: string, questionId: string) => void;
   onToggleQuestionRequired: (
     sectionId: string,
     questionId: string,
@@ -587,10 +581,10 @@ function SortableSection({
   onCanvasBackgroundClick: () => void;
   startEditingTitle?: boolean;
   onStartEditingTitleConsumed?: () => void;
-  errors?: string[];
 }) {
   const intl = useIntl();
   const questionDragActive = useQuestionDragActive();
+  const sectionDragActive = useSectionDragActive();
   const sectionFocusMode: SectionFocusMode =
     focusedSection?.sectionId === section.id ? focusedSection.mode : "none";
   const [editingTitle, setEditingTitle] = useState(false);
@@ -599,7 +593,48 @@ function SortableSection({
 
   const { setNodeRef: setDropRef, isOver: isDropOver } = useDroppable({
     id: sectionDropId(section.id),
+    // Only empty sections accept whole-section drops; otherwise gaps own targeting.
+    disabled: sectionDragActive || section.questions.length > 0,
   });
+
+  const {
+    attributes: sectionAttributes,
+    listeners: sectionListeners,
+    setNodeRef: setSectionSortableRef,
+    transform: sectionTransform,
+    transition: sectionTransition,
+    isDragging: isSectionDragging,
+    isOver: isSectionSortOver,
+  } = useSortable({
+    id: sectionSortId(section.id),
+    data: { type: "section" },
+    animateLayoutChanges: () => false,
+  });
+
+  const sectionDragHandle = (
+    <button
+      type="button"
+      className="absolute left-1/2 -top-3 z-10 flex h-6 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] shadow-sm cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      aria-label={intl.formatMessage({
+        id: "settings.requestsBookings.reorderSection",
+      })}
+      {...(sectionListeners ?? {})}
+      {...(sectionAttributes ?? {})}
+    >
+      <RxDragHandleDots2 size={16} />
+    </button>
+  );
+
+  const sectionInsertPlaceholder =
+    isSectionSortOver && !isSectionDragging ? (
+      <div className="w-full py-1.5">
+        <DropPlaceholder
+          label={intl.formatMessage({
+            id: "settings.requestsBookings.dragDropSectionsPlaceholder",
+          })}
+        />
+      </div>
+    ) : null;
 
   useEffect(() => {
     if (!editingTitle) {
@@ -667,7 +702,6 @@ function SortableSection({
           : "none"
       }
       onFocusIn={() => onQuestionFocusIn(section.id, question.id)}
-      onFocusOut={() => onQuestionFocusOut(section.id, question.id)}
       onDelete={() => onDeleteQuestion(section.id, question.id)}
       onToggleRequired={(required) =>
         onToggleQuestionRequired(section.id, question.id, required)
@@ -737,18 +771,6 @@ function SortableSection({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={beginEditingTitle}
-          className="shrink-0 text-[#9CA3AF] hover:text-[#6B7280] cursor-pointer bg-transparent border-0 p-0"
-          title={intl.formatMessage({
-            id: "settings.requestsBookings.renameSection",
-          })}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <FiEdit3 size={14} />
-        </button>
-
         <SectionActionsMenu
           canMoveUp={canMoveSectionUp}
           canMoveDown={canMoveSectionDown}
@@ -757,20 +779,6 @@ function SortableSection({
           onMoveDown={() => onMoveSection(section.id, 1)}
           onDelete={() => onDeleteSection(section.id)}
         />
-
-        {sectionFocusMode === "in" ? (
-          <button
-            type="button"
-            onClick={() => onSectionFocusOut(section.id)}
-            className="shrink-0 flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer bg-transparent border-0"
-            aria-label={intl.formatMessage({
-              id: "settings.requestsBookings.dismissField",
-            })}
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <FiX size={16} />
-          </button>
-        ) : null}
       </div>
 
       <div
@@ -831,7 +839,6 @@ function SortableSection({
                           nextQuestion.id,
                         )}
                         onFocusIn={() => onQuestionFocusIn(section.id, q.id)}
-                        onFocusOut={() => onQuestionFocusOut(section.id, q.id)}
                         onDeleteFirst={() => onDeleteQuestion(section.id, q.id)}
                         onDeleteLast={() =>
                           onDeleteQuestion(section.id, nextQuestion.id)
@@ -876,10 +883,7 @@ function SortableSection({
       {errors.length > 0 && (
         <ul className="mt-2 mb-0 mx-3 list-none p-0 flex flex-col gap-1">
           {errors.map((message, index) => (
-            <li
-              key={index}
-              className="text-xs text-red-600 leading-relaxed"
-            >
+            <li key={index} className="text-xs text-red-600 leading-relaxed">
               {message}
             </li>
           ))}
@@ -890,7 +894,19 @@ function SortableSection({
 
   if (sectionFocusMode === "out") {
     return (
-      <div className="relative py-2">
+      <div
+        ref={setSectionSortableRef}
+        style={{
+          // Keep source in place; DragOverlay follows the pointer.
+          transform: isSectionDragging
+            ? undefined
+            : CSS.Translate.toString(sectionTransform),
+          transition: isSectionDragging ? undefined : sectionTransition,
+        }}
+        className={`group/section relative py-2 ${isSectionDragging ? "opacity-40" : ""}`}
+      >
+        {sectionInsertPlaceholder}
+        {sectionDragHandle}
         <div
           role="button"
           tabIndex={0}
@@ -911,7 +927,24 @@ function SortableSection({
     );
   }
 
-  return <div className="py-2">{sectionCard}</div>;
+  return (
+    <div
+      ref={setSectionSortableRef}
+      style={{
+        transform: isSectionDragging
+          ? undefined
+          : CSS.Translate.toString(sectionTransform),
+        transition: isSectionDragging ? undefined : sectionTransition,
+      }}
+      className={`relative py-2 ${isSectionDragging ? "opacity-40" : ""}`}
+    >
+      {sectionInsertPlaceholder}
+      <div className="group/section relative">
+        {sectionDragHandle}
+        {sectionCard}
+      </div>
+    </div>
+  );
 }
 
 function SortableQuestionRow({
@@ -919,7 +952,6 @@ function SortableQuestionRow({
   question,
   focusMode,
   onFocusIn,
-  onFocusOut,
   onDelete,
   onToggleRequired,
   onQuestionTitleChange,
@@ -935,7 +967,6 @@ function SortableQuestionRow({
   question: FormBuilderCanvasQuestion;
   focusMode: QuestionFocusMode;
   onFocusIn: () => void;
-  onFocusOut: () => void;
   onDelete: () => void;
   onToggleRequired: (required: boolean) => void;
   onQuestionTitleChange: (title: string) => void;
@@ -947,6 +978,7 @@ function SortableQuestionRow({
   canDelete: boolean;
   onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
 }) {
+  const intl = useIntl();
   const {
     attributes,
     listeners,
@@ -954,39 +986,53 @@ function SortableQuestionRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: questionSortId(sectionId, question.id) });
+    isOver,
+  } = useSortable({
+    id: questionSortId(sectionId, question.id),
+    data: { type: "question" },
+    animateLayoutChanges: () => false,
+  });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+    transform: isDragging ? undefined : CSS.Translate.toString(transform),
+    transition: isDragging ? undefined : transition,
   };
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={isDragging ? "opacity-40" : undefined}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      <FormBuilderCanvasQuestionBlock
-        question={question}
-        focusMode={focusMode}
-        required={question.required}
-        onFocusIn={onFocusIn}
-        onDismiss={onFocusOut}
-        onDelete={onDelete}
-        onToggleRequired={onToggleRequired}
-        onQuestionTitleChange={onQuestionTitleChange}
-        onOptionLabelChange={onOptionLabelChange}
-        onRemoveOption={onRemoveOption}
-        onAddOption={onAddOption}
-        onProductsChange={onProductsChange}
-        onBookableUsersChange={onBookableUsersChange}
-        canDelete={canDelete}
-        onLeadSourceOptionsChange={onLeadSourceOptionsChange}
-        sortableListeners={listeners}
-        sortableAttributes={attributes}
-      />
+    <div onMouseDown={(e) => e.stopPropagation()}>
+      {isOver && !isDragging ? (
+        <div className="w-full py-1.5">
+          <DropPlaceholder
+            label={intl.formatMessage({
+              id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+            })}
+          />
+        </div>
+      ) : null}
+      <div
+        ref={setNodeRef}
+        style={style}
+        className={isDragging ? "opacity-40" : undefined}
+      >
+        <FormBuilderCanvasQuestionBlock
+          question={question}
+          focusMode={focusMode}
+          required={question.required}
+          onFocusIn={onFocusIn}
+          onDelete={onDelete}
+          onToggleRequired={onToggleRequired}
+          onQuestionTitleChange={onQuestionTitleChange}
+          onOptionLabelChange={onOptionLabelChange}
+          onRemoveOption={onRemoveOption}
+          onAddOption={onAddOption}
+          onProductsChange={onProductsChange}
+          onBookableUsersChange={onBookableUsersChange}
+          canDelete={canDelete}
+          onLeadSourceOptionsChange={onLeadSourceOptionsChange}
+          sortableListeners={listeners}
+          sortableAttributes={attributes}
+        />
+      </div>
     </div>
   );
 }
@@ -1000,7 +1046,6 @@ function SortablePairRow({
   canDeleteFirst,
   canDeleteLast,
   onFocusIn,
-  onFocusOut,
   onDeleteFirst,
   onDeleteLast,
 }: {
@@ -1012,7 +1057,6 @@ function SortablePairRow({
   canDeleteFirst: boolean;
   canDeleteLast: boolean;
   onFocusIn: () => void;
-  onFocusOut: () => void;
   onDeleteFirst: () => void;
   onDeleteLast: () => void;
   onQuestionTitleChangeFirst: (title: string) => void;
@@ -1027,20 +1071,41 @@ function SortablePairRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: questionSortId(sectionId, first.id) });
+    isOver,
+  } = useSortable({
+    id: questionSortId(sectionId, first.id),
+    data: { type: "question" },
+    animateLayoutChanges: () => false,
+  });
 
   const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
+    transform: isDragging ? undefined : CSS.Translate.toString(transform),
+    transition: isDragging ? undefined : transition,
   };
 
   const reorderButton = (
     <button
       type="button"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
       aria-label={intl.formatMessage({
         id: "settings.requestsBookings.reorderQuestion",
       })}
+      onClick={(e) => e.stopPropagation()}
+      {...(listeners ?? {})}
+      {...(attributes ?? {})}
+    >
+      <RxDragHandleDots2 size={18} />
+    </button>
+  );
+
+  const idleReorderButton = (
+    <button
+      type="button"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      aria-label={intl.formatMessage({
+        id: "settings.requestsBookings.reorderQuestion",
+      })}
+      onClick={(e) => e.stopPropagation()}
       {...(listeners ?? {})}
       {...(attributes ?? {})}
     >
@@ -1073,13 +1138,23 @@ function SortablePairRow({
   }`;
 
   const shell = (inner: ReactNode) => (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={isDragging ? "opacity-40" : undefined}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      {inner}
+    <div onMouseDown={(e) => e.stopPropagation()}>
+      {isOver && !isDragging ? (
+        <div className="w-full py-1.5">
+          <DropPlaceholder
+            label={intl.formatMessage({
+              id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+            })}
+          />
+        </div>
+      ) : null}
+      <div
+        ref={setNodeRef}
+        style={style}
+        className={isDragging ? "opacity-40" : undefined}
+      >
+        {inner}
+      </div>
     </div>
   );
 
@@ -1087,62 +1162,48 @@ function SortablePairRow({
     return shell(
       <div className="py-2">
         <div className="rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-3">
-          <div className="flex items-start justify-end gap-2 mb-3">
-            {reorderButton}
-          </div>
-          <div className={columnsClass}>
-            <div className="min-w-0">
-              <QuestionTitleHeading title={first.questionTitle} />
-              <div className="flex items-start gap-2">
-                <div className="flex-1 min-w-0 pointer-events-none select-none opacity-60">
+          <div className="flex flex-row items-start gap-2">
+            <div className={`${columnsClass} min-w-0 flex-1`}>
+              <div className="min-w-0">
+                <QuestionTitleHeading title={first.questionTitle} />
+                <div className="pointer-events-none min-w-0 select-none opacity-60">
                   {renderPreview(first, "focusIn")}
                 </div>
-                {canDeleteFirst ? (
-                  <button
-                    type="button"
-                    onClick={onDeleteFirst}
-                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
-                    aria-label={intl.formatMessage({
-                      id: "settings.requestsBookings.deleteQuestion",
-                    })}
-                  >
-                    <FiTrash2 size={16} />
-                  </button>
-                ) : null}
               </div>
-            </div>
-            <div className="min-w-0">
-              <QuestionTitleHeading title={last.questionTitle} />
-              <div className="flex items-start gap-2">
-                <div className="flex-1 min-w-0 pointer-events-none select-none opacity-60">
+              <div className="min-w-0">
+                <QuestionTitleHeading title={last.questionTitle} />
+                <div className="pointer-events-none min-w-0 select-none opacity-60">
                   {renderPreview(last, "focusIn")}
                 </div>
-                {canDeleteLast ? (
-                  <button
-                    type="button"
-                    onClick={onDeleteLast}
-                    className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
-                    aria-label={intl.formatMessage({
-                      id: "settings.requestsBookings.deleteQuestion",
-                    })}
-                  >
-                    <FiTrash2 size={16} />
-                  </button>
-                ) : null}
               </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-center justify-end gap-3 border-t border-[#E5E7EB] pt-3">
-            <button
-              type="button"
-              onClick={onFocusOut}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer"
-              aria-label={intl.formatMessage({
-                id: "settings.requestsBookings.dismissField",
-              })}
-            >
-              <FiX size={18} />
-            </button>
+            <div className="flex shrink-0 flex-col items-center gap-2">
+              {reorderButton}
+              {canDeleteFirst ? (
+                <button
+                  type="button"
+                  onClick={onDeleteFirst}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
+                  aria-label={intl.formatMessage({
+                    id: "settings.requestsBookings.deleteQuestion",
+                  })}
+                >
+                  <FiTrash2 size={16} />
+                </button>
+              ) : null}
+              {canDeleteLast ? (
+                <button
+                  type="button"
+                  onClick={onDeleteLast}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
+                  aria-label={intl.formatMessage({
+                    id: "settings.requestsBookings.deleteQuestion",
+                  })}
+                >
+                  <FiTrash2 size={16} />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>,
@@ -1182,23 +1243,33 @@ function SortablePairRow({
   }
 
   return shell(
-    <div className="py-1">
-      <button
-        type="button"
-        onClick={onFocusIn}
-        className="w-full text-start rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors cursor-pointer"
-      >
-        <div className={columnsClass}>
-          <div className="min-w-0">
-            <QuestionTitleHeading title={first.questionTitle} />
-            {renderPreview(first, "idle")}
-          </div>
-          <div className="min-w-0">
-            <QuestionTitleHeading title={last.questionTitle} />
-            {renderPreview(last, "idle")}
+    <div className="group/question py-1">
+      <div className="flex items-start gap-2 rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={onFocusIn}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onFocusIn();
+            }
+          }}
+          className="min-w-0 flex-1 text-start cursor-pointer"
+        >
+          <div className={columnsClass}>
+            <div className="min-w-0">
+              <QuestionTitleHeading title={first.questionTitle} />
+              {renderPreview(first, "idle")}
+            </div>
+            <div className="min-w-0">
+              <QuestionTitleHeading title={last.questionTitle} />
+              {renderPreview(last, "idle")}
+            </div>
           </div>
         </div>
-      </button>
+        {idleReorderButton}
+      </div>
     </div>,
   );
 }

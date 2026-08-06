@@ -9,11 +9,13 @@ export function FormBuilderStandardizedPhonePreview({
   disabled,
   required = false,
   showRequiredIndicator = false,
+  labelEndAdornment,
 }: {
   disabled: boolean;
   required?: boolean;
   /** When true (live preview), append required asterisk to the field label. */
   showRequiredIndicator?: boolean;
+  labelEndAdornment?: ReactNode;
 }) {
   const intl = useIntl();
   const { data: countriesList } = useCountries();
@@ -45,6 +47,7 @@ export function FormBuilderStandardizedPhonePreview({
           phoneLabel
         )
       }
+      labelEndAdornment={labelEndAdornment}
       countryCode={countryCode}
       onCountryCodeChange={setCountryCode}
       phoneNumber={phoneNumber}

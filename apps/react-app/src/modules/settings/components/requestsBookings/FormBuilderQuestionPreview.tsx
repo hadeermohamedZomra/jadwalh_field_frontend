@@ -65,6 +65,8 @@ export interface FormBuilderQuestionPreviewProps {
   fieldLabel?: string;
   disabled?: boolean;
   placeholder?: string;
+  /** Rendered on the same row as fixed field labels (email/phone) in focus-in. */
+  labelEndAdornment?: ReactNode;
 }
 
 export function FormBuilderQuestionPreview({
@@ -93,6 +95,7 @@ export function FormBuilderQuestionPreview({
   fieldLabel,
   disabled: disabledProp,
   placeholder,
+  labelEndAdornment,
 }: FormBuilderQuestionPreviewProps) {
   const intl = useIntl();
   const questionType = normalizeFormQuestionType(type);
@@ -196,6 +199,7 @@ export function FormBuilderQuestionPreview({
             fieldLabel,
             disabled: disabledProp,
             placeholder,
+            labelEndAdornment,
           })}
         </div>
       ) : null}
@@ -279,6 +283,7 @@ function renderControl({
   fieldLabel,
   disabled: disabledProp,
   placeholder,
+  labelEndAdornment,
 }: {
   fieldKey: string;
   type: string;
@@ -304,6 +309,7 @@ function renderControl({
   fieldLabel?: string;
   disabled?: boolean;
   placeholder?: string;
+  labelEndAdornment?: ReactNode;
 }): ReactNode {
   const ph = (id: string) => intl.formatMessage({ id });
   const normalizedType = normalizeFormQuestionType(type);
@@ -340,6 +346,7 @@ function renderControl({
         required={required}
         isLive={isLive}
         displayMode={displayMode}
+        labelEndAdornment={labelEndAdornment}
       />
     );
   }
@@ -490,33 +497,45 @@ function renderControl({
           }
         />
       );
-    case FormQuestionType.LongAnswer:
+    case FormQuestionType.LongAnswer: {
+      const textareaPlaceholder = fieldLabel
+        ? undefined
+        : ph("settings.requestsBookings.preview.textareaPlaceholder");
+
+      // Builder modes: native textarea keeps placeholder top-aligned. Syncfusion
+      // multiline inherits a 220px min-height and can look like a tall single-line
+      // input with the placeholder vertically centered ("down") after drag remounts.
+      if (!isLive) {
+        return (
+          <textarea
+            disabled
+            readOnly
+            rows={4}
+            tabIndex={-1}
+            placeholder={textareaPlaceholder}
+            value={textValue ?? ""}
+            className="form-builder-long-answer-preview w-full min-h-[96px] resize-none rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 pt-3 pb-3 text-sm leading-[22px] text-[#111827] placeholder:text-[#9CA3AF] placeholder:leading-[22px] cursor-default"
+          />
+        );
+      }
+
       return (
-        <div
-          className={
-            isLive
-              ? "[&_.e-input-group]:!h-auto [&_textarea]:!min-h-[120px] [&_textarea]:resize-y"
-              : undefined
-          }
-        >
+        <div className="[&_.e-input-group]:!h-auto [&_textarea]:!min-h-[120px] [&_textarea]:!h-auto [&_textarea]:resize-y">
           <SyncfusionInput
             fullWidth
             disabled={inputDisabled}
             multiline
-            rows={isLive ? 5 : 4}
+            rows={5}
             label={fieldLabel}
             value={textValue}
             change={(e: { value?: string }) =>
               onTextValueChange?.(String(e.value ?? ""))
             }
-            placeholder={
-              fieldLabel
-                ? undefined
-                : ph("settings.requestsBookings.preview.textareaPlaceholder")
-            }
+            placeholder={textareaPlaceholder}
           />
         </div>
       );
+    }
     case FormQuestionType.Numerical:
       return (
         <SyncfusionInput
@@ -609,6 +628,7 @@ function StandardizedPreview({
   options,
   settings,
   onLeadSourceOptionsChange,
+  labelEndAdornment,
 }: {
   type: string;
   intl: ReturnType<typeof useIntl>;
@@ -620,6 +640,7 @@ function StandardizedPreview({
   options: FormQuestionOption[];
   settings?: unknown;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
+  labelEndAdornment?: ReactNode;
 }) {
   const ph = (id: string) => intl.formatMessage({ id });
   const isBuilderCollapsed =
@@ -662,6 +683,7 @@ function StandardizedPreview({
             required,
             isLive,
           )}
+          labelEndAdornment={labelEndAdornment}
           placeholder={ph("settings.requestsBookings.preview.emailPlaceholder")}
         />
       );
@@ -671,6 +693,7 @@ function StandardizedPreview({
           disabled={inputDisabled}
           required={required}
           showRequiredIndicator={isLive}
+          labelEndAdornment={labelEndAdornment}
         />
       );
     case FormQuestionType.LeadSource:

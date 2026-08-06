@@ -4,7 +4,6 @@ import { useIntl } from "react-intl";
 import {
   FiMoreHorizontal,
   FiTrash2,
-  FiX,
   FiAlignLeft,
   FiAlignCenter,
   FiAlignRight,
@@ -54,7 +53,6 @@ interface FormBuilderCanvasQuestionBlockProps {
   focusMode: QuestionFocusMode;
   required: boolean;
   onFocusIn: () => void;
-  onDismiss: () => void;
   onDelete: () => void;
   onToggleRequired: (required: boolean) => void;
   onQuestionTitleChange: (title: string) => void;
@@ -74,7 +72,6 @@ export function FormBuilderCanvasQuestionBlock({
   focusMode,
   required,
   onFocusIn,
-  onDismiss,
   onDelete,
   onToggleRequired,
   onQuestionTitleChange,
@@ -107,12 +104,26 @@ export function FormBuilderCanvasQuestionBlock({
   const reorderButton = (
     <button
       type="button"
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB] ${
-        fixedFieldLabel ? "" : "mt-6"
-      }`}
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
       aria-label={intl.formatMessage({
         id: "settings.requestsBookings.reorderQuestion",
       })}
+      onClick={(e) => e.stopPropagation()}
+      {...(sortableListeners ?? {})}
+      {...(sortableAttributes ?? {})}
+    >
+      <RxDragHandleDots2 size={18} />
+    </button>
+  );
+
+  const idleReorderButton = (
+    <button
+      type="button"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      aria-label={intl.formatMessage({
+        id: "settings.requestsBookings.reorderQuestion",
+      })}
+      onClick={(e) => e.stopPropagation()}
       {...(sortableListeners ?? {})}
       {...(sortableAttributes ?? {})}
     >
@@ -168,85 +179,67 @@ export function FormBuilderCanvasQuestionBlock({
   }
 
   if (focusMode === "in") {
+    const deleteButton = canDelete ? (
+      <button
+        type="button"
+        onClick={onDelete}
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
+        aria-label={intl.formatMessage({
+          id: "settings.requestsBookings.deleteQuestion",
+        })}
+      >
+        <FiTrash2 size={16} />
+      </button>
+    ) : null;
+
+    const sideActions = (
+      <div className="flex shrink-0 flex-col items-center gap-2">
+        {reorderButton}
+        {deleteButton}
+      </div>
+    );
+
     return (
       <div className="py-2">
         <div className="rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-3">
-          {checkboxInline ? (
-            <div className="flex items-start gap-2 mb-3">
-              <span
-                className="mt-8 flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-[#F3F4F6]"
-                aria-hidden
-              />
-              <div className="flex-1 min-w-0">
-                <QuestionTitleEditor
-                  value={question.questionTitle}
-                  onChange={onQuestionTitleChange}
-                />
-              </div>
-              <button
-                type="button"
-                className="mt-6 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none hover:bg-[#F9FAFB]"
-                aria-label={intl.formatMessage({
-                  id: "settings.requestsBookings.reorderQuestion",
-                })}
-                {...(sortableListeners ?? {})}
-                {...(sortableAttributes ?? {})}
-              >
-                <RxDragHandleDots2 size={18} />
-              </button>
-            </div>
-          ) : fixedFieldLabel ? (
-            <div className="flex items-start justify-end gap-2 mb-3">
-              {reorderButton}
-            </div>
-          ) : lockedQuestionTitle ? (
-            <div className="flex items-start gap-2 mb-3">
-              <div className="flex-1 min-w-0">
-                <QuestionTitleHeading title={question.questionTitle} />
-              </div>
-              {reorderButton}
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 mb-3">
-              <div className="flex-1 min-w-0">
-                <QuestionTitleEditor
-                  value={question.questionTitle}
-                  onChange={onQuestionTitleChange}
-                />
-              </div>
-              {reorderButton}
-            </div>
-          )}
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              {checkboxInline ? (
+                <div className="mb-3 flex flex-row items-center gap-2">
+                  <span
+                    className="flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-[#F3F4F6]"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <QuestionTitleEditor
+                      value={question.questionTitle}
+                      onChange={onQuestionTitleChange}
+                    />
+                  </div>
+                </div>
+              ) : fixedFieldLabel ? null : lockedQuestionTitle ? (
+                <div className="mb-3">
+                  <QuestionTitleHeading title={question.questionTitle} />
+                </div>
+              ) : (
+                <div className="mb-3">
+                  <QuestionTitleEditor
+                    value={question.questionTitle}
+                    onChange={onQuestionTitleChange}
+                  />
+                </div>
+              )}
 
-          {isAreaQuestion ? (
-            <div className="flex items-end gap-2">
-              <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <AreaDimensionFields
-                  inputDisabled
-                  unitPlaceholder={intl.formatMessage({
-                    id: "settings.requestsBookings.preview.textPlaceholder",
-                  })}
-                />
-              </div>
-              <button
-                type="button"
-                onClick={onDelete}
-                disabled={!canDelete}
-                className={`mb-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white ${
-                  canDelete
-                    ? "text-red-500 hover:bg-red-50 cursor-pointer"
-                    : "text-[#D1D5DB] cursor-not-allowed opacity-60"
-                }`}
-                aria-label={intl.formatMessage({
-                  id: "settings.requestsBookings.deleteQuestion",
-                })}
-              >
-                <FiTrash2 size={16} />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2">
-              <div className="flex-1 min-w-0">
+              {isAreaQuestion ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <AreaDimensionFields
+                    inputDisabled
+                    unitPlaceholder={intl.formatMessage({
+                      id: "settings.requestsBookings.preview.textPlaceholder",
+                    })}
+                  />
+                </div>
+              ) : (
                 <FormBuilderQuestionPreview
                   questionTitle={question.questionTitle}
                   category={question.category}
@@ -275,46 +268,25 @@ export function FormBuilderCanvasQuestionBlock({
                   onBookableUsersChange={onBookableUsersChange}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                 />
-              </div>
-              {canDelete ? (
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-red-500 hover:bg-red-50 cursor-pointer"
-                  aria-label={intl.formatMessage({
-                    id: "settings.requestsBookings.deleteQuestion",
-                  })}
-                >
-                  <FiTrash2 size={16} />
-                </button>
-              ) : null}
+              )}
             </div>
-          )}
+            {sideActions}
+          </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E5E7EB] pt-3">
+          <div className="mt-3 flex items-center gap-3 border-t border-[#E5E7EB] pt-3">
             {isAlwaysRequiredQuestionType(question.type) ? null : (
               <div className="flex items-center gap-2">
-                <SyncfusionSwitch
-                  checked={required}
-                  change={() => onToggleRequired(!required)}
-                />
                 <span className="text-sm text-[#374151]">
                   {intl.formatMessage({
                     id: "settings.requestsBookings.fieldRequired",
                   })}
                 </span>
+                <SyncfusionSwitch
+                  checked={required}
+                  change={() => onToggleRequired(!required)}
+                />
               </div>
             )}
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#E5E7EB] cursor-pointer"
-              aria-label={intl.formatMessage({
-                id: "settings.requestsBookings.dismissField",
-              })}
-            >
-              <FiX size={18} />
-            </button>
           </div>
         </div>
       </div>
@@ -322,36 +294,47 @@ export function FormBuilderCanvasQuestionBlock({
   }
 
   return (
-    <div className="py-1">
-      <button
-        type="button"
-        onClick={onFocusIn}
-        className="w-full text-start rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors cursor-pointer"
-      >
-        {!checkboxInline && !fixedFieldLabel ? (
-          <QuestionTitleHeading title={question.questionTitle} />
-        ) : null}
-        <FormBuilderQuestionPreview
-          questionTitle={question.questionTitle}
-          category={question.category}
-          type={question.type}
-          displayMode="idle"
-          required={required}
-          showEmailMarketingConsent={
-            normalizeFormQuestionType(question.type) === FormQuestionType.Email
-          }
-          showPhoneSmsConsent={
-            normalizeFormQuestionType(question.type) === FormQuestionType.Phone
-          }
-          embed
-          hideQuestionTitle
-          options={question.options}
-          settings={question.settings}
-          products={question.products}
-          bookableUsers={question.bookableUsers}
-          checkboxStackedOptions={question.checkboxStackedOptions}
-        />
-      </button>
+    <div className="group/question py-1">
+      <div className="flex items-start gap-2 rounded-lg border border-transparent hover:border-[#E5E7EB] hover:bg-[#F9FAFB] p-3 transition-colors">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={onFocusIn}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onFocusIn();
+            }
+          }}
+          className="min-w-0 flex-1 text-start cursor-pointer"
+        >
+          {!checkboxInline && !fixedFieldLabel ? (
+            <QuestionTitleHeading title={question.questionTitle} />
+          ) : null}
+          <FormBuilderQuestionPreview
+            questionTitle={question.questionTitle}
+            category={question.category}
+            type={question.type}
+            displayMode="idle"
+            required={required}
+            showEmailMarketingConsent={
+              normalizeFormQuestionType(question.type) ===
+              FormQuestionType.Email
+            }
+            showPhoneSmsConsent={
+              normalizeFormQuestionType(question.type) === FormQuestionType.Phone
+            }
+            embed
+            hideQuestionTitle
+            options={question.options}
+            settings={question.settings}
+            products={question.products}
+            bookableUsers={question.bookableUsers}
+            checkboxStackedOptions={question.checkboxStackedOptions}
+          />
+        </div>
+        {idleReorderButton}
+      </div>
     </div>
   );
 }

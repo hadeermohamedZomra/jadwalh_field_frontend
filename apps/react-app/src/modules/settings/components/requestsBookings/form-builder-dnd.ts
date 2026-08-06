@@ -1,3 +1,9 @@
+import type {
+  Collision,
+  CollisionDetection,
+  DroppableContainer,
+} from "@dnd-kit/core";
+import { closestCorners, pointerWithin, rectIntersection } from "@dnd-kit/core";
 import type { FormQuestionCategory } from "./form-builder-catalog";
 
 export const FORM_CANVAS_DROP_ID = "form-canvas-drop";
@@ -96,3 +102,76 @@ export interface FormBuilderAddQuestionPayload {
   category: FormQuestionCategory;
   type: string;
 }
+
+type DragKind = "section" | "question" | "palette" | "unknown";
+
+function activeDragKind(activeId: string | number | undefined): DragKind {
+  if (activeId == null) return "unknown";
+  if (String(activeId) === ADD_SECTION_DRAG_ID || parseSectionSortId(activeId)) {
+    return "section";
+  }
+  if (parsePaletteDragId(activeId) || parseQuestionSortId(activeId)) {
+    return "question";
+  }
+  return "unknown";
+}
+
+function isAllowedDroppable(kind: DragKind, id: string | number): boolean {
+  const s = String(id);
+  if (kind === "section") {
+    return (
+      s === FORM_CANVAS_DROP_ID ||
+      parseSectionGapId(s) != null ||
+      parseSectionSortId(s) != null
+    );
+  }
+  if (kind === "question") {
+    return (
+      s === FORM_CANVAS_DROP_ID ||
+      parseQuestionGapId(s) != null ||
+      parseQuestionSortId(s) != null ||
+      parseSectionDropId(s) != null
+    );
+  }
+  return true;
+}
+
+function isInsertGap(id: string | number): boolean {
+  const s = String(id);
+  return parseQuestionGapId(s) != null || parseSectionGapId(s) != null;
+}
+
+function preferInsertTargets(collisions: Collision[]): Collision[] {
+  const gaps = collisions.filter((c) => isInsertGap(c.id));
+  if (gaps.length > 0) return gaps;
+
+  const sectionDrops = collisions.filter(
+    (c) => parseSectionDropId(c.id) != null,
+  );
+  if (sectionDrops.length > 0) return sectionDrops;
+
+  const withoutCanvas = collisions.filter(
+    (c) => String(c.id) !== FORM_CANVAS_DROP_ID,
+  );
+  return withoutCanvas.length > 0 ? withoutCanvas : collisions;
+}
+
+/**
+ * Prefer insert gaps / empty-section drops so the gray full-row placeholder
+ * lights up on the insert line. Canvas is a fallback for empty forms.
+ */
+export const formBuilderCollisionDetection: CollisionDetection = (args) => {
+  const kind = activeDragKind(args.active.id);
+  const filteredContainers = args.droppableContainers.filter(
+    (container: DroppableContainer) => isAllowedDroppable(kind, container.id),
+  );
+  const nextArgs = { ...args, droppableContainers: filteredContainers };
+
+  const pointerCollisions = preferInsertTargets(pointerWithin(nextArgs));
+  if (pointerCollisions.length > 0) return pointerCollisions;
+
+  const rectCollisions = preferInsertTargets(rectIntersection(nextArgs));
+  if (rectCollisions.length > 0) return rectCollisions;
+
+  return preferInsertTargets(closestCorners(nextArgs));
+};

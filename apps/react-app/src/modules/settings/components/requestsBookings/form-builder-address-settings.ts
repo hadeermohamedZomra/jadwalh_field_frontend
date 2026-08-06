@@ -14,6 +14,7 @@ export type AddressFieldKeyValue =
 const ALL_ADDRESS_FIELDS = new Set<string>(Object.values(AddressFieldKey));
 
 export const DEFAULT_ADDRESS_FIELD_KEYS: AddressFieldKeyValue[] = [
+  AddressFieldKey.ShortAddress,
   AddressFieldKey.Street,
   AddressFieldKey.City,
   AddressFieldKey.Province,

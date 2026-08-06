@@ -182,7 +182,8 @@ export const formsService = {
 
 function normalizeFormListItem(raw: unknown): FormListItem {
   const r = (raw ?? {}) as Record<string, unknown>;
-  const id = typeof r.id === "number" ? r.id : Number(r.id) || 0;
+  const rawId = r.id ?? r.form_id;
+  const id = typeof rawId === "number" ? rawId : Number(rawId) || 0;
   const rawType = String(r.type ?? "");
   let type: FormType = "request";
   if (rawType === "job_booking") type = "job_booking";
@@ -306,11 +307,9 @@ export function useGetForm(id: number | string | null) {
 
 export function useCreateForm() {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: FormCreatePayload) => formsService.create(payload),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
       toast.success(intl.formatMessage({ id: "settings.requestsBookings.formCreated" }));
     },
     onError: (error: unknown) => {

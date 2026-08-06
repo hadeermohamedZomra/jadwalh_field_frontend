@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { getScrollableAncestors } from "./useAnchoredDropdownPosition"
 
 type Align = "left" | "right"
 
 const VIEWPORT_MARGIN = 8
 const MENU_GAP = 4
 const DEFAULT_MENU_MAX_HEIGHT = 320
+const FLIP_MIN_SPACE = 140
 
 interface MenuPosition {
     top: number
@@ -31,6 +33,18 @@ export interface DropdownMenuProps {
     wrapperClassName?: string
 }
 
+function collectScrollTargets(anchor: HTMLElement): HTMLElement[] {
+    const seen = new Set<HTMLElement>()
+    const add = (el: HTMLElement | null | undefined) => {
+        if (el && !seen.has(el)) seen.add(el)
+    }
+
+    getScrollableAncestors(anchor).forEach(add)
+    add(document.querySelector<HTMLElement>("[data-route-scroll-container]"))
+
+    return [...seen]
+}
+
 export function DropdownMenu({
     trigger,
     children,
@@ -52,7 +66,6 @@ export function DropdownMenu({
         width: 0,
         maxHeight: maxHeightProp,
     })
-    const triggerRectRef = useRef<DOMRect | null>(null)
     const triggerRef = useRef<HTMLDivElement>(null)
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -85,8 +98,8 @@ export function DropdownMenu({
             viewportTop + viewportHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN
         const spaceAbove = rect.top - viewportTop - MENU_GAP - VIEWPORT_MARGIN
         const openAbove = preferOpenAbove
-            ? spaceAbove >= 120
-            : spaceBelow < 160 && spaceAbove > spaceBelow
+            ? spaceAbove >= FLIP_MIN_SPACE
+            : spaceBelow < FLIP_MIN_SPACE && spaceAbove > spaceBelow
         const availableSpace = Math.max(
             120,
             Math.min(maxHeightProp, openAbove ? spaceAbove : spaceBelow),
@@ -97,10 +110,7 @@ export function DropdownMenu({
                   viewportTop + VIEWPORT_MARGIN,
                   rect.top - MENU_GAP - availableSpace,
               )
-            : Math.min(
-                  rect.bottom + MENU_GAP,
-                  viewportTop + viewportHeight - VIEWPORT_MARGIN - availableSpace,
-              )
+            : rect.bottom + MENU_GAP
 
         setMenuPos({
             top,
@@ -109,6 +119,21 @@ export function DropdownMenu({
             maxHeight: availableSpace,
         })
     }, [resolvedAlign, width, matchTriggerWidth, maxHeightProp, preferOpenAbove])
+
+    const scheduleMenuPositionUpdate = useCallback(() => {
+        updateMenuPosition()
+        let raf2 = 0
+        const raf1 = requestAnimationFrame(() => {
+            updateMenuPosition()
+            raf2 = requestAnimationFrame(updateMenuPosition)
+        })
+        const t0 = window.setTimeout(updateMenuPosition, 0)
+        return () => {
+            cancelAnimationFrame(raf1)
+            cancelAnimationFrame(raf2)
+            window.clearTimeout(t0)
+        }
+    }, [updateMenuPosition])
 
     useEffect(() => {
         if (!isOpen) return
@@ -130,41 +155,58 @@ export function DropdownMenu({
             document.removeEventListener("mousedown", handleClickOutside, true)
     }, [isOpen])
 
-    // Runs after the menu renders but before browser paint — no visible flash.
     useLayoutEffect(() => {
-        if (!isOpen || !menuRef.current || !triggerRectRef.current) return
-        updateMenuPosition()
-        requestAnimationFrame(updateMenuPosition)
-    }, [isOpen, updateMenuPosition])
+        if (!isOpen) return
+        return scheduleMenuPositionUpdate()
+    }, [isOpen, scheduleMenuPositionUpdate])
 
-    // Reposition menu when page or scroll containers scroll (fixed menu stays aligned with trigger).
     useEffect(() => {
-        if (!isOpen || !triggerRef.current) return
+        if (!isOpen) return
+        const anchor = triggerRef.current
+        if (!anchor) return
 
-        const scrollParents: (Window | Element)[] = [window]
-        let el: HTMLElement | null = triggerRef.current
-        while ((el = el.parentElement)) {
-            const style = getComputedStyle(el)
-            const overflow = style.overflow + style.overflowY + style.overflowX
-            if (/(auto|scroll|overlay)/.test(overflow)) {
-                scrollParents.push(el)
-            }
+        const onReposition = () => updateMenuPosition()
+        const scrollTargets = collectScrollTargets(anchor)
+
+        window.addEventListener("scroll", onReposition, true)
+        window.addEventListener("resize", onReposition)
+        window.visualViewport?.addEventListener("resize", onReposition)
+        window.visualViewport?.addEventListener("scroll", onReposition)
+        scrollTargets.forEach((el) => {
+            el.addEventListener("scroll", onReposition, { passive: true })
+        })
+
+        let ro: ResizeObserver | null = null
+        if (typeof ResizeObserver !== "undefined") {
+            ro = new ResizeObserver(onReposition)
+            ro.observe(anchor)
         }
 
-        scrollParents.forEach((target) => {
-            target.addEventListener("scroll", updateMenuPosition, { passive: true })
-        })
-        window.addEventListener("resize", updateMenuPosition)
-        window.visualViewport?.addEventListener("resize", updateMenuPosition)
-        window.visualViewport?.addEventListener("scroll", updateMenuPosition)
+        let rafId = 0
+        let lastRect = anchor.getBoundingClientRect()
+        const trackAnchorMovement = () => {
+            const nextRect = anchor.getBoundingClientRect()
+            const moved =
+                Math.abs(nextRect.left - lastRect.left) > 0.5 ||
+                Math.abs(nextRect.top - lastRect.top) > 0.5
+            if (moved) {
+                lastRect = nextRect
+                updateMenuPosition()
+            }
+            rafId = requestAnimationFrame(trackAnchorMovement)
+        }
+        rafId = requestAnimationFrame(trackAnchorMovement)
 
         return () => {
-            scrollParents.forEach((target) => {
-                target.removeEventListener("scroll", updateMenuPosition)
+            window.removeEventListener("scroll", onReposition, true)
+            window.removeEventListener("resize", onReposition)
+            window.visualViewport?.removeEventListener("resize", onReposition)
+            window.visualViewport?.removeEventListener("scroll", onReposition)
+            scrollTargets.forEach((el) => {
+                el.removeEventListener("scroll", onReposition)
             })
-            window.removeEventListener("resize", updateMenuPosition)
-            window.visualViewport?.removeEventListener("resize", updateMenuPosition)
-            window.visualViewport?.removeEventListener("scroll", updateMenuPosition)
+            ro?.disconnect()
+            cancelAnimationFrame(rafId)
         }
     }, [isOpen, updateMenuPosition])
 
@@ -175,15 +217,14 @@ export function DropdownMenu({
         }
         const rect = triggerRef.current?.getBoundingClientRect()
         if (!rect) return
-        triggerRectRef.current = rect
         setMenuPos({
             top: rect.bottom + MENU_GAP,
-            left: rect.left,
+            left: resolvedAlign === "left" ? rect.left : rect.right - (width ?? 0),
             width: width ?? 0,
             maxHeight: maxHeightProp,
         })
         setIsOpen(true)
-    }, [isOpen, maxHeightProp, width])
+    }, [isOpen, maxHeightProp, width, resolvedAlign])
 
     const close = useCallback(() => setIsOpen(false), [])
 

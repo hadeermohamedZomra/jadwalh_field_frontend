@@ -1,19 +1,24 @@
 import { useEffect } from "react";
 import { useIntl } from "react-intl";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useGetForm } from "@/services/forms-service";
 import { FormBuilderPage } from "./FormBuilderPage";
+
+function getErrorStatus(error: unknown): number | undefined {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return typeof status === "number" ? status : undefined;
+}
 
 export function RequestsBookingsFormBuilderRoute() {
   const intl = useIntl();
   const navigate = useNavigate();
   const { formId: formIdParam } = useParams<{ formId: string }>();
-  const location = useLocation();
   const formId = Number(formIdParam);
   const hasValidFormId = Number.isFinite(formId) && formId > 0;
-  const stateTitle = (location.state as { title?: string } | null)?.title;
 
-  const { data: form, isLoading } = useGetForm(hasValidFormId ? formId : null);
+  const { data: form, isLoading, isError, error } = useGetForm(
+    hasValidFormId ? formId : null,
+  );
 
   useEffect(() => {
     if (!hasValidFormId) {
@@ -21,11 +26,21 @@ export function RequestsBookingsFormBuilderRoute() {
     }
   }, [hasValidFormId, navigate]);
 
+  useEffect(() => {
+    if (isError && getErrorStatus(error) === 404) {
+      navigate("/404", { replace: true });
+    }
+  }, [isError, error, navigate]);
+
   if (!hasValidFormId) {
     return null;
   }
 
-  const title = stateTitle ?? form?.title ?? "";
+  if (isError) {
+    return null;
+  }
+
+  const title = form?.title ?? "";
 
   if (isLoading && !title) {
     return (

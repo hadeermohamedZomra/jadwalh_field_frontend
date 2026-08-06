@@ -78,6 +78,8 @@ export interface FileUploadProps {
   disabled?: boolean;
   /** Locks drop-zone layout direction (LTR left / RTL right), independent of app locale. */
   contentDir?: "ltr" | "rtl";
+  /** When true, hides the "n/max" file counter in the header. */
+  hideFileCount?: boolean;
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -221,6 +223,7 @@ export function FileUpload({
   maxTotalSizeMessage,
   disabled = false,
   contentDir,
+  hideFileCount = false,
 }: FileUploadProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -564,7 +567,7 @@ export function FileUpload({
             {title && (
               <span className="text-sm font-medium text-label">{title}</span>
             )}
-            {maxFiles != null && (
+            {maxFiles != null && !hideFileCount && (
               <span className="text-sm text-[#6B7280]">
                 {value.length}/{maxFiles}
               </span>
@@ -616,7 +619,7 @@ export function FileUpload({
           {title && (
             <span className="text-sm font-medium text-label">{title}</span>
           )}
-          {maxFiles != null && (
+          {maxFiles != null && !hideFileCount && (
             <span className="text-sm text-[#6B7280]">
               {totalCount}/{maxFiles}
             </span>
