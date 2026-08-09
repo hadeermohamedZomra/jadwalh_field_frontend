@@ -161,10 +161,10 @@ export const formsService = {
     return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
   },
 
-  async update(id: number | string, payload: FormUpdatePayload): Promise<FormListItem> {
-    const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formUrl(id), payload);
-    return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
-  },
+  // async update(id: number | string, payload: FormUpdatePayload): Promise<FormListItem> {
+  //   const { data } = await instance.put<{ data: FormListItem } | FormListItem>(formUrl(id), payload);
+  //   return normalizeFormListItem((data as { data?: FormListItem })?.data ?? data);
+  // },
 
   async updateStructure(id: number | string, payload: FormStructurePayload): Promise<void> {
     await instance.put(formStructureUrl(id), payload);
@@ -338,32 +338,31 @@ export function useCreateForm() {
   });
 }
 
-export function useUpdateForm() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, ...payload }: FormUpdatePayload & { id: number | string }) =>
-      formsService.update(id, payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) || intl.formatMessage({ id: "auth.errorGeneric" }),
-      );
-    },
-  });
-}
+// export function useUpdateForm() {
+//   const intl = useIntl();
+//   const queryClient = useQueryClient();
+//   return useMutation({
+//     mutationFn: ({ id, ...payload }: FormUpdatePayload & { id: number | string }) =>
+//       formsService.update(id, payload),
+//     onSuccess: () => {
+//       void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
+//       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+//     },
+//     onError: (error: unknown) => {
+//       toast.error(
+//         getBackendErrorMessage(error) || intl.formatMessage({ id: "auth.errorGeneric" }),
+//       );
+//     },
+//   });
+// }
 
 export function useUpdateFormStructure() {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...payload }: FormStructurePayload & { id: number | string }) =>
       formsService.updateStructure(id, payload),
+
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
   });

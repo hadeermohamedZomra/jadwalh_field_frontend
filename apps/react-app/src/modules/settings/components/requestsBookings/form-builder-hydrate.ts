@@ -4,7 +4,6 @@ import { findPaletteItem, type FormQuestionCategory } from "./form-builder-catal
 import {
   FormQuestionType,
   isAlwaysRequiredQuestionType,
-  isFixedLabelStandardizedType,
   normalizeFormQuestionType,
   resolveFormQuestionCategory,
 } from "./form-question-type-enum";
@@ -92,8 +91,14 @@ function mapApiQuestion(
     ? intl.formatMessage({ id: paletteItem.labelKey })
     : type;
   const options = mapApiOptions(question, intl);
-  const questionTitle = isFixedLabelStandardizedType(type)
-    ? label
+  // Address / email / phone: always keep the API `title` as-is (no frontend rewrite).
+  const keepRawBackendTitle =
+    type === FormQuestionType.Address ||
+    type === FormQuestionType.Email ||
+    type === FormQuestionType.Phone;
+  const rawTitle = String(question.title ?? "").trim();
+  const questionTitle = keepRawBackendTitle
+    ? rawTitle || label
     : resolveHydratedQuestionTitle(intl, {
         rawTitle: question.title,
         type,
@@ -125,7 +130,7 @@ export function hydrateFormFromDetail(
   intl: IntlShape,
 ): HydratedFormData {
   const sections: HydratedBuilderSection[] = [];
-  let confirmation = defaultFormConfirmationMessageConfig(intl);
+  let confirmation = defaultFormConfirmationMessageConfig();
   let confirmationSectionId: string | undefined;
 
   const orderedSections = [...(form.sections ?? [])].sort(

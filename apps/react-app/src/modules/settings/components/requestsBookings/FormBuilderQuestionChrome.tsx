@@ -52,52 +52,37 @@ export function FormBuilderAddressPreviewFields({
   settings?: unknown;
 }) {
   const intl = useIntl();
-  const label = (id: string) => intl.formatMessage({ id });
   const placeholder = (id: string) => intl.formatMessage({ id });
   const fieldEntries = resolveAddressFieldEntries(settings);
 
-  const fieldConfig: Record<
-    AddressFieldKeyValue,
-    { labelKey: string; placeholderKey: string }
-  > = {
-    [AddressFieldKey.ShortAddress]: {
-      labelKey: "settings.requestsBookings.preview.shortAddressLabel",
-      placeholderKey: "settings.requestsBookings.preview.shortAddressPlaceholder",
-    },
-    [AddressFieldKey.Street]: {
-      labelKey: "settings.requestsBookings.preview.streetLabel",
-      placeholderKey: "settings.requestsBookings.preview.streetPlaceholder",
-    },
-    [AddressFieldKey.Unit]: {
-      labelKey: "settings.requestsBookings.preview.addressUnitOptional",
-      placeholderKey: "settings.requestsBookings.preview.addressUnitPlaceholder",
-    },
-    [AddressFieldKey.City]: {
-      labelKey: "settings.requestsBookings.preview.cityLabel",
-      placeholderKey: "settings.requestsBookings.preview.cityPlaceholder",
-    },
-    [AddressFieldKey.Province]: {
-      labelKey: "settings.requestsBookings.preview.provinceLabel",
-      placeholderKey: "settings.requestsBookings.preview.provincePlaceholder",
-    },
-    [AddressFieldKey.PostalCode]: {
-      labelKey: "settings.requestsBookings.preview.postalCodeLabel",
-      placeholderKey: "settings.requestsBookings.preview.postalPlaceholder",
-    },
+  const placeholderKeyByField: Record<AddressFieldKeyValue, string> = {
+    [AddressFieldKey.ShortAddress]:
+      "settings.requestsBookings.preview.shortAddressPlaceholder",
+    [AddressFieldKey.Street]:
+      "settings.requestsBookings.preview.streetPlaceholder",
+    [AddressFieldKey.Unit]:
+      "settings.requestsBookings.preview.addressUnitPlaceholder",
+    [AddressFieldKey.City]:
+      "settings.requestsBookings.preview.cityPlaceholder",
+    [AddressFieldKey.Province]:
+      "settings.requestsBookings.preview.provincePlaceholder",
+    [AddressFieldKey.PostalCode]:
+      "settings.requestsBookings.preview.postalPlaceholder",
   };
 
   const fieldKeys = fieldEntries.map((entry) => entry.key);
 
   const renderField = (key: AddressFieldKeyValue) => {
     const entry = fieldEntries.find((item) => item.key === key);
-    const cfg = fieldConfig[key];
+    // Labels come from API field data / field slug — never frontend palette copy.
+    const inputTitle = entry?.label?.trim() || key;
     return (
       <SyncfusionInput
         key={key}
         fullWidth
         disabled={inputDisabled}
-        label={entry?.label || label(cfg.labelKey)}
-        placeholder={placeholder(cfg.placeholderKey)}
+        label={inputTitle}
+        placeholder={placeholder(placeholderKeyByField[key])}
       />
     );
   };

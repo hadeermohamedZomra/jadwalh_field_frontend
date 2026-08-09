@@ -40,9 +40,7 @@ export function RequestsBookingsFormBuilderRoute() {
     return null;
   }
 
-  const title = form?.title ?? "";
-
-  if (isLoading && !title) {
+  if (isLoading || !form) {
     return (
       <div
         className="flex w-full items-center justify-center bg-[#F9FAFB] text-sm text-[#6B7280]"
@@ -59,8 +57,8 @@ export function RequestsBookingsFormBuilderRoute() {
       style={{ height: "var(--app-viewport-height)", maxHeight: "var(--app-viewport-height)" }}
     >
       <FormBuilderPage
-        formId={formId}
-        formTitle={title}
+        form={form}
+        formTitle={form.title}
         onCancel={() => navigate("/settings/requests-bookings")}
       />
     </div>
