@@ -26,7 +26,7 @@ function PaletteItemContent({ item }: { item: FormBuilderPaletteItem }) {
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex flex-1 items-center gap-1.5">
-        <span className="font-medium text-[#111827]">{label}</span>
+        <span className="truncate font-medium text-[#111827]">{label}</span>
         {infoText ? (
           <span
             className="inline-flex shrink-0 text-[#374151]"

@@ -1606,27 +1606,30 @@ export function FormBuilderPage({
   }, [sections]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#F9FAFB] px-4 sm:px-6">
-      <div className="flex shrink-0 items-center justify-between px-4 py-3 border-b border-[#E5E7EB] bg-white relative">
-        <div className="flex items-center gap-3">
+    <div className="flex min-h-0 flex-1 flex-col bg-[#F9FAFB] px-2 sm:px-4 lg:px-6">
+      <div className="relative flex shrink-0 flex-col gap-2 border-b border-[#E5E7EB] bg-white px-3 py-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex items-center gap-1 text-sm text-[#111827] hover:text-[#111827] cursor-pointer bg-transparent border-0"
+            className="flex shrink-0 items-center gap-1 text-sm text-[#111827] hover:text-[#111827] cursor-pointer bg-transparent border-0"
+            aria-label={intl.formatMessage({
+              id: "settings.requestsBookings.cancel",
+            })}
           >
             {isRTL ? <FiArrowRight size={16} /> : <FiArrowLeft size={16} />}
           </button>
-          <span className="text-md font-medium text-[#111827] truncate">
+          <span className="min-w-0 truncate text-md font-medium text-[#111827]">
             {formTitle}
           </span>
         </div>
 
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 hidden sm:flex">
-          <div className="flex items-center rounded-lg border border-[#E5E7EB] p-0.5 bg-[#F3F4F6]">
+        <div className="flex justify-center lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2">
+          <div className="flex w-full max-w-md items-center rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] p-0.5 sm:w-auto">
             <button
               type="button"
               onClick={openBuilderPreview}
-              className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
+              className={`flex-1 px-4 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 sm:flex-none sm:px-8 lg:px-12 ${
                 builderSurface === "preview"
                   ? "bg-[#111827] text-white shadow-sm"
                   : "bg-transparent text-[#6B7280] hover:text-[#111827]"
@@ -1639,9 +1642,9 @@ export function FormBuilderPage({
             <button
               type="button"
               onClick={() => setBuilderSurface("edit")}
-              className={`px-20 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 ${
+              className={`flex-1 px-4 py-1.5 text-sm font-medium rounded-md cursor-pointer transition-colors border-0 sm:flex-none sm:px-8 lg:px-12 ${
                 builderSurface === "edit"
-                  ? " bg-[#111827] text-white shadow-sm"
+                  ? "bg-[#111827] text-white shadow-sm"
                   : "bg-transparent text-[#6B7280] hover:text-[#111827]"
               }`}
             >
@@ -1650,19 +1653,25 @@ export function FormBuilderPage({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-lg border border-[#E5E7EB] overflow-hidden">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2 lg:flex-1">
+          <div className="flex items-center overflow-hidden rounded-lg border border-[#E5E7EB]">
             <button
               type="button"
               onClick={() => setViewMode("desktop")}
-              className={`flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 text-sm cursor-pointer transition-colors sm:px-3 ${
                 viewMode === "desktop"
                   ? "bg-[#111827] text-white"
                   : "bg-white text-[#6B7280] hover:text-[#111827]"
               }`}
+              aria-label={intl.formatMessage({
+                id: "settings.requestsBookings.desktopView",
+              })}
+              title={intl.formatMessage({
+                id: "settings.requestsBookings.desktopView",
+              })}
             >
               <FiMonitor size={14} />
-              <span>
+              <span className="hidden md:inline">
                 {intl.formatMessage({
                   id: "settings.requestsBookings.desktopView",
                 })}
@@ -1671,14 +1680,20 @@ export function FormBuilderPage({
             <button
               type="button"
               onClick={() => setViewMode("mobile")}
-              className={`flex items-center gap-1 px-3 py-1.5 text-sm cursor-pointer transition-colors ${
+              className={`flex items-center gap-1 px-2.5 py-1.5 text-sm cursor-pointer transition-colors sm:px-3 ${
                 viewMode === "mobile"
                   ? "bg-[#111827] text-white"
                   : "bg-white text-[#6B7280] hover:text-[#111827]"
               }`}
+              aria-label={intl.formatMessage({
+                id: "settings.requestsBookings.mobileView",
+              })}
+              title={intl.formatMessage({
+                id: "settings.requestsBookings.mobileView",
+              })}
             >
               <FiSmartphone size={14} />
-              <span>
+              <span className="hidden md:inline">
                 {intl.formatMessage({
                   id: "settings.requestsBookings.mobileView",
                 })}
@@ -1721,11 +1736,11 @@ export function FormBuilderPage({
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
-          <div className="flex flex-1 min-h-0 overflow-hidden mt-2">
+          <div className="mt-2 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
             <div
-              className={`flex-1 flex items-start ${
-                viewMode === "mobile" ? "justify-center p-4 sm:p-6" : "p-0"
-              } bg-[#f1f3f4] overflow-y-auto`}
+              className={`flex min-h-0 min-w-0 flex-1 items-start overflow-y-auto ${
+                viewMode === "mobile" ? "justify-center p-3 sm:p-6" : "p-0"
+              } bg-[#f1f3f4]`}
             >
               {isLoading && !form ? (
                 <FormBuilderCanvasSkeleton viewMode={viewMode} />
@@ -1828,11 +1843,11 @@ export function FormBuilderPage({
           </DragOverlay>
         </DndContext>
       ) : (
-        <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
           <div
-            className={`flex-1 flex justify-center items-start ${
-              viewMode === "mobile" ? "p-6 sm:p-6" : "p-6 md:p-10"
-            } bg-[#F9FAFB] overflow-y-auto min-w-0`}
+            className={`flex min-h-0 min-w-0 flex-1 items-start justify-center overflow-y-auto bg-[#F9FAFB] ${
+              viewMode === "mobile" ? "p-3 sm:p-6" : "p-4 sm:p-6 md:p-10"
+            }`}
           >
             <FormBuilderPublicPreview
               key={formPagesEnabled ? "pages-on" : "pages-off"}

@@ -123,7 +123,7 @@ export function FormBuilderCanvasQuestionBlock({
   const idleReorderButton = bookingQuestion ? null : (
     <button
       type="button"
-      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-100 transition-opacity lg:opacity-0 lg:group-hover/section:opacity-100 lg:group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
       aria-label={intl.formatMessage({
         id: "settings.requestsBookings.reorderQuestion",
       })}
@@ -246,7 +246,7 @@ export function FormBuilderCanvasQuestionBlock({
               )}
 
               {isAreaQuestion ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 @sm:grid-cols-3">
                   <AreaDimensionFields
                     inputDisabled
                     unitPlaceholder={intl.formatMessage({
