@@ -1,3 +1,5 @@
+import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
+
 export interface NavItem {
   id: string;
   labelKey: string;
@@ -126,6 +128,7 @@ export interface AddMemberFormData {
     reassign_invoice_reminders: boolean;
     surveys_opt_in: boolean;
     invitation_language: string;
+    custom_fields: CustomFieldsFormMap;
 }
 
 export interface TeamMemberDetail {

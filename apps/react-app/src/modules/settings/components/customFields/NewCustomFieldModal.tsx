@@ -367,7 +367,8 @@ export function NewCustomFieldModal({
     ).trim();
     const valuesForPayload = {
       title: values.title,
-      is_transferable: values.is_transferable,
+      is_transferable:
+        moduleId === "team" ? false : values.is_transferable,
       type: values.type,
       default_value: values.default_value,
       length: values.length,
@@ -496,20 +497,22 @@ export function NewCustomFieldModal({
                 )}
               />
 
-              <Controller
-                name="is_transferable"
-                control={control}
-                render={({ field: f }) => (
-                  <SyncfusionCheckbox
-                    checked={f.value}
-                    disabled={!!customField}
-                    change={(c: boolean) => f.onChange(c)}
-                    label={formatMessage({
-                      id: "settings.customFields.transferable",
-                    })}
-                  />
-                )}
-              />
+              {moduleId !== "team" && (
+                <Controller
+                  name="is_transferable"
+                  control={control}
+                  render={({ field: f }) => (
+                    <SyncfusionCheckbox
+                      checked={f.value}
+                      disabled={!!customField}
+                      change={(c: boolean) => f.onChange(c)}
+                      label={formatMessage({
+                        id: "settings.customFields.transferable",
+                      })}
+                    />
+                  )}
+                />
+              )}
 
               <Controller
                 name="title"

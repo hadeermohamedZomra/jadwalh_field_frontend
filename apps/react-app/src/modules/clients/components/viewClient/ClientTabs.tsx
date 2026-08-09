@@ -6,6 +6,7 @@ import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { ViewInvoicesList } from "../../../CommonTabs/invoicesTab/ViewInvoicesList";
+import { ViewQuotesList } from "../../../CommonTabs/quotesTab/ViewQuotesList";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ClientVisitsTab } from "./ClientVisitsTab";
 import type { ViewRequestsListPrefill } from "@/modules/requests/types";
@@ -79,7 +80,10 @@ export function ClientTabs({
         case "requests":
           return { label: label("requests"), content: <ViewRequestsList /> };
         case "quotes":
-          return { label: label("quotes"), content: <>quotes</> };
+          return {
+            label: label("quotes"),
+            content: <ViewQuotesList prefill={jobsPrefill} />,
+          };
         case "jobs":
           return {
             label: label("jobs"),

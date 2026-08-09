@@ -5,6 +5,7 @@ import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { ViewInvoicesList } from "../../../CommonTabs/invoicesTab/ViewInvoicesList";
+import { ViewQuotesList } from "../../../CommonTabs/quotesTab/ViewQuotesList";
 import { PropertyVisitsTab } from "./PropertyVisitsTab";
 
 import type { ViewRequestsListPrefill } from "@/modules/requests/types";
@@ -61,7 +62,10 @@ export function PropertyTabs({
             content: <ViewRequestsList prefill={requestPrefill} />,
           };
         case "quotes":
-          return { label: label("quotes"), content: <>quotes</> };
+          return {
+            label: label("quotes"),
+            content: <ViewQuotesList prefill={requestPrefill} />,
+          };
         case "jobs":
           return {
             label: label("jobs"),

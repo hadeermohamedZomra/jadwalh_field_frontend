@@ -529,7 +529,10 @@ export function ClientDetailsPage() {
                 }
                 onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
               />
-              <FinanceAccountPanel balance={client?.balance} />
+              <FinanceAccountPanel
+                balance={client?.balance}
+                lifetimeValue={client?.lifetimeValue}
+              />
               {client?.custom_fields?.length ? (
                 <ViewCustomFields fields={client.custom_fields} />
               ) : null}

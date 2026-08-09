@@ -233,6 +233,8 @@ export function AddQuoteForm() {
       : undefined;
   const [searchParams] = useSearchParams();
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+  const clientIdFromQuery = searchParams.get("client_id")?.trim() ?? "";
+  const propertyIdFromQuery = searchParams.get("property_id")?.trim() ?? "";
   const quoteTemplateId = resolveQuoteTemplateId(searchParams, location.state);
   const sourceQuoteId = resolveSourceQuoteId(searchParams);
   const hasQuoteTemplate =
@@ -679,6 +681,12 @@ export function AddQuoteForm() {
     setSelectedPropertyText(null);
     setForceShowClientPropertySelects(false);
     setRemoveIntroductionImage(false);
+    if (clientIdFromQuery && /^\d+$/.test(clientIdFromQuery)) {
+      setValue("client_id", clientIdFromQuery);
+    }
+    if (propertyIdFromQuery && /^\d+$/.test(propertyIdFromQuery)) {
+      setValue("property_id", propertyIdFromQuery);
+    }
     templateSourceIdRef.current =
       quoteTemplateId ?? templateSourceIdRef.current ?? quoteTemplate.id;
     isCreateFromTemplateRef.current = true;
@@ -688,13 +696,16 @@ export function AddQuoteForm() {
     nextQuoteNumberRequestedRef.current = false;
     void loadNextQuoteNumber();
   }, [
+    clientIdFromQuery,
     customFieldsHydrationKey,
     hasQuoteTemplate,
     hydrateCustomFieldValues,
     initialQuoteCustomFields,
     loadNextQuoteNumber,
+    propertyIdFromQuery,
     quoteTemplate?.raw,
     reset,
+    setValue,
   ]);
 
   useEffect(() => {
@@ -848,7 +859,10 @@ export function AddQuoteForm() {
 
   useEffect(() => {
     if (isEditMode || requestPrefillId) return;
-    if (!createNavigationPrefill?.clientId) return;
+    const navClientId = createNavigationPrefill?.clientId
+      ? String(createNavigationPrefill.clientId)
+      : clientIdFromQuery;
+    if (!navClientId || !/^\d+$/.test(navClientId)) return;
     if (clientId && /^\d+$/.test(clientId) && !selectedClientName) {
       const clientNum = Number(clientId);
       const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
@@ -864,6 +878,7 @@ export function AddQuoteForm() {
     clientId,
     clientsResponse?.clients,
     createNavigationPrefill?.clientId,
+    clientIdFromQuery,
     requestPrefillId,
     selectedClientName,
   ]);
@@ -871,7 +886,10 @@ export function AddQuoteForm() {
   useEffect(() => {
     if (
       isEditMode ||
-      (!createNavigationPrefill?.clientId && !hasSourceQuote && !requestPrefillId)
+      (!createNavigationPrefill?.clientId &&
+        !clientIdFromQuery &&
+        !hasSourceQuote &&
+        !requestPrefillId)
     ) {
       return;
     }
@@ -893,6 +911,7 @@ export function AddQuoteForm() {
     }
   }, [
     clientId,
+    clientIdFromQuery,
     createNavigationPrefill?.clientId,
     hasSourceQuote,
     isEditMode,

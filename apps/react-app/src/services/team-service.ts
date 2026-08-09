@@ -9,11 +9,26 @@ import type {
   ApiScheduleWrite,
   UpdateScheduleDto,
 } from "./types";
+import { appendJsonRowValueToFormData } from "@/modules/customFields/form/customFieldFormValues";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
 const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/member/users`;
+
+function appendCustomFieldRowsToFormData(
+  formData: FormData,
+  rows: AddTeamMemberDto["custom_fields"],
+): void {
+  (rows ?? []).forEach((row, index) => {
+    formData.append(`custom_fields[${index}][id]`, String(row.id));
+    appendJsonRowValueToFormData(
+      formData,
+      `custom_fields[${index}][value]`,
+      row.value,
+    );
+  });
+}
 
 function parseUsersListResponse(body: unknown): unknown[] {
   if (Array.isArray(body)) return body;
@@ -85,6 +100,7 @@ export const teamService = {
       String(dto.reassign_incomplete_invoice_reminders),
     );
     formData.append("invitation_language", dto.invitation_language);
+    appendCustomFieldRowsToFormData(formData, dto.custom_fields);
 
     const { data } = await instance.post(usersUrl(), formData);
     return data;
@@ -121,6 +137,7 @@ export const teamService = {
       String(dto.reassign_incomplete_invoice_reminders),
     );
     formData.append("invitation_language", dto.invitation_language);
+    appendCustomFieldRowsToFormData(formData, dto.custom_fields);
 
     const { data } = await instance.post(`${usersUrl()}/${id}`, formData);
     return data;

@@ -30,7 +30,7 @@ const MODULE_ORDER: CustomFieldModuleId[] = [
   "quote",
   "job",
   "invoice",
-  // "team",
+  "team",
 ];
 
 function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
@@ -43,6 +43,7 @@ function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
     team: emptyCustomFieldsByArchive(),
   };
 }
+
 
 export default function CustomFieldsTab() {
   const { formatMessage } = useIntl();

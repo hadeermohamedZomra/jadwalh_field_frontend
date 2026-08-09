@@ -288,7 +288,7 @@ function emptyNumericToZero(value: string): string {
   return value.trim() === "" ? "0" : value;
 }
 
-function appendJsonRowValueToFormData(
+export function appendJsonRowValueToFormData(
   formData: FormData,
   keyPrefix: string,
   value: CustomFieldJsonRow["value"],

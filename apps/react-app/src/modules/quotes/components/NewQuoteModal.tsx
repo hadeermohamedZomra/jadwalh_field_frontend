@@ -14,11 +14,18 @@ import {
 } from "@/services/quote-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import type { AddQuoteFormNavigationState } from "@/modules/quotes/components/addQuote/navigationPrefill";
+import type { ViewRequestsListPrefill } from "@/modules/requests/types";
 import { NewQuoteModalSkeleton } from "./skeletons/NewQuoteModalSkeleton";
 
 export interface NewQuoteModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** When set, the new-quote form is prefilled with this client (e.g. client detail quotes tab). */
+  clientId?: number;
+  /** When set, the new-quote form is also prefilled with this property (e.g. property detail quotes tab). */
+  propertyId?: number;
+  /** Optional display labels passed through to the new-quote form navigation state. */
+  prefill?: ViewRequestsListPrefill;
 }
 
 function OrSeparator({ label }: { label: string }) {
@@ -33,7 +40,13 @@ function OrSeparator({ label }: { label: string }) {
   );
 }
 
-export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
+export function NewQuoteModal({
+  isOpen,
+  onClose,
+  clientId,
+  propertyId,
+  prefill,
+}: NewQuoteModalProps) {
   const intl = useIntl();
   const navigate = useNavigate();
 
@@ -45,6 +58,11 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
   const atMaxTemplates =
     (data?.meta?.total ?? templates.length) >= QUOTE_TEMPLATES_MAX_COUNT;
 
+  const hasClientPrefill =
+    clientId != null && Number.isFinite(clientId) && clientId > 0;
+  const hasPropertyPrefill =
+    propertyId != null && Number.isFinite(propertyId) && propertyId > 0;
+
   const closeAndNavigate = (
     path: string,
     state?: AddQuoteFormNavigationState,
@@ -53,15 +71,46 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
     navigate(path, state ? { state } : undefined);
   };
 
+  /** Appends `client_id`/`property_id` so the add-quote form is prefilled. */
+  const withPrefill = (path: string): string => {
+    const params = new URLSearchParams();
+    if (hasClientPrefill) params.set("client_id", String(clientId));
+    if (hasPropertyPrefill) params.set("property_id", String(propertyId));
+    if (params.size === 0) return path;
+    const [base, query] = path.split("?");
+    if (query) {
+      for (const [key, value] of new URLSearchParams(query)) {
+        params.set(key, value);
+      }
+    }
+    return `${base}?${params.toString()}`;
+  };
+
+  /** Navigation state mirroring the jobs/requests tab flow (client + property + display labels). */
+  const buildNavigationState = (
+    extra?: Pick<AddQuoteFormNavigationState, "quoteTemplateId">,
+  ): AddQuoteFormNavigationState | undefined => {
+    const state: AddQuoteFormNavigationState = {};
+    if (hasClientPrefill) state.clientId = clientId;
+    if (hasPropertyPrefill) state.propertyId = propertyId;
+    if (prefill?.clientName?.trim()) state.clientName = prefill.clientName.trim();
+    if (prefill?.propertyDisplayText?.trim()) {
+      state.propertyDisplayText = prefill.propertyDisplayText.trim();
+    }
+    if (extra?.quoteTemplateId != null) state.quoteTemplateId = extra.quoteTemplateId;
+    return Object.keys(state).length > 0 ? state : undefined;
+  };
+
   const handleCreateBlankQuote = () => {
-    closeAndNavigate("/quotes/new");
+    closeAndNavigate(withPrefill("/quotes/new"), buildNavigationState());
   };
 
   const handleOpenTemplateForm = (templateId: number) => {
     if (!Number.isFinite(templateId) || templateId <= 0) return;
-    closeAndNavigate(`/quotes/new?template_id=${templateId}`, {
-      quoteTemplateId: templateId,
-    });
+    closeAndNavigate(
+      withPrefill(`/quotes/new?template_id=${templateId}`),
+      buildNavigationState({ quoteTemplateId: templateId }),
+    );
   };
 
   const handleCreateFirstTemplate = () => {
