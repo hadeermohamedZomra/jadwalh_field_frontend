@@ -173,8 +173,9 @@ export function MultiSelectChipCombobox({
   const portalRect = useAnchoredDropdownPosition({
     enabled: usePortal && open,
     anchorRef,
+    panelRef: dropdownRef,
     preferredMaxHeight: 280,
-    minHeight: 120,
+    minHeight: 72,
     deps: [chips.length, error],
   });
 

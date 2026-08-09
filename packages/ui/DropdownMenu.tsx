@@ -1,20 +1,18 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { getScrollableAncestors } from "./useAnchoredDropdownPosition"
+import {
+    getAnchoredDropdownStyle,
+    getScrollableAncestors,
+    computeAnchoredDropdownRect,
+    type AnchoredDropdownRect,
+} from "./useAnchoredDropdownPosition"
 
 type Align = "left" | "right"
 
-const VIEWPORT_MARGIN = 8
-const MENU_GAP = 4
 const DEFAULT_MENU_MAX_HEIGHT = 320
-const FLIP_MIN_SPACE = 140
-
-interface MenuPosition {
-    top: number
-    left: number
-    width: number
-    maxHeight: number
-}
+const FLIP_MIN_SPACE = 96
+const MENU_GAP = 4
+const VIEWPORT_MARGIN = 8
 
 export interface DropdownMenuProps {
     trigger: ReactNode
@@ -45,6 +43,18 @@ function collectScrollTargets(anchor: HTMLElement): HTMLElement[] {
     return [...seen]
 }
 
+function alignLeft(
+    trigger: DOMRect,
+    menuWidth: number,
+    align: Align,
+): number {
+    const rawLeft = align === "left" ? trigger.left : trigger.right - menuWidth
+    return Math.max(
+        VIEWPORT_MARGIN,
+        Math.min(rawLeft, window.innerWidth - menuWidth - VIEWPORT_MARGIN),
+    )
+}
+
 export function DropdownMenu({
     trigger,
     children,
@@ -60,63 +70,44 @@ export function DropdownMenu({
     const resolvedAlign = align ?? (isRTL ? "left" : "right")
 
     const [isOpen, setIsOpen] = useState(false)
-    const [menuPos, setMenuPos] = useState<MenuPosition>({
-        top: 0,
-        left: 0,
-        width: 0,
-        maxHeight: maxHeightProp,
-    })
+    const [menuPos, setMenuPos] = useState<AnchoredDropdownRect | null>(null)
     const triggerRef = useRef<HTMLDivElement>(null)
     const menuRef = useRef<HTMLDivElement>(null)
 
     const updateMenuPosition = useCallback(() => {
         const rect = triggerRef.current?.getBoundingClientRect()
-        if (!rect || !menuRef.current) return
+        if (!rect) return
 
-        const vv = window.visualViewport
-        const viewportTop = vv?.offsetTop ?? 0
-        const viewportLeft = vv?.offsetLeft ?? 0
-        const viewportHeight = vv?.height ?? window.innerHeight
-        const viewportWidth = vv?.width ?? window.innerWidth
-
-        const actualWidth = matchTriggerWidth
+        const measuredWidth = matchTriggerWidth
             ? rect.width
-            : (width ?? menuRef.current.offsetWidth)
-        const rawLeft =
-            resolvedAlign === "left"
-                ? rect.left
-                : rect.right - actualWidth
-        const clampedLeft = Math.max(
-            viewportLeft + VIEWPORT_MARGIN,
-            Math.min(
-                rawLeft,
-                viewportLeft + viewportWidth - actualWidth - VIEWPORT_MARGIN,
-            ),
-        )
+            : (width ?? menuRef.current?.offsetWidth ?? width ?? 0)
 
-        const spaceBelow =
-            viewportTop + viewportHeight - rect.bottom - MENU_GAP - VIEWPORT_MARGIN
-        const spaceAbove = rect.top - viewportTop - MENU_GAP - VIEWPORT_MARGIN
-        const openAbove = preferOpenAbove
-            ? spaceAbove >= FLIP_MIN_SPACE
-            : spaceBelow < FLIP_MIN_SPACE && spaceAbove > spaceBelow
-        const availableSpace = Math.max(
-            120,
-            Math.min(maxHeightProp, openAbove ? spaceAbove : spaceBelow),
-        )
+        const spaceAbove = rect.top - MENU_GAP - VIEWPORT_MARGIN
+        const forceAbove =
+            preferOpenAbove && spaceAbove >= FLIP_MIN_SPACE
 
-        const top = openAbove
-            ? Math.max(
-                  viewportTop + VIEWPORT_MARGIN,
-                  rect.top - MENU_GAP - availableSpace,
-              )
-            : rect.bottom + MENU_GAP
+        const computed = forceAbove
+            ? ({
+                  left: 0,
+                  top: 0,
+                  bottom: window.innerHeight - rect.top + MENU_GAP,
+                  width: measuredWidth || rect.width,
+                  maxHeight: Math.min(maxHeightProp, Math.max(0, spaceAbove)),
+                  placement: "above" as const,
+              })
+            : computeAnchoredDropdownRect(rect, {
+                  gap: MENU_GAP,
+                  viewportMargin: VIEWPORT_MARGIN,
+                  preferredMaxHeight: maxHeightProp,
+                  minHeight: FLIP_MIN_SPACE,
+                  width: measuredWidth || undefined,
+              })
 
+        const menuWidth = measuredWidth || computed.width
         setMenuPos({
-            top,
-            left: clampedLeft,
-            width: actualWidth,
-            maxHeight: availableSpace,
+            ...computed,
+            left: alignLeft(rect, menuWidth, resolvedAlign),
+            width: menuWidth,
         })
     }, [resolvedAlign, width, matchTriggerWidth, maxHeightProp, preferOpenAbove])
 
@@ -148,8 +139,6 @@ export function DropdownMenu({
             }
         }
 
-        // Capture phase so nested triggers that call `stopPropagation()` on
-        // mousedown (e.g. DnD row handles) still close other open menus.
         document.addEventListener("mousedown", handleClickOutside, true)
         return () =>
             document.removeEventListener("mousedown", handleClickOutside, true)
@@ -180,6 +169,7 @@ export function DropdownMenu({
         if (typeof ResizeObserver !== "undefined") {
             ro = new ResizeObserver(onReposition)
             ro.observe(anchor)
+            if (menuRef.current) ro.observe(menuRef.current)
         }
 
         let rafId = 0
@@ -217,11 +207,15 @@ export function DropdownMenu({
         }
         const rect = triggerRef.current?.getBoundingClientRect()
         if (!rect) return
+        const seed = computeAnchoredDropdownRect(rect, {
+            preferredMaxHeight: maxHeightProp,
+            minHeight: FLIP_MIN_SPACE,
+            width: width ?? undefined,
+        })
         setMenuPos({
-            top: rect.bottom + MENU_GAP,
-            left: resolvedAlign === "left" ? rect.left : rect.right - (width ?? 0),
-            width: width ?? 0,
-            maxHeight: maxHeightProp,
+            ...seed,
+            left: alignLeft(rect, width ?? seed.width, resolvedAlign),
+            width: width ?? seed.width,
         })
         setIsOpen(true)
     }, [isOpen, maxHeightProp, width, resolvedAlign])
@@ -239,15 +233,14 @@ export function DropdownMenu({
             </div>
 
             {isOpen &&
+                menuPos &&
                 createPortal(
                     <div
                         ref={menuRef}
                         className={`fixed overflow-y-auto rounded-lg bg-white shadow-lg ${className}`}
                         style={{
-                            top: menuPos.top,
-                            left: menuPos.left,
+                            ...getAnchoredDropdownStyle(menuPos),
                             width: menuPos.width || (width ?? "max-content"),
-                            maxHeight: menuPos.maxHeight,
                             zIndex: 2147483001,
                         }}
                     >

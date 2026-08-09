@@ -17,6 +17,7 @@ export { useVisualViewportKeyboardInset } from './useVisualViewportKeyboardInset
 export {
   useAnchoredDropdownPosition,
   getAnchoredDropdownStyle,
+  computeAnchoredDropdownRect,
 } from './useAnchoredDropdownPosition'
 export type {
   AnchoredDropdownRect,

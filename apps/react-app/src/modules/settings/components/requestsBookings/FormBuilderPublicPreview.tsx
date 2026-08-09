@@ -205,7 +205,7 @@ export function FormBuilderPublicPreview({
 
     <div
 
-      className={`mx-auto w-full min-w-0 self-start overflow-hidden bg-white rounded-lg border border-[#E5E7EB] shadow-sm ${
+      className={`@container mx-auto w-full min-w-0 self-start overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm ${
 
         viewMode === "mobile" ? "max-w-[375px]" : "max-w-[720px]"
 
@@ -323,7 +323,7 @@ export function FormBuilderPublicPreview({
                     return (
                       <div
                         key={`${question.id}-${nextQuestion.id}`}
-                        className="grid grid-cols-1 gap-5 min-w-0 w-full md:grid-cols-2"
+                        className="grid w-full min-w-0 grid-cols-1 gap-5 @md:grid-cols-2"
                       >
                         <FormBuilderQuestionPreview
                           key={`${question.id}-first-name`}

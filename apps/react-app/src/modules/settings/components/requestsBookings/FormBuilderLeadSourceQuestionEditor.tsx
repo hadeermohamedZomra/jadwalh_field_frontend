@@ -64,12 +64,17 @@ export function FormBuilderLeadSourceQuestionEditor({
     [leadSources, configuredLeadSourceIds],
   );
 
+  const isRTL = intl.locale === "ar";
   const menuRect = useAnchoredDropdownPosition({
     enabled: addMenuOpen,
     anchorRef: addButtonRef,
+    panelRef: addMenuRef,
     deps: [addableLeadSources.length],
     preferredMaxHeight: 240,
-    minHeight: 80,
+    minHeight: 72,
+    // Wider than the pill button — align to inline-start (right edge in Arabic).
+    minWidth: 256,
+    isRTL,
   });
 
   useEffect(() => {
@@ -117,10 +122,10 @@ export function FormBuilderLeadSourceQuestionEditor({
             className="overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
             style={{
               ...getAnchoredDropdownStyle(menuRect),
-              width: Math.max(menuRect.width, 256),
               zIndex: 2147483000,
             }}
             onMouseDown={(event) => event.stopPropagation()}
+            dir={isRTL ? "rtl" : "ltr"}
           >
             {addableLeadSources.map((source) => (
               <button

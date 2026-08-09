@@ -144,8 +144,10 @@ export function SearchableSelect({
   const [panelRect, setPanelRect] = useState<{
     top: number;
     left: number;
+    bottom: number;
     width: number;
     maxHeight: number;
+    placement: "below" | "above";
   } | null>(null);
 
   const onChangeRef = useRef(onChange);
@@ -218,11 +220,7 @@ export function SearchableSelect({
     if (!el) return;
     const r = el.getBoundingClientRect();
     if (!isAnchorRectUsable(r)) return;
-    const vv = window.visualViewport;
-    const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0);
-    const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0);
-    const viewportWidth = Math.round(vv?.width ?? window.innerWidth);
-    const viewportHeight = Math.round(vv?.height ?? window.innerHeight);
+    const viewportWidth = window.innerWidth;
     const width = Math.min(
       Math.max(r.width, 200),
       Math.max(0, viewportWidth - PANEL_MARGIN_PX * 2),
@@ -230,22 +228,22 @@ export function SearchableSelect({
     const rtl = getComputedStyle(el).direction === "rtl";
     const left = rtl
       ? Math.max(
-          viewportOffsetLeft + PANEL_MARGIN_PX,
+          PANEL_MARGIN_PX,
           Math.min(
-            viewportOffsetLeft + r.right - width,
-            viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
+            r.right - width,
+            viewportWidth - width - PANEL_MARGIN_PX,
           ),
         )
       : Math.max(
-          viewportOffsetLeft + PANEL_MARGIN_PX,
-          Math.min(
-            viewportOffsetLeft + r.left,
-            viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
-          ),
+          PANEL_MARGIN_PX,
+          Math.min(r.left, viewportWidth - width - PANEL_MARGIN_PX),
         );
-    const spaceBelow = viewportHeight - r.bottom - PANEL_GAP_PX - PANEL_MARGIN_PX;
+    const layoutHeight = window.innerHeight;
+    const spaceBelow =
+      layoutHeight - r.bottom - PANEL_GAP_PX - PANEL_MARGIN_PX;
     const spaceAbove = r.top - PANEL_GAP_PX - PANEL_MARGIN_PX;
-    const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+    // Prefer below when a modest panel can fit; flip only when below is worse.
+    const openAbove = spaceBelow < 96 && spaceAbove > spaceBelow;
     const maxHeight = Math.max(
       120,
       Math.min(
@@ -254,20 +252,22 @@ export function SearchableSelect({
       ),
     );
     const top = openAbove
-      ? Math.max(
-          viewportOffsetTop + PANEL_MARGIN_PX,
-          viewportOffsetTop + r.top - PANEL_GAP_PX - maxHeight,
-        )
+      ? 0
       : Math.min(
-          viewportOffsetTop + r.bottom + PANEL_GAP_PX,
-          viewportOffsetTop + viewportHeight - PANEL_MARGIN_PX - maxHeight,
+          r.bottom + PANEL_GAP_PX,
+          layoutHeight - PANEL_MARGIN_PX - Math.min(maxHeight, spaceBelow),
         );
+    const bottom = openAbove
+      ? layoutHeight - r.top + PANEL_GAP_PX
+      : 0;
 
     setPanelRect({
       top,
       left,
       width,
       maxHeight,
+      bottom,
+      placement: openAbove ? "above" : "below",
     });
   }, [getAnchorElement]);
 
@@ -627,11 +627,13 @@ export function SearchableSelect({
             className="request-select-panel flex min-w-[200px] flex-col overflow-hidden rounded-lg border border-[#e5e7eb] bg-white shadow-lg"
             style={{
               position: "fixed",
-              top: panelRect.top,
               left: panelRect.left,
               width: panelRect.width,
               maxHeight: panelRect.maxHeight,
               zIndex: PANEL_Z_INDEX,
+              ...(panelRect.placement === "above"
+                ? { bottom: panelRect.bottom, top: "auto" }
+                : { top: panelRect.top, bottom: "auto" }),
             }}
             role="listbox"
           >

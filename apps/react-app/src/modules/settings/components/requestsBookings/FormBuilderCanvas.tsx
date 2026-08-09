@@ -28,6 +28,7 @@ import {
   parseQuestionSortId,
   parseSectionSortId,
   isQuestionDropLockedSection,
+  isBookingPaletteDragId,
 } from "./form-builder-dnd";
 import {
   FormBuilderCanvasQuestionBlock,
@@ -152,14 +153,22 @@ function useSectionDragActive() {
   const { active } = useDndContext();
   if (!active) return false;
   if (String(active.id) === ADD_SECTION_DRAG_ID) return true;
+  if (isBookingPaletteDragId(active.id)) return true;
   return parseSectionSortId(active.id) != null;
 }
 
 function useQuestionDragActive() {
   const { active } = useDndContext();
   if (!active) return false;
-  if (parsePaletteDragId(active.id)) return true;
+  const palette = parsePaletteDragId(active.id);
+  // Job / assessment create a booking section — use section gaps, not question gaps.
+  if (palette) return !isBookingActionType(palette.type);
   return parseQuestionSortId(active.id) != null;
+}
+
+function useBookingPaletteDragActive() {
+  const { active } = useDndContext();
+  return active != null && isBookingPaletteDragId(active.id);
 }
 
 export function FormBuilderCanvas({
@@ -204,8 +213,8 @@ export function FormBuilderCanvas({
   return (
     <div
       ref={setNodeRef}
-      className={` rounded-lg border p-4 sm:p-6 transition-all ${
-        viewMode === "mobile" ? "max-w-[375px] mx-auto w-full" : "w-full"
+      className={`@container min-w-0 rounded-lg border p-4 transition-all md:p-8 ${
+        viewMode === "mobile" ? "mx-auto w-full max-w-[375px]" : "w-full"
       } ${
         isOver
           ? "border-[#15803D] ring-2 ring-[#15803D]/20"
@@ -226,7 +235,11 @@ export function FormBuilderCanvas({
       {!showSectionList ? (
         <div className="py-1">
           {sectionDragActive ? (
-            <SectionGapDropZone index={0} onAdd={() => onAddSection(0)} />
+            <SectionGapDropZone
+              index={0}
+              sectionCount={0}
+              onAdd={() => onAddSection(0)}
+            />
           ) : questionDragActive ? (
             isOver ? (
               <DropPlaceholder
@@ -255,6 +268,7 @@ export function FormBuilderCanvas({
         <div className="flex flex-col gap-0">
           <SectionGapDropZone
             index={0}
+            sectionCount={sections.length}
             onAdd={() => onAddSection(0)}
           />
           <SortableContext
@@ -296,6 +310,7 @@ export function FormBuilderCanvas({
                 />
                 <SectionGapDropZone
                   index={sectionIndex + 1}
+                  sectionCount={sections.length}
                   onAdd={() => onAddSection(sectionIndex + 1)}
                 />
               </Fragment>
@@ -314,21 +329,29 @@ export function FormBuilderCanvas({
 
 function SectionGapDropZone({
   index,
+  sectionCount,
   onAdd,
 }: {
   index: number;
+  /** Total sections on the canvas; booking palette may only drop at the end. */
+  sectionCount: number;
   onAdd: () => void;
 }) {
   const intl = useIntl();
   const sectionDragActive = useSectionDragActive();
+  const bookingPaletteDragActive = useBookingPaletteDragActive();
+  // Booking sections stay last — only the trailing gap is a valid target.
+  const dropDisabled = bookingPaletteDragActive && index !== sectionCount;
   const { over } = useDndContext();
   const { setNodeRef, isOver } = useDroppable({
     id: sectionGapId(index),
+    disabled: dropDisabled,
   });
   const [hovered, setHovered] = useState(false);
   const gapId = sectionGapId(index);
   const showPlaceholder =
     sectionDragActive &&
+    !dropDisabled &&
     (isOver || (over != null && String(over.id) === gapId));
 
   return (
@@ -541,6 +564,7 @@ function SortableSection({
   onAddQuestionOption,
   onProductsChange,
   onBookableUsersChange,
+  onQuestionSettingsChange,
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
@@ -650,7 +674,7 @@ function SortableSection({
   const sectionDragHandle = isBookingSection ? null : (
     <button
       type="button"
-      className="absolute left-1/2 -top-3 z-10 flex h-6 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] shadow-sm cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      className="absolute left-1/2 -top-3 z-10 flex h-6 w-10 -translate-x-1/2 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] shadow-sm cursor-grab active:cursor-grabbing touch-none opacity-100 transition-opacity lg:opacity-0 lg:group-hover/section:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
       aria-label={intl.formatMessage({
         id: "settings.requestsBookings.reorderSection",
       })}
@@ -1121,7 +1145,7 @@ function SortablePairRow({
   const idleReorderButton = (
     <button
       type="button"
-      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-0 transition-opacity group-hover/section:opacity-100 group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
+      className="flex h-8 w-8 shrink-0 items-center justify-center self-start rounded-full border border-[#E5E7EB] bg-white text-[#6B7280] cursor-grab active:cursor-grabbing touch-none opacity-100 transition-opacity lg:opacity-0 lg:group-hover/section:opacity-100 lg:group-hover/question:opacity-100 hover:bg-[#F9FAFB] focus-visible:opacity-100"
       aria-label={intl.formatMessage({
         id: "settings.requestsBookings.reorderQuestion",
       })}
@@ -1154,7 +1178,7 @@ function SortablePairRow({
   );
 
   const columnsClass =
-    "min-w-0 w-full gap-3 grid grid-cols-1 md:grid-cols-2";
+    "grid w-full min-w-0 grid-cols-1 gap-3 @md:grid-cols-2";
 
   const shell = (inner: ReactNode) => (
     <div onMouseDown={(e) => e.stopPropagation()}>

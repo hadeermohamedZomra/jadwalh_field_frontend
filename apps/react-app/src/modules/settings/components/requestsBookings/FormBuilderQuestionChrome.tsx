@@ -118,7 +118,7 @@ export function FormBuilderAddressPreviewFields({
       {cityKey || provinceKey ? (
         <div
           className={`grid grid-cols-1 gap-3 ${
-            cityKey && provinceKey ? "sm:grid-cols-2" : ""
+            cityKey && provinceKey ? "@sm:grid-cols-2" : ""
           }`}
         >
           {cityKey ? renderField(AddressFieldKey.City) : null}

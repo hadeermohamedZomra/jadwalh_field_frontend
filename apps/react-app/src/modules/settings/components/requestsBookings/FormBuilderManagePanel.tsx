@@ -71,19 +71,19 @@ export function FormBuilderManagePanel({
 
   return (
     <aside
-      className={`flex w-[320px] shrink-0 flex-col border-s border-[#E5E7EB] bg-white ${className ?? ""}`}
+      className={`flex w-full max-h-[42vh] shrink-0 flex-col overflow-hidden border-t border-[#E5E7EB] bg-white lg:max-h-none lg:w-[320px] lg:border-t-0 lg:border-s ${className ?? ""}`}
     >
-      <div className="border-b border-[#E5E7EB] px-4 pt-4 pb-0">
-        <h2 className="text-base font-semibold text-[#111827] mb-3">
+      <div className="shrink-0 border-b border-[#E5E7EB] px-4 pt-4 pb-0">
+        <h2 className="mb-3 text-base font-semibold text-[#111827]">
           {intl.formatMessage({
             id: "settings.requestsBookings.manageFormTitle",
           })}
         </h2>
 
-        <div className="flex gap-4">
+        <div className="flex min-w-0 gap-2 sm:gap-4">
           <button
             type="button"
-            className={tabClass("addQuestions")}
+            className={`${tabClass("addQuestions")} min-w-0 truncate`}
             onClick={() => onActiveTabChange("addQuestions")}
           >
             {intl.formatMessage({
@@ -93,7 +93,7 @@ export function FormBuilderManagePanel({
 
           <button
             type="button"
-            className={tabClass("settings")}
+            className={`${tabClass("settings")} min-w-0 truncate`}
             onClick={() => onActiveTabChange("settings")}
           >
             {intl.formatMessage({

@@ -37,13 +37,28 @@ interface UseAnchoredDropdownPositionOptions {
   viewportMargin?: number;
   /** Preferred maximum height before clamping to available space. */
   preferredMaxHeight?: number;
-  /** Smallest usable height; below this we flip to the other side. */
+  /**
+   * Minimum space needed below to prefer opening downward. Keep this modest so
+   * short lists open under the field (and scroll) instead of flipping above.
+   */
   minHeight?: number;
+  /**
+   * Minimum menu width. When wider than the anchor, the menu aligns to the
+   * inline-start edge (right in RTL, left in LTR).
+   */
+  minWidth?: number;
+  /**
+   * Force RTL horizontal alignment. When omitted, reads `direction` from the
+   * anchor (or `document.documentElement`).
+   */
+  isRTL?: boolean;
   /**
    * Recompute the position whenever any of these values change (e.g. result
    * count or search text), so the dropdown stays anchored as its size changes.
    */
   deps?: ReadonlyArray<unknown>;
+  /** When set, remeasure after the panel mounts / resizes. */
+  panelRef?: RefObject<HTMLElement | null>;
 }
 
 function isScrollableElement(element: HTMLElement) {
@@ -86,23 +101,117 @@ export function getAnchoredDropdownStyle(
   return { ...base, top: rect.top, bottom: "auto" };
 }
 
+function getVisibleViewport() {
+  const vv = window.visualViewport;
+  // Prefer layout viewport for fixed positioning coords; use visual viewport
+  // height when it is meaningfully smaller (e.g. mobile keyboard).
+  const layoutHeight = window.innerHeight;
+  const layoutWidth = window.innerWidth;
+  if (!vv) {
+    return { top: 0, left: 0, width: layoutWidth, height: layoutHeight };
+  }
+  const height =
+    vv.height > 0 && vv.height < layoutHeight - 1 ? vv.height : layoutHeight;
+  const width =
+    vv.width > 0 && vv.width < layoutWidth - 1 ? vv.width : layoutWidth;
+  // When using layout height/width, offsets must be 0 so we do not double-count.
+  const usingVisual = height !== layoutHeight || width !== layoutWidth;
+  return {
+    top: usingVisual ? vv.offsetTop : 0,
+    left: usingVisual ? vv.offsetLeft : 0,
+    width,
+    height,
+  };
+}
+
+function resolveIsRTL(
+  isRTL: boolean | undefined,
+  anchor: HTMLElement | null,
+): boolean {
+  if (typeof isRTL === "boolean") return isRTL;
+  if (anchor) {
+    return getComputedStyle(anchor).direction === "rtl";
+  }
+  if (typeof document !== "undefined") {
+    return getComputedStyle(document.documentElement).direction === "rtl";
+  }
+  return false;
+}
+
+export function computeAnchoredDropdownRect(
+  anchorRect: DOMRect,
+  options: {
+    gap?: number;
+    viewportMargin?: number;
+    preferredMaxHeight?: number;
+    minHeight?: number;
+    /** Match anchor width; override with a minimum when needed. */
+    width?: number;
+    /** Expand menu to at least this width (aligned to inline-start). */
+    minWidth?: number;
+    /** When true, align menu to the anchor's right edge. */
+    isRTL?: boolean;
+  } = {},
+): AnchoredDropdownRect {
+  const gap = options.gap ?? 4;
+  const viewportMargin = options.viewportMargin ?? 8;
+  const preferredMaxHeight = options.preferredMaxHeight ?? 280;
+  const minHeight = options.minHeight ?? 96;
+  const isRTL = options.isRTL ?? false;
+  const viewport = getVisibleViewport();
+
+  const rawWidth = Math.max(
+    options.width ?? anchorRect.width,
+    options.minWidth ?? 0,
+  );
+  const width = Math.min(
+    rawWidth,
+    Math.max(0, viewport.width - viewportMargin * 2),
+  );
+  // Inline-start alignment: left edge in LTR, right edge in RTL.
+  let left = isRTL ? anchorRect.right - width : anchorRect.left;
+  left = Math.max(
+    viewport.left + viewportMargin,
+    Math.min(left, viewport.left + viewport.width - width - viewportMargin),
+  );
+
+  const visibleBottom = viewport.top + viewport.height;
+  const spaceBelow = visibleBottom - anchorRect.bottom - gap - viewportMargin;
+  const spaceAbove = anchorRect.top - viewport.top - gap - viewportMargin;
+
+  // Prefer below whenever a modest list can fit; only flip when below is
+  // clearly worse than above.
+  const openBelow = spaceBelow >= minHeight || spaceBelow >= spaceAbove;
+
+  const available = Math.max(0, openBelow ? spaceBelow : spaceAbove);
+  const maxHeight = Math.min(preferredMaxHeight, available);
+
+  if (openBelow) {
+    return {
+      left,
+      top: anchorRect.bottom + gap,
+      bottom: 0,
+      width,
+      maxHeight,
+      placement: "below",
+    };
+  }
+
+  return {
+    left,
+    top: 0,
+    // Pin to layout viewport so CSS `position: fixed; bottom` matches
+    // getBoundingClientRect (do not mix visualViewport offsets here).
+    bottom: window.innerHeight - anchorRect.top + gap,
+    width,
+    maxHeight,
+    placement: "above",
+  };
+}
+
 /**
  * Computes a `position: fixed` rect for a portaled dropdown that stays inside
- * the **visual viewport** — the area not covered by the iOS/Android virtual
- * keyboard.
- *
- * Key behaviours:
- *  - Measures available space against `window.visualViewport` (falls back to
- *    `window.innerHeight`), so the dropdown never hides behind the keyboard.
- *  - Auto-flips above the anchor when there isn't enough room below (typical
- *    when the keyboard is open and the field sits low in a bottom sheet).
- *  - Clamps `maxHeight` to the available space so the list scrolls internally
- *    and every option stays reachable.
- *  - When opening above, exposes CSS `bottom` so the panel pins to the trigger
- *    even if content is shorter than `maxHeight`.
- *  - Repositions live on viewport resize/scroll and on scroll of modal bodies.
- *
- * Returns `null` while closed or before the anchor has been measured.
+ * the viewport and pins flush to the trigger when flipped above.
  */
 export function useAnchoredDropdownPosition({
   enabled,
@@ -110,8 +219,11 @@ export function useAnchoredDropdownPosition({
   gap = 4,
   viewportMargin = 8,
   preferredMaxHeight = 280,
-  minHeight = 140,
+  minHeight = 96,
+  minWidth,
+  isRTL,
   deps = [],
+  panelRef,
 }: UseAnchoredDropdownPositionOptions): AnchoredDropdownRect | null {
   const [rect, setRect] = useState<AnchoredDropdownRect | null>(null);
 
@@ -122,41 +234,14 @@ export function useAnchoredDropdownPosition({
       return;
     }
 
-    const anchorRect = anchor.getBoundingClientRect();
-
-    const vv = window.visualViewport;
-    const visibleTop = vv ? vv.offsetTop : 0;
-    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-
-    const spaceBelow = visibleBottom - anchorRect.bottom - gap - viewportMargin;
-    const spaceAbove = anchorRect.top - visibleTop - gap - viewportMargin;
-
-    // Prefer opening downward unless it's too cramped and there's more room up.
-    const openBelow = spaceBelow >= minHeight || spaceBelow >= spaceAbove;
-
-    const available = Math.max(0, openBelow ? spaceBelow : spaceAbove);
-    const maxHeight = Math.min(preferredMaxHeight, available);
-
-    const next: AnchoredDropdownRect = openBelow
-      ? {
-          left: anchorRect.left,
-          top: anchorRect.bottom + gap,
-          // Unused when below; keep a stable number for equality checks.
-          bottom: 0,
-          width: anchorRect.width,
-          maxHeight,
-          placement: "below",
-        }
-      : {
-          left: anchorRect.left,
-          // Unused when above (consumers should use `bottom` / getAnchoredDropdownStyle).
-          top: 0,
-          // Pin the panel's bottom edge just above the anchor, independent of content height.
-          bottom: window.innerHeight - anchorRect.top + gap,
-          width: anchorRect.width,
-          maxHeight,
-          placement: "above",
-        };
+    const next = computeAnchoredDropdownRect(anchor.getBoundingClientRect(), {
+      gap,
+      viewportMargin,
+      preferredMaxHeight,
+      minHeight,
+      minWidth,
+      isRTL: resolveIsRTL(isRTL, anchor),
+    });
 
     setRect((prev) =>
       prev &&
@@ -170,10 +255,32 @@ export function useAnchoredDropdownPosition({
         : next,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, anchorRef, gap, viewportMargin, preferredMaxHeight, minHeight]);
+  }, [
+    enabled,
+    anchorRef,
+    gap,
+    viewportMargin,
+    preferredMaxHeight,
+    minHeight,
+    minWidth,
+    isRTL,
+  ]);
 
   useLayoutEffect(() => {
+    if (!enabled) {
+      setRect(null);
+      return;
+    }
     updatePosition();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      updatePosition();
+      raf2 = requestAnimationFrame(updatePosition);
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updatePosition, ...deps]);
 
@@ -203,6 +310,15 @@ export function useAnchoredDropdownPosition({
       });
     };
   }, [enabled, updatePosition, anchorRef]);
+
+  useLayoutEffect(() => {
+    if (!enabled || !panelRef?.current) return;
+    const node = panelRef.current;
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => updatePosition());
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, [enabled, panelRef, updatePosition, rect?.placement, rect?.maxHeight]);
 
   return rect;
 }
