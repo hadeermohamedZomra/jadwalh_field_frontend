@@ -28,6 +28,7 @@ import {
   parseQuestionSortId,
   parseSectionSortId,
   isQuestionDropLockedSection,
+  isBookingPaletteDragId,
 } from "./form-builder-dnd";
 import {
   FormBuilderCanvasQuestionBlock,
@@ -152,14 +153,22 @@ function useSectionDragActive() {
   const { active } = useDndContext();
   if (!active) return false;
   if (String(active.id) === ADD_SECTION_DRAG_ID) return true;
+  if (isBookingPaletteDragId(active.id)) return true;
   return parseSectionSortId(active.id) != null;
 }
 
 function useQuestionDragActive() {
   const { active } = useDndContext();
   if (!active) return false;
-  if (parsePaletteDragId(active.id)) return true;
+  const palette = parsePaletteDragId(active.id);
+  // Job / assessment create a booking section — use section gaps, not question gaps.
+  if (palette) return !isBookingActionType(palette.type);
   return parseQuestionSortId(active.id) != null;
+}
+
+function useBookingPaletteDragActive() {
+  const { active } = useDndContext();
+  return active != null && isBookingPaletteDragId(active.id);
 }
 
 export function FormBuilderCanvas({
@@ -226,7 +235,11 @@ export function FormBuilderCanvas({
       {!showSectionList ? (
         <div className="py-1">
           {sectionDragActive ? (
-            <SectionGapDropZone index={0} onAdd={() => onAddSection(0)} />
+            <SectionGapDropZone
+              index={0}
+              sectionCount={0}
+              onAdd={() => onAddSection(0)}
+            />
           ) : questionDragActive ? (
             isOver ? (
               <DropPlaceholder
@@ -255,6 +268,7 @@ export function FormBuilderCanvas({
         <div className="flex flex-col gap-0">
           <SectionGapDropZone
             index={0}
+            sectionCount={sections.length}
             onAdd={() => onAddSection(0)}
           />
           <SortableContext
@@ -296,6 +310,7 @@ export function FormBuilderCanvas({
                 />
                 <SectionGapDropZone
                   index={sectionIndex + 1}
+                  sectionCount={sections.length}
                   onAdd={() => onAddSection(sectionIndex + 1)}
                 />
               </Fragment>
@@ -314,21 +329,29 @@ export function FormBuilderCanvas({
 
 function SectionGapDropZone({
   index,
+  sectionCount,
   onAdd,
 }: {
   index: number;
+  /** Total sections on the canvas; booking palette may only drop at the end. */
+  sectionCount: number;
   onAdd: () => void;
 }) {
   const intl = useIntl();
   const sectionDragActive = useSectionDragActive();
+  const bookingPaletteDragActive = useBookingPaletteDragActive();
+  // Booking sections stay last — only the trailing gap is a valid target.
+  const dropDisabled = bookingPaletteDragActive && index !== sectionCount;
   const { over } = useDndContext();
   const { setNodeRef, isOver } = useDroppable({
     id: sectionGapId(index),
+    disabled: dropDisabled,
   });
   const [hovered, setHovered] = useState(false);
   const gapId = sectionGapId(index);
   const showPlaceholder =
     sectionDragActive &&
+    !dropDisabled &&
     (isOver || (over != null && String(over.id) === gapId));
 
   return (

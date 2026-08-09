@@ -4,7 +4,10 @@ import type {
   DroppableContainer,
 } from "@dnd-kit/core";
 import { closestCorners, pointerWithin, rectIntersection } from "@dnd-kit/core";
-import type { FormQuestionCategory } from "./form-builder-catalog";
+import {
+  isBookingActionType,
+  type FormQuestionCategory,
+} from "./form-builder-catalog";
 
 export const FORM_CANVAS_DROP_ID = "form-canvas-drop";
 export const ADD_SECTION_DRAG_ID = "add-section";
@@ -117,9 +120,21 @@ export function isQuestionDropLockedSection(section: {
 
 type DragKind = "section" | "question" | "palette" | "unknown";
 
+/** Job / assessment palette items create a booking section, not an inline question. */
+export function isBookingPaletteDragId(
+  activeId: string | number | undefined,
+): boolean {
+  const palette = parsePaletteDragId(activeId);
+  return palette != null && isBookingActionType(palette.type);
+}
+
 function activeDragKind(activeId: string | number | undefined): DragKind {
   if (activeId == null) return "unknown";
-  if (String(activeId) === ADD_SECTION_DRAG_ID || parseSectionSortId(activeId)) {
+  if (
+    String(activeId) === ADD_SECTION_DRAG_ID ||
+    parseSectionSortId(activeId) ||
+    isBookingPaletteDragId(activeId)
+  ) {
     return "section";
   }
   if (parsePaletteDragId(activeId) || parseQuestionSortId(activeId)) {

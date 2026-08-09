@@ -1160,6 +1160,17 @@ export function FormBuilderPage({
     if (palettePayload) {
       if (!event.over) return;
       const overId = String(event.over.id);
+
+      // Job / assessment create a locked booking section at the end of the form.
+      // They use section-gap targets (like Add section), never question gaps.
+      if (isBookingActionType(palettePayload.type)) {
+        const gapIndex = parseSectionGapId(overId);
+        if (gapIndex !== null || overId === FORM_CANVAS_DROP_ID) {
+          addQuestionToSection(null, palettePayload);
+        }
+        return;
+      }
+
       const questionGap = parseQuestionGapId(overId);
       if (questionGap) {
         addQuestionToSection(
