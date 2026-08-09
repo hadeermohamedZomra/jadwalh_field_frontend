@@ -58,6 +58,7 @@ export interface ReceiptVoucherDetail {
   clientName: string;
   client?: ReceiptVoucherClient;
   issuedDate: string | null;
+  description?: string;
   notes?: Note[];
   invoices: VoucherInvoiceItem[];
 }

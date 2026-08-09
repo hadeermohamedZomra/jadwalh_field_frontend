@@ -163,7 +163,7 @@ export function AddReceiptVoucherForm() {
 
     reset({
       voucher_number: existingVoucher.voucherNumber,
-      description: existingVoucher.notes?.map((n) => n.content).join(" ") ?? "",
+      description: existingVoucher.description ?? "",
       client_id:
         existingVoucher.clientId != null
           ? String(existingVoucher.clientId)

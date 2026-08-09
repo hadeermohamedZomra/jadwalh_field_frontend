@@ -1507,7 +1507,7 @@ export function FormBuilderPage({
                 p.productId != null ? Number(p.productId) : Number(p.id),
               )
               .filter((n) => Number.isFinite(n) && n > 0);
-            question.products = productIds;
+            question.product_ids = productIds;
             const bookableUserIds = q.bookableUsers
               .map((u) => Number(u.id))
               .filter((n) => Number.isFinite(n) && n > 0);
@@ -1553,6 +1553,7 @@ export function FormBuilderPage({
             id: q.id,
             type: q.type,
             required: q.required,
+            title: q.questionTitle,
             products: q.products,
           })),
       })),

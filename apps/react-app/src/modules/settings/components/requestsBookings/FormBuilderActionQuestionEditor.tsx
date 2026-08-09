@@ -33,7 +33,6 @@ import {
   SyncfusionSwitch,
   type MultiSelectChipComboboxChip,
 } from "@jadwalh-field/ui";
-import { formatCurrency } from "@/modules/requests/components/addRequest/constants";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import {
   durationToMinutes,
@@ -47,7 +46,11 @@ import {
 import { productService } from "@/services/product-service";
 import { useGetProfileData } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
+import type { ProfileCurrencyValue } from "@/services/types";
+import {
+  formatAmountWithProfileCurrency,
+  resolveProfileCurrencyDisplay,
+} from "@/utils/profile-currency";
 import { FormBuilderProductPickerModal } from "./FormBuilderProductPickerModal";
 import {
   type FormBuilderBookableUser,
@@ -218,13 +221,14 @@ function formatPriceLabel(
   intl: ReturnType<typeof useIntl>,
   price: number,
   showFree: boolean,
+  currency?: ProfileCurrencyValue,
 ): string {
   if (price === 0 && showFree) {
     return intl.formatMessage({
       id: "settings.requestsBookings.productsServices.free",
     });
   }
-  return formatCurrency(price);
+  return formatAmountWithProfileCurrency(price, intl, currency);
 }
 
 function resolvedUnitPrice(
@@ -261,7 +265,7 @@ function productDisplayDuration(
   locale: string,
   resolved?: ProductServiceItemMapped | null,
 ): string | null {
-  if (!resolved) return null;
+  if (!resolved || !resolved.is_online_booking_enabled) return null;
   const minutes = durationToMinutes(String(resolved.service_duration ?? "60"));
   return formatDurationLabel(locale, minutes);
 }
@@ -450,9 +454,10 @@ function ProductsServicesBuilderControl({
         </div>
         <div className="flex items-center gap-2">
           <span className="text-sm text-[#374151]">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.productsServices.showFree",
-            })}
+            {intl.formatMessage(
+              { id: "settings.requestsBookings.productsServices.showFree" },
+              { currency: resolveProfileCurrencyDisplay(profileData?.currency, intl.locale) },
+            )}
           </span>
           <SyncfusionSwitch
             checked={productSettings.show_free}
@@ -533,6 +538,7 @@ function ProductsServicesBuilderControl({
                 intl,
                 unitPrice,
                 productSettings.show_free,
+                profileData?.currency,
               );
               const lineTotalLabel = formatAmountWithProfileCurrency(
                 unitPrice * selection.quantity,
@@ -741,6 +747,7 @@ function ProductsServicesBuilderControl({
                       resolvedProduct={resolvedProduct}
                       showPrices={productSettings.show_prices}
                       showFree={productSettings.show_free}
+                      currency={profileData?.currency}
                       editable={editable}
                       onDelete={() =>
                         onProductsChange?.(
@@ -777,6 +784,8 @@ function ProductsServicesBuilderControl({
         isOpen={pickerOpen}
         onClose={() => setPickerOpen(false)}
         selectedIds={selectedProductIds}
+        showFree={productSettings.show_free}
+        currency={profileData?.currency}
         onConfirm={(nextSelectedIds) => {
           handleSelectionConfirm(nextSelectedIds);
           setPickerOpen(false);
@@ -791,6 +800,7 @@ function SortableSelectedProductRow({
   resolvedProduct,
   showPrices,
   showFree,
+  currency,
   editable,
   onDelete,
 }: {
@@ -798,6 +808,7 @@ function SortableSelectedProductRow({
   resolvedProduct?: ProductServiceItemMapped;
   showPrices: boolean;
   showFree: boolean;
+  currency?: ProfileCurrencyValue;
   editable: boolean;
   onDelete: () => void;
 }) {
@@ -814,6 +825,7 @@ function SortableSelectedProductRow({
         intl,
         Number(resolvedProduct?.unit_price ?? item.unitPrice ?? 0) || 0,
         showFree,
+        currency,
       )
     : null;
   const metaParts = [durationLabel, priceLabel].filter(Boolean);
@@ -1195,9 +1207,10 @@ function BookingBuilderControl({
             />
             <div className="flex items-center justify-between">
               <span className="text-sm text-[#374151]">
-                {intl.formatMessage({
-                  id: "settings.requestsBookings.booking.showFree",
-                })}
+                {intl.formatMessage(
+                  { id: "settings.requestsBookings.booking.showFree" },
+                  { currency: resolveProfileCurrencyDisplay(profileData?.currency, intl.locale) },
+                )}
               </span>
               <SyncfusionSwitch
                 checked={assessmentSettings.show_free}
@@ -1235,6 +1248,7 @@ function BookingBuilderControl({
                   intl,
                   assessmentSettings.price,
                   assessmentSettings.show_free,
+                  profileData?.currency,
                 )}
               </span>
             </div>

@@ -1,35 +1,36 @@
-import { type UIEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FiCheck, FiPlus } from "react-icons/fi";
 import { Modal, SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import { AddProductServiceModal } from "@/modules/settings/components/productsServices/AddProductServiceModal";
-import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import {
   getProductServiceItemFromMutationResponse,
+  useGetProductServices,
   useCreateProductService,
-  useGetProductServicesSettings,
 } from "@/services/product-service";
+import type { ProfileCurrencyValue } from "@/services/types";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 interface FormBuilderProductPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedIds: number[];
+  showFree: boolean;
+  currency?: ProfileCurrencyValue;
   onConfirm: (selectedIds: number[]) => void;
 }
-
-const PAGE_SIZE = 10;
 
 export function FormBuilderProductPickerModal({
   isOpen,
   onClose,
   selectedIds,
+  showFree,
+  currency,
   onConfirm,
 }: FormBuilderProductPickerModalProps) {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const [items, setItems] = useState<ProductServiceItemMapped[]>([]);
   const [draftSelectedIds, setDraftSelectedIds] = useState<number[]>(selectedIds);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
@@ -46,43 +47,18 @@ export function FormBuilderProductPickerModal({
     return () => window.clearTimeout(timer);
   }, [searchQuery]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    setPage(1);
-    setItems([]);
-  }, [debouncedSearch, isOpen]);
-
-  const listParams = useMemo(
-    () => ({
-      page,
-      per_page: PAGE_SIZE,
-      ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    }),
-    [debouncedSearch, page],
+  const catalogParams = useMemo(
+    () => (debouncedSearch ? { search: debouncedSearch } : undefined),
+    [debouncedSearch],
   );
 
+  /** Same `/list` catalog endpoint used by AddJobForm, AddRequestForm, AddInvoiceForm and AddQuoteForm. */
   const {
-    data: listResult,
+    data: items = [],
     isLoading,
     isFetching,
-  } = useGetProductServicesSettings(listParams, { enabled: isOpen });
+  } = useGetProductServices(catalogParams, { enabled: isOpen });
   const createMutation = useCreateProductService();
-
-  useEffect(() => {
-    if (!listResult?.items) return;
-    setItems((previous) => {
-      const byId = new Map<number, ProductServiceItemMapped>();
-      const merged =
-        page === 1 ? listResult.items : [...previous, ...listResult.items];
-      for (const item of merged) {
-        byId.set(item.id, item);
-      }
-      return Array.from(byId.values());
-    });
-  }, [listResult, page]);
-
-  const hasMore =
-    (listResult?.meta.current_page ?? 1) < (listResult?.meta.last_page ?? 1);
 
   const toggleSelection = (itemId: number) => {
     setDraftSelectedIds((previous) =>
@@ -90,18 +66,6 @@ export function FormBuilderProductPickerModal({
         ? previous.filter((candidate) => candidate !== itemId)
         : [...previous, itemId],
     );
-  };
-
-  const handleScroll = (event: UIEvent<HTMLDivElement>) => {
-    const target = event.currentTarget;
-    if (
-      !hasMore ||
-      isFetching ||
-      target.scrollHeight - target.scrollTop - target.clientHeight > 80
-    ) {
-      return;
-    }
-    setPage((previous) => previous + 1);
   };
 
   const footer = (
@@ -162,10 +126,7 @@ export function FormBuilderProductPickerModal({
             </SyncfusionButton>
           </div>
 
-          <div
-            className="max-h-[420px] overflow-y-auto rounded-lg border border-[#E5E7EB]"
-            onScroll={handleScroll}
-          >
+          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-[#E5E7EB]">
             {isLoading && items.length === 0 ? (
               <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
                 {intl.formatMessage({
@@ -207,11 +168,15 @@ export function FormBuilderProductPickerModal({
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <span className="text-sm text-[#374151]">
-                          {item.unit_price === 0
+                          {Number(item.unit_price) === 0 && showFree
                             ? intl.formatMessage({
                                 id: "settings.requestsBookings.productsServices.free",
                               })
-                            : `LE${Number(item.unit_price).toFixed(2)}`}
+                            : formatAmountWithProfileCurrency(
+                                Number(item.unit_price) || 0,
+                                intl,
+                                currency,
+                              )}
                         </span>
                         <span
                           className={`flex h-5 w-5 items-center justify-center rounded-full border ${
@@ -251,10 +216,6 @@ export function FormBuilderProductPickerModal({
             onSuccess: (response) => {
               const createdItem = getProductServiceItemFromMutationResponse(response);
               if (createdItem) {
-                setItems((previous) => [
-                  createdItem,
-                  ...previous.filter((item) => item.id !== createdItem.id),
-                ]);
                 setDraftSelectedIds((previous) =>
                   previous.includes(createdItem.id)
                     ? previous

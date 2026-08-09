@@ -117,7 +117,7 @@ export interface FormStructureQuestionPayload {
   is_deletable?: boolean;
   settings?: unknown;
   options?: FormStructureQuestionOptionPayload[];
-  products?: number[];
+  product_ids?: number[];
   bookable_users?: number[];
 }
 

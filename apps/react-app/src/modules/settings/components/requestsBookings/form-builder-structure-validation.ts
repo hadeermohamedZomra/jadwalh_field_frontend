@@ -13,6 +13,7 @@ export interface FormStructureValidationSection {
     id: string;
     type: string;
     required: boolean;
+    title?: string;
     products?: unknown[];
   }[];
 }
@@ -218,6 +219,22 @@ export function validateFormStructure(
         "settings.requestsBookings.structureValidation.jobBookingNeedsProducts",
       ),
     );
+  }
+
+  for (const section of sections) {
+    const hasEmptyTitleQuestion = section.questions.some(
+      (question) => !(question.title ?? "").trim(),
+    );
+    if (hasEmptyTitleQuestion) {
+      pushSectionError(
+        sectionErrors,
+        section.id,
+        msg(
+          intl,
+          "settings.requestsBookings.structureValidation.questionTitleRequired",
+        ),
+      );
+    }
   }
 
   for (const section of sections) {

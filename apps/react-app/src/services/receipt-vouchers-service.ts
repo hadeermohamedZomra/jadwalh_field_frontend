@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getBackendErrorMessage } from "@/utils/form-errors";
+import { parseAmbiguousApiDateToIso } from "@/utils/date";
 import { mapNoteApiToNote } from "./request-service";
 import type { NoteApi } from "./types";
 
@@ -289,8 +290,15 @@ function mapApiToReceiptVoucherDetail(
         pickString(c, ["status_label", "statusLabel", "status_value"]) ?? "",
     };
   })();
-  const issuedDate =
+  const description = pickString(flat, ["description"]);
+
+  const issuedDateRaw =
     pickString(flat, ["issued_date", "issue_date", "created_at"]) ?? null;
+  // The API returns issue_date pre-formatted (e.g. "03/08/2026"), not ISO — the form's
+  // SyncfusionDatePicker only accepts yyyy-mm-dd, so normalize before seeding it.
+  const issuedDate = issuedDateRaw
+    ? (parseAmbiguousApiDateToIso(issuedDateRaw) ?? issuedDateRaw)
+    : null;
 
   const notesRaw = flat.notes ?? flat.note;
   const notes = Array.isArray(notesRaw)
@@ -363,6 +371,7 @@ function mapApiToReceiptVoucherDetail(
     clientName,
     ...(client ? { client } : {}),
     issuedDate,
+    ...(description ? { description } : {}),
     notes,
     invoices,
   };
@@ -459,27 +468,25 @@ export function receiptVoucherPayloadToFormData(
 
 export async function createReceiptVoucher(
   payload: ReceiptVoucherSavePayload,
-): Promise<ReceiptVoucherDetail> {
-  const { data: body } = await instance.post<unknown>(
+): Promise<void> {
+  // Callers only care whether the POST itself succeeded (cache invalidation
+  // follows) — the response body isn't parsed into a ReceiptVoucherDetail
+  // here because create/update ack shapes aren't guaranteed to match the
+  // GET/detail shape mapApiToReceiptVoucherDetail expects.
+  await instance.post<unknown>(
     receiptVouchersListUrl(),
     receiptVoucherPayloadToFormData(payload),
   );
-  const mapped = mapApiToReceiptVoucherDetail(body);
-  if (!mapped) throw new Error("Invalid create receipt voucher response");
-  return mapped;
 }
 
 export async function updateReceiptVoucher(
   voucherId: number,
   payload: ReceiptVoucherSavePayload,
-): Promise<ReceiptVoucherDetail> {
-  const { data: body } = await instance.put<unknown>(
+): Promise<void> {
+  await instance.put<unknown>(
     `${receiptVouchersListUrl()}/${encodeURIComponent(String(voucherId))}`,
     receiptVoucherPayloadToFormData(payload),
   );
-  const mapped = mapApiToReceiptVoucherDetail(body);
-  if (!mapped) throw new Error("Invalid update receipt voucher response");
-  return mapped;
 }
 
 function invalidateAffectedInvoices(
@@ -527,8 +534,13 @@ export function useUpdateReceiptVoucher() {
     }) => updateReceiptVoucher(voucherId, payload),
     onSuccess: (_data, vars) => {
       void queryClient.invalidateQueries({ queryKey: ["receipt-vouchers"] });
+      // refetchType: "none" — the edit form navigates away right after this
+      // resolves, so an eager refetch here just gets aborted by the ensuing
+      // unmount (shows up as a "canceled" request). Mark it stale instead;
+      // it'll refetch normally next time this voucher's view is mounted.
       void queryClient.invalidateQueries({
         queryKey: ["receipt-vouchers", "view", vars.voucherId],
+        refetchType: "none",
       });
       invalidateAffectedInvoices(
         queryClient,

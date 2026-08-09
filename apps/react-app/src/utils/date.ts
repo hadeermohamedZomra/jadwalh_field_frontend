@@ -7,6 +7,7 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
 import updateLocale from 'dayjs/plugin/updateLocale'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
 import 'dayjs/locale/en'
 import 'dayjs/locale/ar'
 import { getDisplayLocale } from '@jadwalh-field/utils'
@@ -20,6 +21,7 @@ dayjs.extend(isSameOrAfter)
 dayjs.extend(utc)
 dayjs.extend(timezone)
 dayjs.extend(updateLocale)
+dayjs.extend(customParseFormat)
 
 // Keep Latin (Western) digits in Arabic dates: dayjs' `ar` locale converts
 // 0-9 to ٠-٩ via `postformat`. Override it so numerals stay English while
@@ -319,6 +321,21 @@ export function apiDateStringToIsoDate(
   const d = dayjs(s)
   if (!d.isValid()) return ''
   return d.format('YYYY-MM-DD')
+}
+
+/**
+ * Normalizes an ambiguous slash/space-separated API date string (e.g. "03/08/2026")
+ * to ISO `YYYY-MM-DD`. Tries DD/MM/YYYY first (this app's default convention — see
+ * {@link toSyncfusionDatePickerFormat}'s fallback), then YYYY-MM-DD, then MM/DD/YYYY,
+ * each parsed strictly so a wrong format can't silently swap day/month.
+ */
+export function parseAmbiguousApiDateToIso(
+  raw: string | null | undefined,
+): string | undefined {
+  const s = String(raw ?? '').trim()
+  if (!s) return undefined
+  const d = dayjs(s, ['DD/MM/YYYY', 'YYYY-MM-DD', 'DD MM YYYY', 'MM/DD/YYYY'], true)
+  return d.isValid() ? d.format('YYYY-MM-DD') : undefined
 }
 
 /**
