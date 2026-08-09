@@ -88,7 +88,9 @@ export function ServiceAreaMapEditor({
         const circle = new google.maps.Circle({
           map,
           center,
-          radius: radiusKm * 1000,
+          // radiusKm is the circle's diameter (label + backend field: diameter_km);
+          // google.maps.Circle.radius expects an actual radius in meters.
+          radius: (radiusKm / 2) * 1000,
           fillColor: "#4F46E5",
           fillOpacity: 0.12,
           strokeColor: "#4F46E5",
@@ -160,7 +162,7 @@ export function ServiceAreaMapEditor({
     if (!mapReady || !circleRef.current || !markerRef.current || !mapRef.current) {
       return;
     }
-    circleRef.current.setRadius(radiusKm * 1000);
+    circleRef.current.setRadius((radiusKm / 2) * 1000);
   }, [radiusKm, mapReady]);
 
   useEffect(() => {

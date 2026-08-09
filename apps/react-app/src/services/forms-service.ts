@@ -92,7 +92,13 @@ export interface FormCreatePayload {
 }
 
 export interface FormUpdatePayload {
-  title?: string;
+  title: string;
+  type: FormType;
+  description?: string | null;
+  form_pages_enabled?: boolean | null;
+  require_assessment_approval?: boolean | null;
+  service_area?: FormServiceAreaConfig | null;
+  efficient_scheduling?: FormEfficientSchedulingConfig | null;
 }
 
 export interface FormStructureQuestionOptionPayload {

@@ -22,10 +22,11 @@ import {
   type DropAnimation,
 } from "@dnd-kit/core";
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
-import { DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import {
   useGetForm,
+  useUpdateForm,
   useUpdateFormStructure,
   type FormStructurePayload,
   type FormStructureQuestionOptionPayload,
@@ -46,6 +47,11 @@ import {
   resolveFormQuestionCategory,
 } from "./form-question-type-enum";
 import { FormBuilderManagePanel } from "./FormBuilderManagePanel";
+import {
+  ServiceAreaMapEditor,
+  SERVICE_AREA_DEFAULT_CENTER,
+  type ServiceAreaCenter,
+} from "./ServiceAreaMapEditor";
 import {
   FormBuilderCanvas,
   type FormBuilderCanvasSection,
@@ -156,6 +162,7 @@ export function FormBuilderPage({
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
   const { data: form, isLoading } = useGetForm(formId);
   const updateFormStructure = useUpdateFormStructure();
+  const updateFormMeta = useUpdateForm();
   const [formPagesEnabled, setFormPagesEnabled] = useState(true);
 
   useEffect(() => {
@@ -163,6 +170,44 @@ export function FormBuilderPage({
       setFormPagesEnabled(form.form_pages_enabled);
     }
   }, [form?.form_pages_enabled]);
+
+  const [serviceAreaEnabled, setServiceAreaEnabled] = useState(false);
+  const [serviceAreaCenter, setServiceAreaCenter] =
+    useState<ServiceAreaCenter>(SERVICE_AREA_DEFAULT_CENTER);
+  const [serviceAreaRadiusKm, setServiceAreaRadiusKm] = useState(5);
+  const [showServiceAreaPopup, setShowServiceAreaPopup] = useState(false);
+  const [searchLocation, setSearchLocation] = useState("");
+  const [zoneRadius, setZoneRadius] = useState(5);
+  const [zoneCenter, setZoneCenter] =
+    useState<ServiceAreaCenter>(SERVICE_AREA_DEFAULT_CENTER);
+
+  useEffect(() => {
+    const sa = form?.service_area;
+    if (sa == null) {
+      setServiceAreaEnabled(form?.service_area_enabled ?? false);
+      return;
+    }
+    setServiceAreaEnabled(sa.is_enabled ?? form?.service_area_enabled ?? false);
+    if (sa.latitude != null && sa.longitude != null) {
+      setServiceAreaCenter({ lat: sa.latitude, lng: sa.longitude });
+    }
+    if (sa.diameter_km != null) {
+      setServiceAreaRadiusKm(sa.diameter_km);
+    }
+  }, [form?.service_area, form?.service_area_enabled]);
+
+  const openServiceAreaPopup = useCallback(() => {
+    setZoneRadius(serviceAreaRadiusKm);
+    setZoneCenter(serviceAreaCenter);
+    setSearchLocation("");
+    setShowServiceAreaPopup(true);
+  }, [serviceAreaCenter, serviceAreaRadiusKm]);
+
+  const resetServiceAreaDraft = useCallback(() => {
+    setZoneCenter(SERVICE_AREA_DEFAULT_CENTER);
+    setZoneRadius(5);
+    setSearchLocation("");
+  }, []);
 
   const [sections, setSections] = useState<FormSection[]>([]);
   const [hydratedFormId, setHydratedFormId] = useState<number | null>(null);
@@ -1543,14 +1588,42 @@ export function FormBuilderPage({
       return;
     }
     updateFormStructure.mutate({ id: formId, ...buildStructurePayload() });
+
+    if (form) {
+      updateFormMeta.mutate({
+        id: formId,
+        title: form.title ?? "",
+        type: form.type ?? "job_booking",
+        description: form.description ?? null,
+        form_pages_enabled: formPagesEnabled,
+        ...(form.type !== "request" && {
+          service_area: {
+            is_enabled: serviceAreaEnabled,
+            latitude: serviceAreaEnabled ? serviceAreaCenter.lat : null,
+            longitude: serviceAreaEnabled ? serviceAreaCenter.lng : null,
+            diameter_km: serviceAreaEnabled ? serviceAreaRadiusKm : null,
+          },
+          efficient_scheduling: form.efficient_scheduling ?? null,
+        }),
+        ...(form.type === "assessment_booking" && {
+          require_assessment_approval: form.require_assessment_approval ?? true,
+        }),
+      });
+    }
   }, [
     buildStructurePayload,
     confirmationMessage.redirectUrl,
     confirmationSectionId,
+    form,
     formId,
+    formPagesEnabled,
     hydratedFormId,
     intl,
     sections,
+    serviceAreaCenter,
+    serviceAreaEnabled,
+    serviceAreaRadiusKm,
+    updateFormMeta,
     updateFormStructure,
   ]);
 
@@ -1698,7 +1771,7 @@ export function FormBuilderPage({
             variant="primary"
             className="rounded-lg"
             style={{ boxShadow: "none" }}
-            disabled={updateFormStructure.isPending}
+            disabled={updateFormStructure.isPending || updateFormMeta.isPending}
             onClick={handleSave}
           >
             {intl.formatMessage({ id: "settings.requestsBookings.save" })}
@@ -1775,6 +1848,9 @@ export function FormBuilderPage({
               onAddQuestion={(payload) => addQuestionToSection(null, payload)}
               formPagesEnabled={formPagesEnabled}
               onFormPagesEnabledChange={setFormPagesEnabled}
+              serviceAreaEnabled={serviceAreaEnabled}
+              onServiceAreaEnabledChange={setServiceAreaEnabled}
+              onEditServiceArea={openServiceAreaPopup}
               activeTab={managePanelTab}
               onActiveTabChange={setManagePanelTab}
               className={viewMode === "mobile" ? "hidden" : undefined}
@@ -1943,6 +2019,44 @@ export function FormBuilderPage({
           </ul>
         </div>
       </DeleteConfirmationModal>
+      <Modal
+        isOpen={showServiceAreaPopup}
+        onClose={() => setShowServiceAreaPopup(false)}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.serviceAreaPopupTitle",
+        })}
+        className="add-product-service-settings-modal"
+        maxWidth="600px"
+        closeButtonLabel={intl.formatMessage({
+          id: "settings.requestsBookings.close",
+        })}
+        buttons={[
+          {
+            click: () => {
+              setServiceAreaRadiusKm(zoneRadius);
+              setServiceAreaCenter(zoneCenter);
+              setShowServiceAreaPopup(false);
+            },
+            buttonModel: {
+              isPrimary: true,
+              content: intl.formatMessage({
+                id: "settings.requestsBookings.save",
+              }),
+            },
+          },
+        ]}
+      >
+        <ServiceAreaMapEditor
+          active={showServiceAreaPopup}
+          searchText={searchLocation}
+          onSearchTextChange={setSearchLocation}
+          center={zoneCenter}
+          onCenterChange={setZoneCenter}
+          radiusKm={zoneRadius}
+          onRadiusKmChange={setZoneRadius}
+          onReset={resetServiceAreaDraft}
+        />
+      </Modal>
     </div>
   );
 }

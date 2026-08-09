@@ -2,9 +2,11 @@
 @import "../../../packages/fonts/fonts.css";
 @source "../../../packages/ui";
 
-/* Google Places autocomplete dropdown (service area modal and similar) */
+/* Google Places autocomplete dropdown (service area modal and similar).
+   Must stay above the shared Modal's dialog z-index (999999, see packages/ui/Modal.tsx)
+   or suggestions render invisibly behind the popup. */
 .pac-container {
-  z-index: 100002 !important;
+  z-index: 1000000 !important;
 }
 
 /* Tailwind theme: design tokens as utility classes (text-foreground, bg-primary, border-border, etc.) */

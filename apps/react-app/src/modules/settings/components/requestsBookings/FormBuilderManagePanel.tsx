@@ -35,6 +35,9 @@ interface FormBuilderManagePanelProps {
   onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
   formPagesEnabled: boolean;
   onFormPagesEnabledChange: (enabled: boolean) => void;
+  serviceAreaEnabled: boolean;
+  onServiceAreaEnabledChange: (enabled: boolean) => void;
+  onEditServiceArea: () => void;
   activeTab: ManagePanelTab;
   onActiveTabChange: (tab: ManagePanelTab) => void;
   className?: string;
@@ -48,6 +51,9 @@ export function FormBuilderManagePanel({
   onAddQuestion,
   formPagesEnabled,
   onFormPagesEnabledChange,
+  serviceAreaEnabled,
+  onServiceAreaEnabledChange,
+  onEditServiceArea,
   activeTab,
   onActiveTabChange,
   className,
@@ -171,17 +177,37 @@ export function FormBuilderManagePanel({
             onChange={onFormPagesEnabledChange}
           />
 
-          {form?.type === "job_booking" && (
-            <SettingsRow
-              label={intl.formatMessage({
-                id: "settings.requestsBookings.serviceAreaToggle",
-              })}
-              hint={intl.formatMessage({
-                id: "settings.requestsBookings.serviceAreaDescription",
-              })}
-              checked={form?.service_area_enabled ?? false}
-              disabled
-            />
+          {(form?.type === "job_booking" ||
+            form?.type === "assessment_booking") && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm font-medium text-[#374151]">
+                  {intl.formatMessage({
+                    id: "settings.requestsBookings.serviceAreaToggle",
+                  })}
+                </span>
+                <SyncfusionSwitch
+                  checked={serviceAreaEnabled}
+                  change={() => onServiceAreaEnabledChange(!serviceAreaEnabled)}
+                />
+              </div>
+              <p className="text-xs text-[#6B7280] leading-relaxed">
+                {intl.formatMessage({
+                  id: "settings.requestsBookings.serviceAreaDescription",
+                })}
+              </p>
+              {serviceAreaEnabled && (
+                <button
+                  type="button"
+                  onClick={onEditServiceArea}
+                  className="text-sm text-[#4F46E5] hover:underline text-start cursor-pointer mt-1"
+                >
+                  {intl.formatMessage({
+                    id: "settings.requestsBookings.editServiceArea",
+                  })}
+                </button>
+              )}
+            </div>
           )}
 
           {(form?.type === "job_booking" ||
