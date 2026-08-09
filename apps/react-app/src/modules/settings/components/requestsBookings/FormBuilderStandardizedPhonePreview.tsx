@@ -9,12 +9,15 @@ export function FormBuilderStandardizedPhonePreview({
   disabled,
   required = false,
   showRequiredIndicator = false,
+  label,
   labelEndAdornment,
 }: {
   disabled: boolean;
   required?: boolean;
   /** When true (live preview), append required asterisk to the field label. */
   showRequiredIndicator?: boolean;
+  /** Backend question `title` (preferred over frontend palette copy). */
+  label?: string;
   labelEndAdornment?: ReactNode;
 }) {
   const intl = useIntl();
@@ -27,9 +30,11 @@ export function FormBuilderStandardizedPhonePreview({
     [countriesList],
   );
 
-  const phoneLabel = intl.formatMessage({
-    id: "settings.requestsBookings.palette.phoneNumber",
-  });
+  const phoneLabel =
+    label?.trim() ||
+    intl.formatMessage({
+      id: "settings.requestsBookings.palette.phoneNumber",
+    });
 
   return (
     <PhoneInput

@@ -9,7 +9,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { SyncfusionSwitch } from "@jadwalh-field/ui";
 
-import { useGetForm } from "@/services/forms-service";
+import type { FormDetail } from "@/services/forms-service";
 
 import {
   FORM_BUILDER_CUSTOM_ITEMS,
@@ -28,7 +28,7 @@ export type { FormBuilderAddQuestionPayload };
 type ManagePanelTab = "addQuestions" | "settings";
 
 interface FormBuilderManagePanelProps {
-  formId: number;
+  form: FormDetail;
   usedStandardizedTypes: Set<string>;
   disabledActionTypes: Set<string>;
   onAddSection: () => void;
@@ -44,7 +44,7 @@ interface FormBuilderManagePanelProps {
 }
 
 export function FormBuilderManagePanel({
-  formId,
+  form,
   usedStandardizedTypes,
   disabledActionTypes,
   onAddSection,
@@ -59,8 +59,6 @@ export function FormBuilderManagePanel({
   className,
 }: FormBuilderManagePanelProps) {
   const intl = useIntl();
-
-  const { data: form } = useGetForm(formId);
 
   const tabClass = (tab: ManagePanelTab) =>
     `flex-1 pb-2.5 text-sm font-medium border-b-2 transition-colors cursor-pointer ${

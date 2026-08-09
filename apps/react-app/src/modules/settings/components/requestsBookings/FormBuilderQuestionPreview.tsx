@@ -701,6 +701,7 @@ function StandardizedPreview({
           disabled={inputDisabled}
           required={required}
           showRequiredIndicator={isLive}
+          label={questionTitle}
           labelEndAdornment={labelEndAdornment}
         />
       );

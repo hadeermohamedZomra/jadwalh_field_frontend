@@ -25,9 +25,9 @@ import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import {
-  useGetForm,
-  useUpdateForm,
+  // useUpdateForm,
   useUpdateFormStructure,
+  type FormDetail,
   type FormStructurePayload,
   type FormStructureQuestionOptionPayload,
   type FormStructureQuestionPayload,
@@ -42,7 +42,6 @@ import {
 import {
   FormQuestionType,
   isAlwaysRequiredQuestionType,
-  isFixedLabelStandardizedType,
   normalizeFormQuestionType,
   resolveFormQuestionCategory,
 } from "./form-question-type-enum";
@@ -145,24 +144,24 @@ interface FormSection {
 }
 
 interface FormBuilderPageProps {
-  formId: number;
+  form: FormDetail;
   formTitle: string;
   onCancel: () => void;
 }
 
 export function FormBuilderPage({
-  formId,
+  form,
   formTitle,
   onCancel,
 }: FormBuilderPageProps) {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+  const formId = form.id;
 
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
-  const { data: form, isLoading } = useGetForm(formId);
   const updateFormStructure = useUpdateFormStructure();
-  const updateFormMeta = useUpdateForm();
+  // const updateFormMeta = useUpdateForm();
   const [formPagesEnabled, setFormPagesEnabled] = useState(true);
 
   useEffect(() => {
@@ -247,7 +246,7 @@ export function FormBuilderPage({
 
   const [confirmationMessage, setConfirmationMessage] =
     useState<FormConfirmationMessageConfig>(() =>
-      defaultFormConfirmationMessageConfig(intl),
+      defaultFormConfirmationMessageConfig(),
     );
 
   const [confirmationSectionId, setConfirmationSectionId] = useState<
@@ -319,11 +318,17 @@ export function FormBuilderPage({
             ? intl.formatMessage({ id: paletteItem.labelKey })
             : question.type;
 
+          const normalizedType = normalizeFormQuestionType(question.type);
+          const keepRawBackendTitle =
+            normalizedType === FormQuestionType.Address ||
+            normalizedType === FormQuestionType.Email ||
+            normalizedType === FormQuestionType.Phone;
           return {
             ...question,
             label: localizedLabel,
-            questionTitle: isFixedLabelStandardizedType(question.type)
-              ? localizedLabel
+            // Address / email / phone keep the stored API title across locale switches.
+            questionTitle: keepRawBackendTitle
+              ? question.questionTitle.trim() || localizedLabel
               : resolveHydratedQuestionTitle(intl, {
                   rawTitle: question.questionTitle,
                   type: question.type,
@@ -1600,27 +1605,27 @@ export function FormBuilderPage({
     }
     updateFormStructure.mutate({ id: formId, ...buildStructurePayload() });
 
-    if (form) {
-      updateFormMeta.mutate({
-        id: formId,
-        title: form.title ?? "",
-        type: form.type ?? "job_booking",
-        description: form.description ?? null,
-        form_pages_enabled: formPagesEnabled,
-        ...(form.type !== "request" && {
-          service_area: {
-            is_enabled: serviceAreaEnabled,
-            latitude: serviceAreaEnabled ? serviceAreaCenter.lat : null,
-            longitude: serviceAreaEnabled ? serviceAreaCenter.lng : null,
-            diameter_km: serviceAreaEnabled ? serviceAreaRadiusKm : null,
-          },
-          efficient_scheduling: form.efficient_scheduling ?? null,
-        }),
-        ...(form.type === "assessment_booking" && {
-          require_assessment_approval: form.require_assessment_approval ?? true,
-        }),
-      });
-    }
+    // if (form) {
+      // updateFormMeta.mutate({
+      //   id: formId,
+      //   title: form.title ?? "",
+      //   type: form.type ?? "job_booking",
+      //   description: form.description ?? null,
+      //   form_pages_enabled: formPagesEnabled,
+      //   ...(form.type !== "request" && {
+      //     service_area: {
+      //       is_enabled: serviceAreaEnabled,
+      //       latitude: serviceAreaEnabled ? serviceAreaCenter.lat : null,
+      //       longitude: serviceAreaEnabled ? serviceAreaCenter.lng : null,
+      //       diameter_km: serviceAreaEnabled ? serviceAreaRadiusKm : null,
+      //     },
+      //     efficient_scheduling: form.efficient_scheduling ?? null,
+      //   }),
+      //   ...(form.type === "assessment_booking" && {
+      //     require_assessment_approval: form.require_assessment_approval ?? true,
+      //   }),
+      // });
+    // }
   }, [
     buildStructurePayload,
     confirmationMessage.redirectUrl,
@@ -1634,7 +1639,7 @@ export function FormBuilderPage({
     serviceAreaCenter,
     serviceAreaEnabled,
     serviceAreaRadiusKm,
-    updateFormMeta,
+    // updateFormMeta,
     updateFormStructure,
   ]);
 
@@ -1797,7 +1802,7 @@ export function FormBuilderPage({
             variant="primary"
             className="rounded-lg"
             style={{ boxShadow: "none" }}
-            disabled={updateFormStructure.isPending || updateFormMeta.isPending}
+            disabled={updateFormStructure.isPending}
             onClick={handleSave}
           >
             {intl.formatMessage({ id: "settings.requestsBookings.save" })}
@@ -1826,7 +1831,7 @@ export function FormBuilderPage({
                 viewMode === "mobile" ? "justify-center p-3 sm:p-6" : "p-0"
               } bg-[#f1f3f4]`}
             >
-              {isLoading && !form ? (
+              {hydratedFormId !== form.id ? (
                 <FormBuilderCanvasSkeleton viewMode={viewMode} />
               ) : (
                 <FormBuilderCanvas
@@ -1867,7 +1872,7 @@ export function FormBuilderPage({
             </div>
 
             <FormBuilderManagePanel
-              formId={formId}
+              form={form}
               usedStandardizedTypes={usedStandardizedTypes}
               disabledActionTypes={disabledActionTypes}
               onAddSection={() => addSection()}
