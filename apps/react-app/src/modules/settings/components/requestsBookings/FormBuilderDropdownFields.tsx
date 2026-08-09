@@ -128,6 +128,8 @@ export function LiveDropdownSingleField({
   const panelRect = useAnchoredDropdownPosition({
     enabled: open,
     anchorRef,
+    panelRef,
+    minHeight: 72,
     deps: [options.length, value],
   });
 
@@ -248,6 +250,8 @@ export function LiveDropdownMultiField({
   const panelRect = useAnchoredDropdownPosition({
     enabled: open,
     anchorRef,
+    panelRef,
+    minHeight: 72,
     deps: [options.length, selectedIds.length],
   });
 

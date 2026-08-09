@@ -67,9 +67,10 @@ export function FormBuilderLeadSourceQuestionEditor({
   const menuRect = useAnchoredDropdownPosition({
     enabled: addMenuOpen,
     anchorRef: addButtonRef,
+    panelRef: addMenuRef,
     deps: [addableLeadSources.length],
     preferredMaxHeight: 240,
-    minHeight: 80,
+    minHeight: 72,
   });
 
   useEffect(() => {

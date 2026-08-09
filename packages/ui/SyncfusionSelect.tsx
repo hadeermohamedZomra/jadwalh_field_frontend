@@ -133,11 +133,8 @@ function positionPopupFixed(
 ) {
   const rect = anchor.getBoundingClientRect()
   const rtl = getComputedStyle(anchor).direction === 'rtl'
-  const vv = window.visualViewport
-  const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0)
-  const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0)
-  const viewportWidth = Math.round(vv?.width ?? window.innerWidth)
-  const viewportHeight = Math.round(vv?.height ?? window.innerHeight)
+  const viewportWidth = window.innerWidth
+  const viewportHeight = window.innerHeight
   const isPhoneCodePopup =
     popupEl.classList.contains('phone-code-select') ||
     popupEl.classList.contains('phone-code-dropdown-popup')
@@ -151,46 +148,45 @@ function positionPopupFixed(
         : rect.width,
     Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2),
   )
-  let left = rtl
-    ? viewportOffsetLeft + rect.right - popupWidth
-    : viewportOffsetLeft + rect.left
+  let left = rtl ? rect.right - popupWidth : rect.left
   left = Math.max(
-    viewportOffsetLeft + VIEWPORT_MARGIN,
-    Math.min(
-      left,
-      viewportOffsetLeft + viewportWidth - popupWidth - VIEWPORT_MARGIN,
-    ),
+    VIEWPORT_MARGIN,
+    Math.min(left, viewportWidth - popupWidth - VIEWPORT_MARGIN),
   )
 
-  const desiredHeight = Math.min(
-    maxPopupHeight,
-    Math.max(contentHeight, popupEl.offsetHeight || 0, 120),
-  )
-  const spaceBelow =
-    viewportHeight - rect.bottom - POPUP_GAP - VIEWPORT_MARGIN
+  const measuredHeight = Math.max(contentHeight, popupEl.offsetHeight || 0, 1)
+  const desiredHeight = Math.min(maxPopupHeight, Math.max(measuredHeight, 96))
+  const spaceBelow = viewportHeight - rect.bottom - POPUP_GAP - VIEWPORT_MARGIN
   const spaceAbove = rect.top - POPUP_GAP - VIEWPORT_MARGIN
-  const openAbove = spaceBelow < desiredHeight && spaceAbove > 0
+  // Prefer below when a modest list fits; flip only when below is clearly worse.
+  const openAbove =
+    spaceBelow < Math.min(desiredHeight, 96) && spaceAbove > spaceBelow
   const maxHeight = Math.max(
     0,
     Math.min(maxPopupHeight, openAbove ? spaceAbove : spaceBelow),
   )
-  const top = openAbove
-    ? Math.max(
-        viewportOffsetTop + VIEWPORT_MARGIN,
-        viewportOffsetTop + rect.top - POPUP_GAP - maxHeight,
-      )
-    : Math.min(
-        viewportOffsetTop + rect.bottom + POPUP_GAP,
-        viewportOffsetTop + viewportHeight - VIEWPORT_MARGIN - maxHeight,
-      )
 
   popupEl.style.setProperty('position', 'fixed', 'important')
   popupEl.style.setProperty('box-sizing', 'border-box', 'important')
   popupEl.style.setProperty('left', `${left}px`, 'important')
-  popupEl.style.setProperty('top', `${top}px`, 'important')
   popupEl.style.setProperty('right', 'auto', 'important')
-  popupEl.style.setProperty('bottom', 'auto', 'important')
   popupEl.style.setProperty('transform', 'none', 'important')
+  if (openAbove) {
+    // Pin bottom edge to the trigger so short content does not float with a gap.
+    popupEl.style.setProperty('top', 'auto', 'important')
+    popupEl.style.setProperty(
+      'bottom',
+      `${viewportHeight - rect.top + POPUP_GAP}px`,
+      'important',
+    )
+  } else {
+    popupEl.style.setProperty(
+      'top',
+      `${rect.bottom + POPUP_GAP}px`,
+      'important',
+    )
+    popupEl.style.setProperty('bottom', 'auto', 'important')
+  }
   popupEl.style.setProperty('overflow', 'hidden', 'important')
   popupEl.style.setProperty('width', `${popupWidth}px`, 'important')
   popupEl.style.setProperty('max-height', `${maxHeight}px`, 'important')
