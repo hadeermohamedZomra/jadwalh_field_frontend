@@ -43,6 +43,16 @@ interface UseAnchoredDropdownPositionOptions {
    */
   minHeight?: number;
   /**
+   * Minimum menu width. When wider than the anchor, the menu aligns to the
+   * inline-start edge (right in RTL, left in LTR).
+   */
+  minWidth?: number;
+  /**
+   * Force RTL horizontal alignment. When omitted, reads `direction` from the
+   * anchor (or `document.documentElement`).
+   */
+  isRTL?: boolean;
+  /**
    * Recompute the position whenever any of these values change (e.g. result
    * count or search text), so the dropdown stays anchored as its size changes.
    */
@@ -114,6 +124,20 @@ function getVisibleViewport() {
   };
 }
 
+function resolveIsRTL(
+  isRTL: boolean | undefined,
+  anchor: HTMLElement | null,
+): boolean {
+  if (typeof isRTL === "boolean") return isRTL;
+  if (anchor) {
+    return getComputedStyle(anchor).direction === "rtl";
+  }
+  if (typeof document !== "undefined") {
+    return getComputedStyle(document.documentElement).direction === "rtl";
+  }
+  return false;
+}
+
 export function computeAnchoredDropdownRect(
   anchorRect: DOMRect,
   options: {
@@ -123,19 +147,29 @@ export function computeAnchoredDropdownRect(
     minHeight?: number;
     /** Match anchor width; override with a minimum when needed. */
     width?: number;
+    /** Expand menu to at least this width (aligned to inline-start). */
+    minWidth?: number;
+    /** When true, align menu to the anchor's right edge. */
+    isRTL?: boolean;
   } = {},
 ): AnchoredDropdownRect {
   const gap = options.gap ?? 4;
   const viewportMargin = options.viewportMargin ?? 8;
   const preferredMaxHeight = options.preferredMaxHeight ?? 280;
   const minHeight = options.minHeight ?? 96;
+  const isRTL = options.isRTL ?? false;
   const viewport = getVisibleViewport();
 
-  const width = Math.min(
+  const rawWidth = Math.max(
     options.width ?? anchorRect.width,
+    options.minWidth ?? 0,
+  );
+  const width = Math.min(
+    rawWidth,
     Math.max(0, viewport.width - viewportMargin * 2),
   );
-  let left = anchorRect.left;
+  // Inline-start alignment: left edge in LTR, right edge in RTL.
+  let left = isRTL ? anchorRect.right - width : anchorRect.left;
   left = Math.max(
     viewport.left + viewportMargin,
     Math.min(left, viewport.left + viewport.width - width - viewportMargin),
@@ -186,6 +220,8 @@ export function useAnchoredDropdownPosition({
   viewportMargin = 8,
   preferredMaxHeight = 280,
   minHeight = 96,
+  minWidth,
+  isRTL,
   deps = [],
   panelRef,
 }: UseAnchoredDropdownPositionOptions): AnchoredDropdownRect | null {
@@ -203,6 +239,8 @@ export function useAnchoredDropdownPosition({
       viewportMargin,
       preferredMaxHeight,
       minHeight,
+      minWidth,
+      isRTL: resolveIsRTL(isRTL, anchor),
     });
 
     setRect((prev) =>
@@ -217,7 +255,16 @@ export function useAnchoredDropdownPosition({
         : next,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, anchorRef, gap, viewportMargin, preferredMaxHeight, minHeight]);
+  }, [
+    enabled,
+    anchorRef,
+    gap,
+    viewportMargin,
+    preferredMaxHeight,
+    minHeight,
+    minWidth,
+    isRTL,
+  ]);
 
   useLayoutEffect(() => {
     if (!enabled) {
