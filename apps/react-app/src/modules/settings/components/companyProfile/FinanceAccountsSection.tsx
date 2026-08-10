@@ -401,6 +401,8 @@ function FinanceAccountModal({
             value={accountType}
             floatLabelType="Never"
             enabled={!isSystem}
+            repositionPopupOnOpen
+            expandPopupToContentWidth={false}
             change={(e: { value?: string }) => {
               setAccountType((e?.value as "bank" | "cash") ?? "bank");
             }}

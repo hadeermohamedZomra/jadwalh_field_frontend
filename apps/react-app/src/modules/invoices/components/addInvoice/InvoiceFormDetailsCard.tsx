@@ -159,6 +159,7 @@ export function InvoiceFormDetailsCard({
   const issuedDateAutoOpenedRef = useRef(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
+  const selectedInvoiceType = useWatch({ control, name: "type" });
   const [vatClientRequiredError, setVatClientRequiredError] = useState(false);
 
   const showCustomDueDate = useMemo(
@@ -233,6 +234,11 @@ export function InvoiceFormDetailsCard({
       clearErrors("due_date");
     }
   }, [showCustomDueDate, setValue, clearErrors]);
+
+  useEffect(() => {
+    setVatClientRequiredError(false);
+    clearErrors("type");
+  }, [clientId, selectedInvoiceType, clearErrors]);
 
   const hasLinkedJobs = linkedJobs.length > 0;
   const normalizedAddressIds = useMemo(
