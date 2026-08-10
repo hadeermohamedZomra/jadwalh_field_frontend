@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { useQuery } from "@tanstack/react-query";
 import { getBrowserTimezone } from "@jadwalh-field/utils";
 import {
   DndContext,
@@ -43,7 +42,7 @@ import {
   serviceDurationLabelAr,
   serviceDurationLabelEn,
 } from "@/modules/settings/components/productsServices/serviceDurationOptions";
-import { productService } from "@/services/product-service";
+import { useGetProductServices } from "@/services/product-service";
 import { useGetProfileData } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import type { ProfileCurrencyValue } from "@/services/types";
@@ -350,18 +349,15 @@ function ProductsServicesBuilderControl({
     [products],
   );
 
-  const { data: resolvedCatalogProducts = [] } = useQuery({
-    queryKey: ["settings", "form-builder-product-resolve", selectedProductIds],
+  const { data: catalogProducts = [] } = useGetProductServices(undefined, {
     enabled: selectedProductIds.length > 0,
-    queryFn: async () => {
-      const items = await Promise.all(
-        selectedProductIds.map((productId) =>
-          productService.getProductService(productId).catch(() => null),
-        ),
-      );
-      return items.filter(Boolean) as ProductServiceItemMapped[];
-    },
   });
+
+  const resolvedCatalogProducts = useMemo(
+    () =>
+      catalogProducts.filter((item) => selectedProductIds.includes(item.id)),
+    [catalogProducts, selectedProductIds],
+  );
 
   const resolvedById = useMemo(() => {
     const map = new Map<number, ProductServiceItemMapped>();

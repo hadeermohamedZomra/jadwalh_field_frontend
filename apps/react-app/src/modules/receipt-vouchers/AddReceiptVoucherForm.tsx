@@ -181,7 +181,12 @@ export function AddReceiptVoucherForm() {
         invoiceTitle: inv.invoiceTitle,
         invoiceTotal: inv.remainingBalance + inv.distributedAmount,
         issueDate: null,
-        invoiceBalance: inv.remainingBalance,
+        // This invoice is already part of the submitted voucher, so its
+        // available cap must come from the voucher object itself
+        // (remainingBalance + this voucher's own distributedAmount), not
+        // the invoice's live balance — the live balance is already net of
+        // this voucher's own distribution and would wrongly shrink the cap.
+        invoiceBalance: roundMoney2(inv.remainingBalance + inv.distributedAmount),
         distributedAmount: inv.distributedAmount,
       })),
     );
