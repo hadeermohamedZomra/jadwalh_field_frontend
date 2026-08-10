@@ -112,6 +112,7 @@ function buildBuilderProductStub(
     unitPrice: Number(fallback?.unitPrice ?? 0) || 0,
     item_type: fallback?.item_type,
     attachments: fallback?.attachments ?? [],
+    service_duration: fallback?.service_duration ?? null,
   };
 }
 
@@ -263,10 +264,28 @@ function productDisplayDescription(
 function productDisplayDuration(
   locale: string,
   resolved?: ProductServiceItemMapped | null,
+  fallback?: ProductServiceItem,
 ): string | null {
-  if (!resolved || !resolved.is_online_booking_enabled) return null;
-  const minutes = durationToMinutes(String(resolved.service_duration ?? "60"));
+  const rawDuration =
+    resolved?.service_duration ?? fallback?.service_duration ?? null;
+  if (rawDuration == null || String(rawDuration).trim() === "") return null;
+  const minutes = durationToMinutes(String(rawDuration));
   return formatDurationLabel(locale, minutes);
+}
+
+function catalogItemToBuilderProductStub(
+  item: ProductServiceItemMapped,
+): Partial<ProductServiceItem> {
+  return {
+    productId: item.id,
+    item_type: item.item_type === "product" ? 1 : 2,
+    title: item.name,
+    name: item.name,
+    description: item.description,
+    qty: 1,
+    unitPrice: Number(item.unit_price) || 0,
+    service_duration: item.service_duration,
+  };
 }
 
 export function FormBuilderActionQuestionEditor({
@@ -402,7 +421,13 @@ function ProductsServicesBuilderControl({
     }
     onProductsChange(
       nextSelectedIds.map((productId) =>
-        buildBuilderProductStub(productId, previousById.get(productId)),
+        buildBuilderProductStub(
+          productId,
+          previousById.get(productId) ??
+            (resolvedById.has(productId)
+              ? catalogItemToBuilderProductStub(resolvedById.get(productId)!)
+              : null),
+        ),
       ),
     );
   };
@@ -815,7 +840,7 @@ function SortableSelectedProductRow({
       disabled: !editable,
     });
 
-  const durationLabel = productDisplayDuration(intl.locale, resolvedProduct);
+  const durationLabel = productDisplayDuration(intl.locale, resolvedProduct, item);
   const priceLabel = showPrices
     ? formatPriceLabel(
         intl,

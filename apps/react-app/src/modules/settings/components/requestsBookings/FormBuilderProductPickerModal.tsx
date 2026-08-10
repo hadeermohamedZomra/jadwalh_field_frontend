@@ -3,11 +3,17 @@ import { useIntl } from "react-intl";
 import { FiCheck, FiPlus } from "react-icons/fi";
 import { Modal, SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import { AddProductServiceModal } from "@/modules/settings/components/productsServices/AddProductServiceModal";
+import { durationToMinutes } from "@/modules/settings/components/productsServices/mappers";
+import {
+  serviceDurationLabelAr,
+  serviceDurationLabelEn,
+} from "@/modules/settings/components/productsServices/serviceDurationOptions";
 import {
   getProductServiceItemFromMutationResponse,
   useGetProductServices,
   useCreateProductService,
 } from "@/services/product-service";
+import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import type { ProfileCurrencyValue } from "@/services/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
@@ -18,6 +24,19 @@ interface FormBuilderProductPickerModalProps {
   showFree: boolean;
   currency?: ProfileCurrencyValue;
   onConfirm: (selectedIds: number[]) => void;
+}
+
+function pickerDurationLabel(
+  locale: string,
+  item: ProductServiceItemMapped,
+): string | null {
+  if (item.item_type !== "service") return null;
+  const rawDuration = item.service_duration;
+  if (rawDuration == null || String(rawDuration).trim() === "") return null;
+  const minutes = durationToMinutes(String(rawDuration));
+  return locale.toLowerCase().startsWith("ar")
+    ? serviceDurationLabelAr(minutes)
+    : serviceDurationLabelEn(minutes);
 }
 
 export function FormBuilderProductPickerModal({
@@ -147,6 +166,17 @@ export function FormBuilderProductPickerModal({
               <div className="divide-y divide-[#E5E7EB]">
                 {items.map((item) => {
                   const selected = draftSelectedIds.includes(item.id);
+                  const durationLabel = pickerDurationLabel(intl.locale, item);
+                  const priceLabel =
+                    Number(item.unit_price) === 0 && showFree
+                      ? intl.formatMessage({
+                          id: "settings.requestsBookings.productsServices.free",
+                        })
+                      : formatAmountWithProfileCurrency(
+                          Number(item.unit_price) || 0,
+                          intl,
+                          currency,
+                        );
                   return (
                     <button
                       key={item.id}
@@ -168,15 +198,7 @@ export function FormBuilderProductPickerModal({
                       </div>
                       <div className="flex shrink-0 items-center gap-3">
                         <span className="text-sm text-[#374151]">
-                          {Number(item.unit_price) === 0 && showFree
-                            ? intl.formatMessage({
-                                id: "settings.requestsBookings.productsServices.free",
-                              })
-                            : formatAmountWithProfileCurrency(
-                                Number(item.unit_price) || 0,
-                                intl,
-                                currency,
-                              )}
+                          {[durationLabel, priceLabel].filter(Boolean).join(" • ")}
                         </span>
                         <span
                           className={`flex h-5 w-5 items-center justify-center rounded-full border ${

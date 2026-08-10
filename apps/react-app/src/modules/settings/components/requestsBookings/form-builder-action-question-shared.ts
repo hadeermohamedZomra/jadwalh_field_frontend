@@ -26,7 +26,9 @@ export function userFromRaw(raw: unknown): FormBuilderBookableUser | null {
   }
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
-  const id = record.id != null ? String(record.id).trim() : "";
+  const id = String(
+    record.id ?? record.user_id ?? record.userId ?? "",
+  ).trim();
   if (!id) return null;
   return {
     id,

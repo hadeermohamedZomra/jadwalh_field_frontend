@@ -83,6 +83,8 @@ export interface RequestNoteImage {
     serviceDate?: string;
     /** Invoice lines copied from a job visit (sent as `visit_id` on save). */
     visitId?: number;
+    /** Builder/detail payloads may already include service duration in minutes. */
+    service_duration?: number | string | null;
   }
   
   export interface ProductServiceFormData {
@@ -172,4 +174,3 @@ export interface RequestNoteImage {
     /** Quote optional line selected-by-default (only when is_optional). */
     is_selected?: boolean;
   }
-

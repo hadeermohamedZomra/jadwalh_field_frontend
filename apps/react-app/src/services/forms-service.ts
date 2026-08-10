@@ -118,7 +118,7 @@ export interface FormStructureQuestionPayload {
   settings?: unknown;
   options?: FormStructureQuestionOptionPayload[];
   product_ids?: number[];
-  bookable_users?: number[];
+  bookable_user_ids?: number[];
 }
 
 export interface FormStructureSectionPayload {

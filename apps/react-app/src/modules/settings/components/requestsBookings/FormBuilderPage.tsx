@@ -1516,7 +1516,7 @@ export function FormBuilderPage({
             const bookableUserIds = q.bookableUsers
               .map((u) => Number(u.id))
               .filter((n) => Number.isFinite(n) && n > 0);
-            question.bookable_users = bookableUserIds;
+            question.bookable_user_ids = bookableUserIds;
             return question;
           }),
       }),
