@@ -24,7 +24,6 @@ import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
 import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
-import { EmailVerifiedPage } from '../modules/auth/EmailVerifiedPage'
 
 export const router = createBrowserRouter([
   {
@@ -422,6 +421,11 @@ export const router = createBrowserRouter([
       {
         path: '/user_confirmation/done',
         element: routeConfig.emailVerified.component,
+      },
+      /* Public shared form – no auth required */
+      {
+        path: routeConfig.publicForm.path,
+        element: routeConfig.publicForm.component,
       },
       {
         path: routeConfig.notFound.path,

@@ -35,6 +35,7 @@ import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemb
 import { RequestsBookingsFormBuilderRoute } from "../modules/settings/components/requestsBookings/RequestsBookingsFormBuilderRoute";
 import NotFound from "../modules/notFound";
 import { EmailVerifiedPage } from "@/modules/auth/EmailVerifiedPage";
+import { PublicFormPage } from "@/modules/public-forms/PublicFormPage";
 
 export const routeConfig: RouteConfigMap = {
   home: {
@@ -42,6 +43,11 @@ export const routeConfig: RouteConfigMap = {
     path: "/",
     privileges: true,
     to: () => "/",
+  },
+  publicForm: {
+    component: <PublicFormPage />,
+    path: "/forms/:uuid",
+    to: ({ uuid }: { uuid: string }) => `/forms/${uuid}`,
   },
   calendar: {
     component: <CalendarPage />,
