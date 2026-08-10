@@ -14,9 +14,7 @@ import { BusinessHoursTab } from "./BusinessHoursTab";
 import FinanceAccountsSection from "./FinanceAccountsSection";
 import type { CompanyFormData, FinanceAccount, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
-import {
-  TaxSettingsSection,
-} from "./TaxSettingsSection";
+import { TaxSettingsSection } from "./TaxSettingsSection";
 import {
   normalizeTaxRatesFromApi,
   normalizeTaxGroupsFromApi,
@@ -77,7 +75,8 @@ export default function CompanyProfile() {
   const taxIdFromSummary =
     taxSummary?.tax_id ?? companyDetailsData?.company_profile?.tax_id;
   const defaultTaxIdFromSummary =
-    taxSummary?.default_tax_id ?? defaultTaxIdFromTaxLists(taxRatesForForm, taxGroupsForForm);
+    taxSummary?.default_tax_id ??
+    defaultTaxIdFromTaxLists(taxRatesForForm, taxGroupsForForm);
 
   const defaultFinanceAccounts: FinanceAccount[] =
     financeAccountsFromApi?.length
@@ -100,7 +99,8 @@ export default function CompanyProfile() {
         ]);
 
   const defaultValues: CompanyFormData = {
-    company_name: companyDetailsData?.company_profile?.company_name ?? "",
+    company_name_en: companyDetailsData?.company_profile?.company_name_en ?? "",
+    company_name_ar: companyDetailsData?.company_profile?.company_name_ar ?? "",
     phone_country_code: hasSavedPhoneCode
       ? savedPhoneCode
       : getBrowserDialCode(),
@@ -114,11 +114,18 @@ export default function CompanyProfile() {
     tax_rates: taxRatesForForm,
     tax_groups: taxGroupsForForm,
     finance_accounts: defaultFinanceAccounts,
-    address_title: companyDetailsData?.company_profile?.address_title ?? "",
-    street_1: companyDetailsData?.company_profile?.street_1 ?? "",
-    city: companyDetailsData?.company_profile?.city ?? "",
-    province: companyDetailsData?.company_profile?.province ?? "",
+    address_title_en:
+      companyDetailsData?.company_profile?.address_title_en ?? "",
+    address_title_ar:
+      companyDetailsData?.company_profile?.address_title_ar ?? "",
+    street_1_en: companyDetailsData?.company_profile?.street_1_en ?? "",
+    street_1_ar: companyDetailsData?.company_profile?.street_1_ar ?? "",
+    city_en: companyDetailsData?.company_profile?.city_en ?? "",
+    city_ar: companyDetailsData?.company_profile?.city_ar ?? "",
+    province_en: companyDetailsData?.company_profile?.province_en ?? "",
+    province_ar: companyDetailsData?.company_profile?.province_ar ?? "",
     short_address: companyDetailsData?.company_profile?.short_address ?? "",
+    vat_number: companyDetailsData?.company_profile?.vat_number ?? "",
     country: hasSavedCountry ? savedCountry : getBrowserRegion(),
     timezone: hasSavedTimezone ? savedTimezone : getBrowserTimezone(),
     date_format: companyDetailsData?.regional_settings?.date_format ?? "",
@@ -167,7 +174,13 @@ export default function CompanyProfile() {
     } else {
       setFormReady(false);
     }
-  }, [companyDetailsData, isCompanyDetailsLoading, financeAccountsFromApi, reset, formState.isDirty]);
+  }, [
+    companyDetailsData,
+    isCompanyDetailsLoading,
+    financeAccountsFromApi,
+    reset,
+    formState.isDirty,
+  ]);
 
   // Auto-set timezone from browser only when backend sent no timezone (main-app parity)
   useEffect(() => {
@@ -184,8 +197,8 @@ export default function CompanyProfile() {
     }
   }, [timezonesList, hasSavedTimezone, setValue, watch]);
 
-  const { mutateAsync: saveCompanyDetails } =
-    useSetCompanyDetails((error: unknown) => {
+  const { mutateAsync: saveCompanyDetails } = useSetCompanyDetails(
+    (error: unknown) => {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
@@ -216,7 +229,8 @@ export default function CompanyProfile() {
       }
 
       toast.error(formatMessage({ id: "auth.errorGeneric" }));
-    });
+    },
+  );
 
   const onSubmit = async (
     data: CompanyProfileFormData,
@@ -225,16 +239,22 @@ export default function CompanyProfile() {
     clearErrors();
     const savedData = {
       company_profile: {
-        company_name: data.company_name,
+        company_name_en: data.company_name_en,
+        company_name_ar: data.company_name_ar,
         phone_country_code: data.phone_country_code,
         phone_national_number: data.phone_national_number,
         email: data.email,
         cr_number: data.cr_number,
-        address_title: data.address_title,
-        street_1: data.street_1,
-        city: data.city,
-        province: data.province,
+        address_title_en: data.address_title_en,
+        address_title_ar: data.address_title_ar,
+        street_1_en: data.street_1_en,
+        street_1_ar: data.street_1_ar,
+        city_en: data.city_en,
+        city_ar: data.city_ar,
+        province_en: data.province_en,
+        province_ar: data.province_ar,
         short_address: canSaveShortAddress ? data.short_address : "",
+        vat_number: data.vat_number,
       },
       tax: buildCompanyProfileTaxPayload(data),
       regional_settings: {

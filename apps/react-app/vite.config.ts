@@ -14,10 +14,22 @@ export default defineConfig({
     dedupe: [
       'react',
       'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-dom/client',
       'react-router',
       'react-router-dom',
       '@tanstack/react-query',
       '@tanstack/query-core',
+    ],
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react/jsx-runtime',
+      'react/jsx-dev-runtime',
+      'react-dom/client',
     ],
   },
   server: {

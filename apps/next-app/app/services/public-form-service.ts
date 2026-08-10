@@ -223,6 +223,17 @@ const publicClient = axios.create({
   baseURL: getApiBase(),
 });
 
+publicClient.interceptors.request.use((config) => {
+  if (typeof window !== "undefined") {
+    const lang =
+      localStorage.getItem("clienthubLang") ??
+      document.documentElement?.getAttribute?.("lang") ??
+      "ar";
+    config.headers.set("Accept-Language", lang);
+  }
+  return config;
+});
+
 const publicFormsUrl = (uuid: string) => `${getApiBase()}/public/forms/${uuid}`;
 const publicFormSubmitUrl = (uuid: string) => `${publicFormsUrl(uuid)}/submit`;
 

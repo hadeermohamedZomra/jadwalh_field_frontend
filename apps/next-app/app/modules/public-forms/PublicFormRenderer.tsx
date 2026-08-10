@@ -14,8 +14,10 @@ import { FormBuilderConfirmationPreview } from "@/app/modules/form-builder-share
 import { hasConfirmationRedirect } from "@/app/modules/form-builder-shared/form-builder-confirmation";
 import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
 import { PublicFormQuestionField } from "./PublicFormQuestionField";
+import { toast } from "react-toastify";
 import {
   defaultAnswerForQuestion,
+  serializePublicAnswer,
   validatePublicAnswer,
   type PublicAnswer,
   type PublicFormAnswers,
@@ -35,16 +37,27 @@ function sectionsWithQuestions(all: HydratedBuilderSection[]) {
   return all.filter((section) => section.questions.length > 0);
 }
 
-function serializeAnswer(answer: PublicAnswer): unknown {
-  if (Array.isArray(answer)) {
-    return answer.map((item) => {
-      if (item && typeof item === "object" && "file" in item && "name" in item) {
-        return { name: item.name, size: item.size, url: item.url };
-      }
-      return item;
-    });
+function findStepIndexForQuestionId(
+  questionId: string,
+  sections: HydratedBuilderSection[],
+): number {
+  const index = sections.findIndex((section) =>
+    section.questions.some((question) => question.id === questionId),
+  );
+  return index >= 0 ? index : 0;
+}
+
+function getSubmitErrorMessage(error: unknown, intl: ReturnType<typeof useIntl>): string {
+  if (error && typeof error === "object" && "response" in error) {
+    const data = (error as { response?: { data?: { message?: string } } }).response?.data;
+    if (data?.message && String(data.message).trim()) {
+      return String(data.message);
+    }
   }
-  return answer;
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  return intl.formatMessage({ id: "publicForm.submitFailed" });
 }
 
 export function PublicFormRenderer({
@@ -61,6 +74,7 @@ export function PublicFormRenderer({
   const [locationSearch, setLocationSearch] = useState("");
   const [answers, setAnswers] = useState<PublicFormAnswers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const populatedSections = useMemo(
@@ -153,17 +167,26 @@ export function PublicFormRenderer({
     });
   };
 
+  const applyValidationErrors = (nextErrors: Record<string, string>) => {
+    setErrors(nextErrors);
+    const firstQuestionId = Object.keys(nextErrors).find((key) => key !== LOCATION_KEY);
+    if (formPagesEnabled && firstQuestionId && populatedSections.length > 0) {
+      setStepIndex(findStepIndexForQuestionId(firstQuestionId, populatedSections));
+    }
+  };
+
   const handleSubmit = () => {
     if (submitMutation.isPending || submitted) return;
+    setSubmitError(null);
     const { errors: allErrors, valid } = validateQuestions(allQuestions);
-    setErrors(allErrors);
     if (!valid) {
+      applyValidationErrors(allErrors);
       scrollToTop();
       return;
     }
     const answersPayload: Record<string, unknown> = {};
     for (const question of allQuestions) {
-      answersPayload[question.id] = serializeAnswer(answers[question.id]);
+      answersPayload[question.id] = serializePublicAnswer(question, answers[question.id]);
     }
     submitMutation.mutate(
       {
@@ -181,9 +204,17 @@ export function PublicFormRenderer({
       {
         onSuccess: () => {
           setSubmitted(true);
+          setSubmitError(null);
+          scrollToTop();
           if (hasConfirmationRedirect(hydrated.confirmation)) {
             window.location.href = hydrated.confirmation.redirectUrl;
           }
+        },
+        onError: (error) => {
+          const message = getSubmitErrorMessage(error, intl);
+          setSubmitError(message);
+          toast.error(message);
+          scrollToTop();
         },
       },
     );
@@ -210,11 +241,14 @@ export function PublicFormRenderer({
       (section) => section.questions,
     );
     const { errors: stepErrors, valid } = validateQuestions(visibleQuestions);
-    setErrors(stepErrors);
     if (!valid) {
+      applyValidationErrors(stepErrors);
       scrollToTop();
       return;
     }
+
+    setErrors({});
+    setSubmitError(null);
 
     if (!formPagesEnabled || isLastQuestionStep) {
       handleSubmit();
@@ -378,6 +412,15 @@ export function PublicFormRenderer({
               showSectionLabel={false}
             />
           </div>
+        ) : null}
+
+        {submitError && !submitted ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {submitError}
+          </p>
         ) : null}
       </div>
 

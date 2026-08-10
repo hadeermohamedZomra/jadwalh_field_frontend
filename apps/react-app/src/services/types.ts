@@ -377,7 +377,8 @@ export interface AccountUpdatePayload {
 
 export interface CompanyDetailsApiResponse {
   company_profile: {
-    company_name: string;
+    company_name_en: string;
+    company_name_ar?: string;
     phone_country_code: string;
     phone_national_number: string;
     email: string;
@@ -386,11 +387,16 @@ export interface CompanyDetailsApiResponse {
     tax_id_name?: string;
     tax_rates?: CompanyTaxRatePayload[];
     tax_groups?: CompanyTaxGroupPayload[];
-    address_title: string;
-    street_1: string;
-    city: string;
-    province: string;
+    address_title_en: string;
+    address_title_ar?: string;
+    street_1_en: string;
+    street_1_ar?: string;
+    city_en: string;
+    city_ar?: string;
+    province_en: string;
+    province_ar?: string;
     short_address: string;
+    vat_number?: string;
     is_short_address_verified?: number | boolean;
   };
   /** Optional compact tax summary (legacy / alternate API). */
@@ -411,7 +417,8 @@ export interface CompanyDetailsApiResponse {
 /** Flat form data (for form state and submit payload) */
 export interface CompanyFormData {
   company_profile: {
-    company_name: string;
+    company_name_en: string;
+    company_name_ar: string;
     phone_country_code: string;
     phone_national_number: string;
     email: string;
@@ -422,11 +429,16 @@ export interface CompanyFormData {
     /** Omitted when tax lines are maintained via dedicated tax CRUD endpoints. */
     tax_rates?: CompanyTaxRatePayload[];
     tax_groups?: CompanyTaxGroupPayload[];
-    address_title: string;
-    street_1: string;
-    city: string;
-    province: string;
+    address_title_en: string;
+    address_title_ar: string;
+    street_1_en: string;
+    street_1_ar: string;
+    city_en: string;
+    city_ar: string;
+    province_en: string;
+    province_ar: string;
     short_address: string;
+    vat_number: string;
     is_short_address_verified?: number | boolean;
   };
   /** Compact tax summary — sibling of `company_profile` on company update PUT. */
@@ -457,7 +469,6 @@ export interface BusinessProfileBrandPayload {
   remove_logo: 0 | 1;
 }
 
-
 export interface BusinessProfileApiResponse {
   essential_info: {
     about: string;
@@ -468,7 +479,8 @@ export interface BusinessProfileApiResponse {
     primary_color: string;
     accent_color: string;
     /** URL string, or object shape returned by the API (see business profile). */
-    logo: string | { url: string; name?: string; size?: string | number } | null;
+    logo:
+      string | { url: string; name?: string; size?: string | number } | null;
   };
   social_networks: {
     facebook_url: string;
@@ -758,7 +770,10 @@ export interface PropertyAddressViewClientApi {
   last_name?: string;
 }
 
-export interface PropertyAddressViewApi extends Omit<PropertyAddressApi, "client"> {
+export interface PropertyAddressViewApi extends Omit<
+  PropertyAddressApi,
+  "client"
+> {
   client?: PropertyAddressViewClientApi;
   contacts?: ClientContactApi[];
   created_at?: string;
@@ -903,11 +918,7 @@ export interface ClientDetailApi {
 }
 
 export type CustomFieldJsonValue =
-  | string
-  | number
-  | boolean
-  | string[]
-  | Record<string, unknown>;
+  string | number | boolean | string[] | Record<string, unknown>;
 
 /** Option row inside a client custom field (view API). */
 export interface ClientCustomFieldViewOption {

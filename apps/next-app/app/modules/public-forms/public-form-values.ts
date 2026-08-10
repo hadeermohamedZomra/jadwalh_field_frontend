@@ -54,6 +54,10 @@ export type PublicAnswer =
 
 export type PublicFormAnswers = Record<string, PublicAnswer>;
 
+export function isBookingFormType(type: string): boolean {
+  return type === "job_booking" || type === "assessment_booking";
+}
+
 export function isBookingQuestionType(type: string): boolean {
   return (
     type === FormQuestionType.JobBooking ||
@@ -121,8 +125,11 @@ function isAnswerEmpty(question: HydratedBuilderQuestion, answer: PublicAnswer):
     case FormQuestionType.YesNo:
       return answer == null;
     case FormQuestionType.JobBooking:
-    case FormQuestionType.AssessmentBooking:
-      return answer == null;
+    case FormQuestionType.AssessmentBooking: {
+      const booking = answer as PublicBookingValue | null;
+      if (!booking?.date?.trim() || !booking?.slotId?.trim()) return true;
+      return false;
+    }
     case FormQuestionType.Area: {
       const area = answer as PublicAreaValue | null;
       if (!area) return true;
@@ -177,7 +184,85 @@ export function validatePublicAnswer(
       }
       break;
     }
+    case FormQuestionType.JobBooking:
+    case FormQuestionType.AssessmentBooking: {
+      if (!required) break;
+      const booking = answer as PublicBookingValue | null;
+      if (!booking?.date?.trim() || !booking?.slotId?.trim()) {
+        return intl.formatMessage({ id: "settings.requestsBookings.fieldRequired" });
+      }
+      break;
+    }
+    case FormQuestionType.ProductsServices: {
+      if (!required) break;
+      const items = Array.isArray(answer) ? (answer as PublicProductSelection[]) : [];
+      if (items.length === 0) {
+        return intl.formatMessage({ id: "settings.requestsBookings.fieldRequired" });
+      }
+      break;
+    }
   }
 
   return null;
+}
+
+export function serializePublicAnswer(
+  question: HydratedBuilderQuestion,
+  answer: PublicAnswer,
+): unknown {
+  switch (question.type) {
+    case FormQuestionType.Email: {
+      const email = (answer as PublicEmailValue) ?? { value: "", marketingConsent: false };
+      return {
+        value: email.value,
+        marketing_consent: email.marketingConsent,
+      };
+    }
+    case FormQuestionType.Phone: {
+      const phone = (answer as PublicPhoneValue) ?? {
+        countryCode: "",
+        number: "",
+        smsConsent: false,
+      };
+      return {
+        country_code: phone.countryCode,
+        number: phone.number,
+        sms_consent: phone.smsConsent,
+      };
+    }
+    case FormQuestionType.ProductsServices: {
+      const items = Array.isArray(answer) ? (answer as PublicProductSelection[]) : [];
+      return items.map((item) => ({
+        product_id: item.productId,
+        quantity: item.qty,
+      }));
+    }
+    case FormQuestionType.JobBooking:
+    case FormQuestionType.AssessmentBooking: {
+      const booking = answer as PublicBookingValue | null;
+      if (!booking) return null;
+      return { date: booking.date, slot_id: booking.slotId };
+    }
+    case FormQuestionType.UploadImages: {
+      const files = Array.isArray(answer)
+        ? (answer as unknown as UploadedFile[])
+        : [];
+      return files.map((item) => ({
+        name: item.name,
+        size: item.size,
+        url: item.url,
+      }));
+    }
+    case FormQuestionType.DropdownMultiple:
+    case FormQuestionType.Checkbox: {
+      return Array.isArray(answer) ? answer : [];
+    }
+    case FormQuestionType.YesNo:
+      return answer === true ? true : answer === false ? false : null;
+    case FormQuestionType.Address:
+    case FormQuestionType.Area:
+      return answer;
+    default:
+      return typeof answer === "string" ? answer : answer ?? "";
+  }
 }
