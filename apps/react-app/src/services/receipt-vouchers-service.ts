@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -383,6 +388,7 @@ export async function getReceiptVouchers(
   data: ReceiptVoucherListItem[];
   meta: ReceiptVouchersListMeta;
 }> {
+  const page = params?.page ?? 1;
   const sp = receiptVouchersListQueryParams(params);
   const { data: body } = await instance.get<unknown>(
     `${receiptVouchersListUrl()}?${sp.toString()}`,
@@ -391,7 +397,7 @@ export async function getReceiptVouchers(
   return {
     data: parsed.rows.map((row) => mapApiToReceiptVoucherListItem(row)),
     meta: {
-      current_page: parsed.meta.current_page,
+      current_page: page,
       last_page: parsed.meta.last_page,
       limit: parsed.meta.limit,
       total: parsed.meta.total,
@@ -403,7 +409,6 @@ export function suggestNextReceiptVoucherNumber(): string {
   return "#RV-1";
 }
 
-
 export function useReceiptVouchersList(
   params: Omit<GetReceiptVouchersParams, "page"> & { page: number },
   options?: { enabled?: boolean },
@@ -413,6 +418,39 @@ export function useReceiptVouchersList(
     queryKey: ["receipt-vouchers", "list", params],
     queryFn: () => getReceiptVouchers(params),
     enabled,
+  });
+}
+
+export function useInfiniteReceiptVouchers(
+  params: Omit<GetReceiptVouchersParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["receipt-vouchers", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      getReceiptVouchers({
+        ...params,
+        page: pageParam as number,
+      }),
+    enabled: enabled && params != null,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+      const page = lastPageParam as number;
+      if (!lastPage.data.length) return undefined;
+      const meta = lastPage.meta;
+      const last = Number(meta?.last_page) || 0;
+      const total = Number(meta?.total) || 0;
+      const limit = Number(meta?.limit) || 15;
+      const effectiveLastPage =
+        last > 0
+          ? last
+          : total > 0 && limit > 0
+            ? Math.ceil(total / limit)
+            : page;
+      if (page >= effectiveLastPage) return undefined;
+      return page + 1;
+    },
   });
 }
 

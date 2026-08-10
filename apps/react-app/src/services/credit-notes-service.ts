@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -209,6 +209,7 @@ export async function getCreditNotes(params?: GetCreditNotesParams): Promise<{
   data: CreditNoteListItem[];
   meta: CreditNotesListMeta;
 }> {
+  const page = params?.page ?? 1;
   const sp = creditNotesListQueryParams(params);
   const { data: body } = await instance.get<unknown>(
     `${creditNotesListUrl()}?${sp.toString()}`,
@@ -217,7 +218,7 @@ export async function getCreditNotes(params?: GetCreditNotesParams): Promise<{
   return {
     data: parsed.rows.map((row) => mapApiToCreditNoteListItem(row)),
     meta: {
-      current_page: parsed.meta.current_page,
+      current_page: page,
       last_page: parsed.meta.last_page,
       limit: parsed.meta.limit,
       total: parsed.meta.total,
@@ -234,5 +235,38 @@ export function useCreditNotesList(
     queryKey: ["credit-notes", "list", params],
     queryFn: () => getCreditNotes(params),
     enabled,
+  });
+}
+
+export function useInfiniteCreditNotes(
+  params: Omit<GetCreditNotesParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["credit-notes", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      getCreditNotes({
+        ...params,
+        page: pageParam as number,
+      }),
+    enabled: enabled && params != null,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) => {
+      const page = lastPageParam as number;
+      if (!lastPage.data.length) return undefined;
+      const meta = lastPage.meta;
+      const last = Number(meta?.last_page) || 0;
+      const total = Number(meta?.total) || 0;
+      const limit = Number(meta?.limit) || 15;
+      const effectiveLastPage =
+        last > 0
+          ? last
+          : total > 0 && limit > 0
+            ? Math.ceil(total / limit)
+            : page;
+      if (page >= effectiveLastPage) return undefined;
+      return page + 1;
+    },
   });
 }
