@@ -71,6 +71,15 @@ export interface QuotesPageMeta {
   total: number
 }
 
+const quoteQueryKeys = {
+  detailPrefix: ['quotes', 'detail'] as const,
+  detail: (tenant: string, uuid: string | undefined) =>
+    ['quotes', 'detail', tenant, uuid] as const,
+  infinitePrefix: ['quotes', 'infinite'] as const,
+  infinite: (params: GetQuotesParams | undefined) =>
+    ['quotes', 'infinite', params] as const,
+}
+
 function getAuthApiBase(): string {
   const base =
     (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_URL) ||
@@ -177,7 +186,7 @@ export function useQuoteDetail(
   options?: { enabled?: boolean },
 ) {
   return useQuery({
-    queryKey: ['quotes', 'detail', tenant, uuid],
+    queryKey: quoteQueryKeys.detail(tenant, uuid),
     queryFn: () => fetchQuoteDetail(tenant, uuid!),
     enabled: !!tenant && !!uuid && options?.enabled !== false,
     retry: false,
@@ -240,8 +249,15 @@ export function useApproveQuote() {
     mutationFn: ({ uuid, formData }: { uuid: string; formData: FormData }) =>
       approveQuoteApi(uuid, formData),
     onSuccess: (_data, { uuid }) => {
-      void queryClient.invalidateQueries({ queryKey: ['quotes', 'detail', uuid] })
-      void queryClient.invalidateQueries({ queryKey: ['quotes', 'infinite'] })
+      const tenant = getAuthTenant()
+      void queryClient.invalidateQueries({
+        queryKey: tenant
+          ? quoteQueryKeys.detail(tenant, uuid)
+          : quoteQueryKeys.detailPrefix,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: quoteQueryKeys.infinitePrefix,
+      })
     },
   })
 }
@@ -260,8 +276,15 @@ export function useRequestQuoteChanges() {
     mutationFn: ({ uuid, formData }: { uuid: string; formData: FormData }) =>
       requestQuoteChangesApi(uuid, formData),
     onSuccess: (_data, { uuid }) => {
-      void queryClient.invalidateQueries({ queryKey: ['quotes', 'detail', uuid] })
-      void queryClient.invalidateQueries({ queryKey: ['quotes', 'infinite'] })
+      const tenant = getAuthTenant()
+      void queryClient.invalidateQueries({
+        queryKey: tenant
+          ? quoteQueryKeys.detail(tenant, uuid)
+          : quoteQueryKeys.detailPrefix,
+      })
+      void queryClient.invalidateQueries({
+        queryKey: quoteQueryKeys.infinitePrefix,
+      })
     },
   })
 }
@@ -272,7 +295,7 @@ export function useQuotes(
 ) {
   const enabled = options?.enabled !== false
   return useInfiniteQuery({
-    queryKey: ['quotes', 'infinite', params],
+    queryKey: quoteQueryKeys.infinite(params),
     queryFn: ({ pageParam }) =>
       fetchQuotesPage(pageParam as number, params),
     enabled: enabled && params != null,
