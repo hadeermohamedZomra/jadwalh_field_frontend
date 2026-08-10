@@ -313,6 +313,9 @@ const publicFormSubmitUrl = (uuid: string) => `${publicFormsUrl(uuid)}/submit`;
 export interface PublicFormSubmissionPayload {
   answers: Record<string, unknown>;
   postal_code?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  location_address?: string | null;
 }
 
 export const publicFormsService = {

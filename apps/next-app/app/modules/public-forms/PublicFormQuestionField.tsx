@@ -9,15 +9,18 @@ import {
   SyncfusionSwitch,
   mapCountriesToPhoneOptions,
 } from "@jadwalh-field/ui";
-import { FileUpload, type UploadedFile } from "@/components/shared/FileUpload";
-import { useCountries } from "@/services/auth-service";
-import type { HydratedBuilderQuestion } from "../settings/components/requestsBookings/form-builder-hydrate";
-import { FormQuestionType } from "../settings/components/requestsBookings/form-question-type-enum";
-import { resolveAddressFieldEntries } from "../settings/components/requestsBookings/form-builder-address-settings";
+import { FileUpload, type UploadedFile } from "@/app/components/FileUpload";
+import { useCountries } from "@/app/services/countries-service";
+import type { HydratedBuilderQuestion } from "@/app/modules/form-builder-shared/form-builder-hydrate";
+import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
+import {
+  resolveAddressFieldEntries,
+  type AddressFieldKeyValue,
+} from "@/app/modules/form-builder-shared/form-builder-address-settings";
 import {
   LiveDropdownMultiField,
   LiveDropdownSingleField,
-} from "../settings/components/requestsBookings/FormBuilderDropdownFields";
+} from "@/app/modules/form-builder-shared/FormBuilderDropdownFields";
 import {
   PublicProductsField,
   type PublicProductsFieldProps,
@@ -32,6 +35,8 @@ import type {
   PublicAnswer,
   PublicEmailValue,
   PublicPhoneValue,
+  PublicBookingValue,
+  PublicProductSelection,
 } from "./public-form-values";
 
 const IMAGE_MAX_FILES = 10;
@@ -272,7 +277,7 @@ export function PublicFormQuestionField({
     }
 
     case FormQuestionType.UploadImages: {
-      const files = Array.isArray(value) ? (value as UploadedFile[]) : [];
+      const files = Array.isArray(value) ? (value as unknown as UploadedFile[]) : [];
       const uploadSettings =
         question.settings && typeof question.settings === "object"
           ? (question.settings as Record<string, unknown>)
@@ -313,7 +318,9 @@ export function PublicFormQuestionField({
       return (
         <PublicProductsField
           question={question}
-          value={Array.isArray(value) ? value : []}
+          value={
+            Array.isArray(value) ? (value as PublicProductSelection[]) : []
+          }
           onChange={onChange as PublicProductsFieldProps["onChange"]}
         />
       );
@@ -323,7 +330,7 @@ export function PublicFormQuestionField({
       return (
         <PublicBookingField
           question={question}
-          value={value}
+          value={(value as PublicBookingValue | null) ?? null}
           onChange={onChange as PublicBookingFieldProps["onChange"]}
         />
       );
@@ -437,7 +444,7 @@ function ControlledAddressField({
   const provinceKey = fieldKeys.includes("province");
   const postalKey = fieldKeys.includes("postal_code");
 
-  const renderField = (key: string) => {
+  const renderField = (key: AddressFieldKeyValue) => {
     const entry = entries.find((item) => item.key === key);
     const cfg = ADDRESS_FIELD_LABELS[key] ?? {
       labelKey: "settings.requestsBookings.preview.shortAddressLabel",

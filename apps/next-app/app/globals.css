@@ -4,6 +4,10 @@
 @import "./providers/toastProvider.css";
 @source "../../../packages/ui";
 
+.pac-container {
+  z-index: 100002 !important;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

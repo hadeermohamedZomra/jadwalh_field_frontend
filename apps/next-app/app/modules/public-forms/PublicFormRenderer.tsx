@@ -1,15 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
-import { useSubmitPublicForm } from "@/services/forms-service";
+import { SyncfusionButton } from "@jadwalh-field/ui";
+import { FormBuilderPreviewPostalCodeStep } from "@/app/modules/form-builder-shared/FormBuilderPreviewPostalCodeStep";
+import type { PinnedLocation } from "@/app/modules/form-builder-shared/LocationPinMap";
+import { normalizeFormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
+import { useSubmitPublicForm } from "@/app/services/public-form-service";
 import type {
   HydratedBuilderQuestion,
   HydratedBuilderSection,
   HydratedFormData,
-} from "../settings/components/requestsBookings/form-builder-hydrate";
-import { FormBuilderConfirmationPreview } from "../settings/components/requestsBookings/FormBuilderConfirmationPreview";
-import { hasConfirmationRedirect } from "../settings/components/requestsBookings/form-builder-confirmation";
-import { FormQuestionType } from "../settings/components/requestsBookings/form-question-type-enum";
+} from "@/app/modules/form-builder-shared/form-builder-hydrate";
+import { FormBuilderConfirmationPreview } from "@/app/modules/form-builder-shared/FormBuilderConfirmationPreview";
+import { hasConfirmationRedirect } from "@/app/modules/form-builder-shared/form-builder-confirmation";
+import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
 import { PublicFormQuestionField } from "./PublicFormQuestionField";
 import {
   defaultAnswerForQuestion,
@@ -26,7 +29,7 @@ export interface PublicFormRendererProps {
   showPostalCodeIntro: boolean;
 }
 
-const POSTAL_KEY = "__postal_code";
+const LOCATION_KEY = "__location_pin";
 
 function sectionsWithQuestions(all: HydratedBuilderSection[]) {
   return all.filter((section) => section.questions.length > 0);
@@ -52,10 +55,10 @@ export function PublicFormRenderer({
   showPostalCodeIntro,
 }: PublicFormRendererProps) {
   const intl = useIntl();
-  const contentRef = useRef<HTMLDivElement>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [pastPostalIntro, setPastPostalIntro] = useState(false);
-  const [postalCode, setPostalCode] = useState("");
+  const [pinnedLocation, setPinnedLocation] = useState<PinnedLocation | null>(null);
+  const [locationSearch, setLocationSearch] = useState("");
   const [answers, setAnswers] = useState<PublicFormAnswers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -123,8 +126,13 @@ export function PublicFormRenderer({
       : "settings.requestsBookings.previewNext";
 
   const scrollToTop = () => {
-    contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const showConfirmationPreview =
+    !submitted &&
+    !onPostalStep &&
+    (totalSteps === 0 || !formPagesEnabled || isLastQuestionStep);
 
   const validateQuestions = (questions: HydratedBuilderQuestion[]) => {
     const nextErrors: Record<string, string> = {};
@@ -160,8 +168,15 @@ export function PublicFormRenderer({
     submitMutation.mutate(
       {
         answers: answersPayload,
-        postal_code:
-          showPostalCodeIntro && postalCode.trim() ? postalCode.trim() : null,
+        postal_code: null,
+        latitude:
+          showPostalCodeIntro && pinnedLocation ? pinnedLocation.lat : null,
+        longitude:
+          showPostalCodeIntro && pinnedLocation ? pinnedLocation.lng : null,
+        location_address:
+          showPostalCodeIntro && locationSearch.trim()
+            ? locationSearch.trim()
+            : pinnedLocation?.address?.trim() || null,
       },
       {
         onSuccess: () => {
@@ -176,10 +191,10 @@ export function PublicFormRenderer({
 
   const handleNext = () => {
     if (onPostalStep) {
-      if (!postalCode.trim()) {
+      if (!pinnedLocation) {
         setErrors({
-          [POSTAL_KEY]: intl.formatMessage({
-            id: "settings.requestsBookings.fieldRequired",
+          [LOCATION_KEY]: intl.formatMessage({
+            id: "settings.requestsBookings.preview.locationRequired",
           }),
         });
         return;
@@ -225,9 +240,12 @@ export function PublicFormRenderer({
   const renderQuestion = (question: HydratedBuilderQuestion) => {
     const error = errors[question.id];
     return (
-      <div key={question.id} className="flex w-full min-w-0 flex-col gap-2">
+      <div
+        key={question.id}
+        className="flex w-full min-w-0 max-w-full flex-col gap-2 [&_.e-control-wrapper]:!max-w-full [&_.e-input-group]:!max-w-full [&_.syncfusion-field-radio-wrapper]:max-w-full"
+      >
         {question.questionTitle ? (
-          <p className="text-sm font-medium text-[#1E3A5F]">
+          <p className="mb-0 text-sm font-medium text-[#1E3A5F]">
             {question.questionTitle}
             {question.required ? (
               <span className="text-red-500 ms-0.5" aria-hidden>
@@ -248,21 +266,27 @@ export function PublicFormRenderer({
   };
 
   const renderSection = (section: HydratedBuilderSection) => (
-    <section key={section.id} className="flex flex-col gap-5 min-w-0 w-full">
-      {section.title ? (
-        <h2 className="text-base font-semibold text-[#1E3A5F]">{section.title}</h2>
-      ) : null}
-      <div className="flex flex-col gap-5 min-w-0 w-full">
+    <section key={section.id} className="flex w-full min-w-0 flex-col gap-5">
+      <h2 className="text-base font-semibold text-[#1E3A5F]">{section.title}</h2>
+      <div className="flex w-full min-w-0 flex-col gap-5">
         {section.questions.map((question, index) => {
-          const isFirstName =
-            question.type === FormQuestionType.FirstName;
+          const questionType = normalizeFormQuestionType(question.type);
           const nextQuestion = section.questions[index + 1];
-          const isLastNamePair =
-            isFirstName &&
-            nextQuestion &&
-            nextQuestion.type === FormQuestionType.LastName;
+          const nextQuestionType = nextQuestion
+            ? normalizeFormQuestionType(nextQuestion.type)
+            : null;
 
-          if (isLastNamePair) {
+          const isFirstNameLastNamePair =
+            questionType === FormQuestionType.FirstName &&
+            nextQuestionType === FormQuestionType.LastName;
+
+          const isLastNameInPair =
+            questionType === FormQuestionType.LastName &&
+            index > 0 &&
+            normalizeFormQuestionType(section.questions[index - 1].type) ===
+              FormQuestionType.FirstName;
+
+          if (isFirstNameLastNamePair && nextQuestion) {
             return (
               <div
                 key={`${question.id}-${nextQuestion.id}`}
@@ -274,11 +298,7 @@ export function PublicFormRenderer({
             );
           }
 
-          const isSecondInPair =
-            question.type === FormQuestionType.LastName &&
-            index > 0 &&
-            section.questions[index - 1].type === FormQuestionType.FirstName;
-          if (isSecondInPair) return null;
+          if (isLastNameInPair) return null;
 
           return renderQuestion(question);
         })}
@@ -287,10 +307,7 @@ export function PublicFormRenderer({
   );
 
   return (
-    <div
-      className="mx-auto flex w-full min-w-0 flex-col overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm"
-      style={{ maxWidth: "720px" }}
-    >
+    <div className="@container mx-auto w-full min-w-0 max-w-[720px] self-start overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm">
       <div className="border-b border-[#E5E7EB] px-6 pb-4 pt-8 text-center">
         <h1 className="text-xl font-semibold text-[#111827]">{formTitle}</h1>
         {showSectionStepDots ? (
@@ -306,7 +323,7 @@ export function PublicFormRenderer({
                 key={section.id}
                 role="tab"
                 aria-selected={index === safeStep}
-                className={`h-1.5 flex-1 max-w-[72px] rounded-full transition-colors ${
+                className={`h-1.5 max-w-[72px] flex-1 rounded-full transition-colors ${
                   index === safeStep ? "bg-[#1E3A5F]" : "bg-[#E5E7EB]"
                 }`}
               />
@@ -315,42 +332,30 @@ export function PublicFormRenderer({
         ) : null}
       </div>
 
-      <div ref={contentRef} className="flex w-full min-w-0 flex-col gap-8 overflow-y-auto px-6 py-6">
+      <div className="flex w-full min-w-0 flex-col gap-8 px-6 py-6">
         {submitted ? (
           <FormBuilderConfirmationPreview
             config={hydrated.confirmation}
             showSectionLabel={false}
           />
         ) : onPostalStep ? (
-          <div className="flex flex-col gap-2">
-            <div className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
-              <h2 className="m-0 text-base font-semibold text-[#1E3A5F]">
-                {intl.formatMessage({
-                  id: "settings.requestsBookings.preview.postalIntroTitle",
-                })}
-              </h2>
-              <SyncfusionInput
-                fullWidth
-                error={errors[POSTAL_KEY] != null}
-                value={postalCode}
-                change={(e: { value?: string }) => {
-                  setPostalCode(String(e.value ?? ""));
-                  setErrors((prev) => {
-                    if (!(POSTAL_KEY in prev)) return prev;
-                    const next = { ...prev };
-                    delete next[POSTAL_KEY];
-                    return next;
-                  });
-                }}
-                placeholder={intl.formatMessage({
-                  id: "settings.requestsBookings.preview.postalZipPlaceholder",
-                })}
-              />
-            </div>
-            {errors[POSTAL_KEY] ? (
-              <p className="text-sm text-red-600">{errors[POSTAL_KEY]}</p>
-            ) : null}
-          </div>
+          <FormBuilderPreviewPostalCodeStep
+            active={onPostalStep}
+            value={pinnedLocation}
+            onValueChange={(next) => {
+              setPinnedLocation(next);
+              setErrors((prev) => {
+                if (!(LOCATION_KEY in prev)) return prev;
+                const cleared = { ...prev };
+                delete cleared[LOCATION_KEY];
+                return cleared;
+              });
+            }}
+            searchText={locationSearch}
+            onSearchTextChange={setLocationSearch}
+            error={errors[LOCATION_KEY] != null}
+            errorMessage={errors[LOCATION_KEY] ?? null}
+          />
         ) : visibleSections.length === 0 ? (
           <p className="py-12 text-center text-sm text-[#9CA3AF]">
             {intl.formatMessage({
@@ -360,15 +365,29 @@ export function PublicFormRenderer({
         ) : (
           visibleSections.map(renderSection)
         )}
+
+        {showConfirmationPreview ? (
+          <div className="flex w-full min-w-0 flex-col gap-3 border-t border-[#E5E7EB] pt-2">
+            <p className="mb-0 text-center text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">
+              {intl.formatMessage({
+                id: "settings.requestsBookings.confirmation.afterSubmitLabel",
+              })}
+            </p>
+            <FormBuilderConfirmationPreview
+              config={hydrated.confirmation}
+              showSectionLabel={false}
+            />
+          </div>
+        ) : null}
       </div>
 
-      {showFooterNav ? (
-        <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] px-6 py-4">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.previewPoweredBy",
-            })}
-          </p>
+      <div className="flex items-center justify-between gap-4 border-t border-[#E5E7EB] px-6 py-4">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+          {intl.formatMessage({
+            id: "settings.requestsBookings.previewPoweredBy",
+          })}
+        </p>
+        {showFooterNav ? (
           <div className="flex items-center gap-2">
             {showBackButton ? (
               <SyncfusionButton
@@ -394,8 +413,8 @@ export function PublicFormRenderer({
               })}
             </SyncfusionButton>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </div>
   );
 }

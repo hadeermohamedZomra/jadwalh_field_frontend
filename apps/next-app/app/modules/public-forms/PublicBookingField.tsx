@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { getBrowserTimezone } from "@jadwalh-field/utils";
-import { useGetProfileData } from "@/services/client-service";
-import type { HydratedBuilderQuestion } from "../settings/components/requestsBookings/form-builder-hydrate";
+import { useGetProfileData } from "@/app/services/public-profile-service";
+import type { HydratedBuilderQuestion } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import type { PublicBookingValue } from "./public-form-values";
 
 export interface PublicBookingFieldProps {

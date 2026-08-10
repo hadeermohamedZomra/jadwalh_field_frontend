@@ -28,13 +28,47 @@ export interface ShareFormOptionsModalProps {
   onClose: () => void;
 }
 
-function buildPublicFormUrl(uuid: string): string {
-  if (typeof window === "undefined") return `/forms/${uuid}`;
-  return `${window.location.origin}/forms/${encodeURIComponent(uuid)}`;
+function getPublicFormOrigin(): string {
+  const configured = import.meta.env.VITE_PUBLIC_FORM_ORIGIN?.trim();
+  if (configured) return configured.replace(/\/$/, "");
+  if (typeof window !== "undefined" && window.location.origin) {
+    return window.location.origin;
+  }
+  return "";
 }
 
-function buildEmbedCode(shareUrl: string, uuid: string): string {
-  return `<div id="jadwalh-form-${uuid}"><iframe src="${shareUrl}" title="Jadwalh form" style="width:100%;min-height:720px;border:0;"></iframe></div>`;
+function buildPublicFormUrl(uuid: string): string {
+  const origin = getPublicFormOrigin();
+  if (!origin) return `/forms/${encodeURIComponent(uuid)}`;
+  return `${origin}/forms/${encodeURIComponent(uuid)}`;
+}
+
+function getEmbedAssetUrls(): { cssUrl: string; scriptUrl: string } {
+  const envCss = import.meta.env.VITE_FORM_EMBED_CSS_URL?.trim();
+  const envScript = import.meta.env.VITE_FORM_EMBED_SCRIPT_URL?.trim();
+  const origin = getPublicFormOrigin();
+  return {
+    cssUrl: envCss || (origin ? `${origin}/embed/form_embed.css` : "/embed/form_embed.css"),
+    scriptUrl:
+      envScript ||
+      (origin ? `${origin}/embed/form_embed_snippet.js` : "/embed/form_embed_snippet.js"),
+  };
+}
+
+function buildEmbedHostId(formUuid: string, formId: number): string {
+  return `${formUuid}-${formId}`;
+}
+
+function buildEmbedCode(
+  shareUrl: string,
+  formUuid: string,
+  formId: number,
+): string {
+  const embedId = buildEmbedHostId(formUuid, formId);
+  const { cssUrl, scriptUrl } = getEmbedAssetUrls();
+  return `<div id="${embedId}"></div>
+<link rel="stylesheet" href="${cssUrl}" media="screen" />
+<script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${shareUrl}"></script>`;
 }
 
 function withLeadSource(shareUrl: string, source: string): string {
@@ -50,13 +84,17 @@ export function ShareFormOptionsModal({
 }: ShareFormOptionsModalProps) {
   const intl = useIntl();
   const uuid = form?.uuid?.trim() || "";
+  const formId = form?.id;
   const shareUrl = useMemo(
     () => (uuid ? buildPublicFormUrl(uuid) : ""),
     [uuid],
   );
   const embedCode = useMemo(
-    () => (uuid && shareUrl ? buildEmbedCode(shareUrl, uuid) : ""),
-    [shareUrl, uuid],
+    () =>
+      uuid && shareUrl && formId != null
+        ? buildEmbedCode(shareUrl, uuid, formId)
+        : "",
+    [shareUrl, uuid, formId],
   );
 
   const copyText = useCallback(
@@ -177,13 +215,13 @@ export function ShareFormOptionsModal({
               id: "settings.requestsBookings.share.embedNote",
             })}
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <textarea
               readOnly
+              rows={5}
               value={embedCode}
               placeholder="—"
-              className="min-w-0 flex-1 truncate rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 font-mono text-[12px] text-[#374151] outline-none focus:border-[#4F46E5]"
-              style={{ height: "38px" }}
+              className="min-h-[120px] min-w-0 flex-1 resize-y rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 font-mono text-[11px] leading-relaxed text-[#374151] outline-none focus:border-[#4F46E5]"
               aria-label={intl.formatMessage({
                 id: "settings.requestsBookings.share.embedAria",
               })}

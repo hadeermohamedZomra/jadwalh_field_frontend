@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { productService } from "@/services/product-service";
-import { useGetProfileData } from "@/services/client-service";
-import { formatCurrency } from "@/modules/requests/components/addRequest/constants";
-import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
-import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
-import type { HydratedBuilderQuestion } from "../settings/components/requestsBookings/form-builder-hydrate";
+import { productService } from "@/app/services/product-public-service";
+import { useGetProfileData } from "@/app/services/public-profile-service";
+import { formatCurrency } from "@/app/utils/format-currency";
+import { formatAmountWithProfileCurrency } from "@/app/utils/profile-currency";
+import type { ProductServiceItemMapped } from "@/app/services/product-public-service";
+import type { HydratedBuilderQuestion } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import type {
   PublicProductSelection,
 } from "./public-form-values";
@@ -22,10 +22,13 @@ export interface PublicProductsFieldProps {
   onChange: (value: PublicProductSelection[]) => void;
 }
 
-function extractProductId(
-  product: { productId?: number; id?: number | string },
-): number | null {
-  const candidate = product.productId ?? (typeof product.id === "number" ? product.id : undefined);
+function extractProductId(product: unknown): number | null {
+  const record =
+    product && typeof product === "object"
+      ? (product as { productId?: number; id?: number | string })
+      : {};
+  const candidate =
+    record.productId ?? (typeof record.id === "number" ? record.id : undefined);
   const numericId = Number(candidate);
   return Number.isFinite(numericId) && numericId > 0 ? numericId : null;
 }
@@ -178,7 +181,7 @@ export function PublicProductsField({
 
             return (
               <div
-                key={product.id}
+                key={String(productId)}
                 className={`rounded-xl border px-3 py-3 transition ${
                   selected
                     ? "border-[#D5DCE5] bg-[#FBFCFD]"
@@ -190,18 +193,32 @@ export function PublicProductsField({
                     type="checkbox"
                     checked={selected}
                     onChange={() => toggleProduct(productId, !selected, min)}
-                    aria-label={productDisplayName(intl, resolved, product)}
+                    aria-label={productDisplayName(intl, resolved, {
+                      title: String((product as { title?: string }).title ?? ""),
+                      name: String((product as { name?: string }).name ?? ""),
+                    })}
                     className="mt-1 h-4 w-4 rounded border-[#4F46E5] accent-[#4F46E5] focus:ring-2 focus:ring-[#C7D2FE] focus:ring-offset-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[#111827]">
-                          {productDisplayName(intl, resolved, product)}
+                          {productDisplayName(intl, resolved, {
+                            title: String((product as { title?: string }).title ?? ""),
+                            name: String((product as { name?: string }).name ?? ""),
+                          })}
                         </p>
-                        {productDisplayDescription(resolved, product) ? (
+                        {productDisplayDescription(resolved, {
+                          description: String(
+                            (product as { description?: string }).description ?? "",
+                          ),
+                        }) ? (
                           <p className="mt-1 text-sm text-[#6B7280]">
-                            {productDisplayDescription(resolved, product)}
+                            {productDisplayDescription(resolved, {
+                              description: String(
+                                (product as { description?: string }).description ?? "",
+                              ),
+                            })}
                           </p>
                         ) : null}
                       </div>

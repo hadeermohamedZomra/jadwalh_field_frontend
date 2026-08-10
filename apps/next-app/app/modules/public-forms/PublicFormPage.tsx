@@ -1,7 +1,9 @@
+'use client'
+
 import { useIntl } from "react-intl";
-import { useParams } from "react-router-dom";
-import { useGetPublicForm } from "@/services/forms-service";
-import { hydrateFormFromDetail } from "../settings/components/requestsBookings/form-builder-hydrate";
+import { useParams } from "next/navigation";
+import { useGetPublicForm } from "@/app/services/public-form-service";
+import { hydrateFormFromDetail } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import { isBookingQuestionType } from "./public-form-values";
 import { PublicFormRenderer } from "./PublicFormRenderer";
 
@@ -12,7 +14,8 @@ function getErrorStatus(error: unknown): number | undefined {
 
 export function PublicFormPage() {
   const intl = useIntl();
-  const { uuid } = useParams<{ uuid: string }>();
+  const params = useParams<{ uuid: string }>();
+  const uuid = params?.uuid ?? "";
   const hasValidUuid = !!uuid && uuid.trim() !== "";
 
   const { data: form, isLoading, isError, error } = useGetPublicForm(
@@ -24,7 +27,7 @@ export function PublicFormPage() {
     return (
       <div
         className="flex w-full items-center justify-center bg-[#F9FAFB] px-6 text-sm text-[#6B7280]"
-        style={{ height: "var(--app-viewport-height)" }}
+        style={{ height: "100dvh" }}
       >
         <p className="max-w-md text-center">
           {intl.formatMessage({
@@ -39,7 +42,7 @@ export function PublicFormPage() {
     return (
       <div
         className="flex w-full items-center justify-center bg-[#F9FAFB] text-sm text-[#6B7280]"
-        style={{ height: "var(--app-viewport-height)" }}
+        style={{ height: "100dvh" }}
       >
         {intl.formatMessage({ id: "loading" })}
       </div>
@@ -51,11 +54,11 @@ export function PublicFormPage() {
 
   return (
     <div
-      className="flex w-full min-w-0 flex-col items-center overflow-y-auto bg-[#F9FAFB] py-8"
-      style={{ height: "var(--app-viewport-height)", maxHeight: "var(--app-viewport-height)" }}
+      className="flex min-h-0 min-w-0 w-full flex-1 items-start justify-center overflow-y-auto bg-[#F9FAFB] p-4 sm:p-6 md:p-10"
+      style={{ minHeight: "100dvh", maxHeight: "100dvh" }}
     >
       <PublicFormRenderer
-        formUuid={form.uuid ?? uuid!}
+        formUuid={form.uuid ?? uuid}
         formTitle={form.title}
         hydrated={hydrated}
         formPagesEnabled={form.form_pages_enabled === true}

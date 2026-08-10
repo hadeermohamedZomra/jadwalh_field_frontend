@@ -422,11 +422,6 @@ export const router = createBrowserRouter([
         path: '/user_confirmation/done',
         element: routeConfig.emailVerified.component,
       },
-      /* Public shared form – no auth required */
-      {
-        path: routeConfig.publicForm.path,
-        element: routeConfig.publicForm.component,
-      },
       {
         path: routeConfig.notFound.path,
         element: routeConfig.notFound.component,

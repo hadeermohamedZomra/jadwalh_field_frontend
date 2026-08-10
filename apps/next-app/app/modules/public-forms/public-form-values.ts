@@ -1,14 +1,14 @@
 import type { IntlShape } from "react-intl";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
-import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
-import type { UploadedFile } from "@/components/shared/FileUpload";
-import type { HydratedBuilderQuestion } from "../settings/components/requestsBookings/form-builder-hydrate";
+import { FORM_REGEX_VALIDATORS } from "@/app/constants/FormConstants";
+import type { UploadedFile } from "@/app/components/FileUpload";
+import type { HydratedBuilderQuestion } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import {
   AddressFieldKey,
   resolveAddressFieldEntries,
   type AddressFieldKeyValue,
-} from "../settings/components/requestsBookings/form-builder-address-settings";
-import { FormQuestionType } from "../settings/components/requestsBookings/form-question-type-enum";
+} from "@/app/modules/form-builder-shared/form-builder-address-settings";
+import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
 
 export interface PublicEmailValue {
   value: string;
@@ -49,7 +49,8 @@ export type PublicAnswer =
   | PublicAddressValue
   | PublicAreaValue
   | PublicProductSelection[]
-  | PublicBookingValue;
+  | PublicBookingValue
+  | UploadedFile[];
 
 export type PublicFormAnswers = Record<string, PublicAnswer>;
 
@@ -132,7 +133,9 @@ function isAnswerEmpty(question: HydratedBuilderQuestion, answer: PublicAnswer):
       );
     }
     case FormQuestionType.UploadImages: {
-      const files = Array.isArray(answer) ? (answer as UploadedFile[]) : [];
+      const files = Array.isArray(answer)
+        ? (answer as unknown as UploadedFile[])
+        : [];
       return files.length === 0;
     }
     default:
