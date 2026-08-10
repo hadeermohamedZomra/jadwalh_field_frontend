@@ -8,6 +8,40 @@ const defaultMemberListMeta = (): ServiceRequestsListResponse["meta"] => ({
 });
 
 /**
+ * Normalize Laravel-style pagination fields from a meta object or response root.
+ * Accepts `per_page` / string numbers; derives `last_page` from total/limit when missing.
+ */
+function parseMetaFromRecord(
+  m: Record<string, unknown>,
+  fallbackRowCount: number,
+): ServiceRequestsListResponse["meta"] {
+  const limit =
+    Number(m.limit ?? m.per_page ?? m.page_size) ||
+    Math.max(fallbackRowCount, 1) ||
+    15;
+  const total = Number(m.total) || fallbackRowCount;
+  const current_page = Number(m.current_page) || 1;
+  let last_page = Number(m.last_page) || 0;
+  if (last_page < 1 && total > 0 && limit > 0) {
+    last_page = Math.ceil(total / limit);
+  }
+  if (last_page < 1) {
+    last_page = 1;
+  }
+  return { current_page, last_page, limit, total };
+}
+
+function hasPaginationHints(o: Record<string, unknown>): boolean {
+  return (
+    o.current_page != null ||
+    o.last_page != null ||
+    o.total != null ||
+    o.per_page != null ||
+    o.limit != null
+  );
+}
+
+/**
  * Normalizes member index payloads: `{ service_requests | jobs | invoices }`, Laravel `{ data, meta }`,
  * or nested `{ data: { data, current_page, ... } }`.
  *
@@ -15,7 +49,13 @@ const defaultMemberListMeta = (): ServiceRequestsListResponse["meta"] => ({
  */
 export function parseMemberPaginatedList<T = ServiceRequestApi>(
   body: unknown,
-  namedListKey: "service_requests" | "jobs" | "invoices" | "quotes" | "credit_notes" | "receipt_vouchers",
+  namedListKey:
+    | "service_requests"
+    | "jobs"
+    | "invoices"
+    | "quotes"
+    | "credit_notes"
+    | "receipt_vouchers",
 ): {
   rows: T[];
   meta: ServiceRequestsListResponse["meta"];
@@ -46,6 +86,15 @@ export function parseMemberPaginatedList<T = ServiceRequestApi>(
   const named = o[namedListKey];
   if (Array.isArray(named)) {
     const rows = named as T[];
+    if (o.meta && typeof o.meta === "object" && !Array.isArray(o.meta)) {
+      return {
+        rows,
+        meta: parseMetaFromRecord(o.meta as Record<string, unknown>, rows.length),
+      };
+    }
+    if (hasPaginationHints(o)) {
+      return { rows, meta: parseMetaFromRecord(o, rows.length) };
+    }
     return {
       rows,
       meta: {
@@ -59,29 +108,14 @@ export function parseMemberPaginatedList<T = ServiceRequestApi>(
 
   if (Array.isArray(o.data)) {
     const rows = o.data as T[];
-    if (o.meta && typeof o.meta === "object") {
-      const m = o.meta as Record<string, unknown>;
+    if (o.meta && typeof o.meta === "object" && !Array.isArray(o.meta)) {
       return {
         rows,
-        meta: {
-          current_page: Number(m.current_page) || 1,
-          last_page: Number(m.last_page) || 1,
-          limit:
-            Number(m.limit ?? m.per_page ?? m.page_size) || 15,
-          total: Number(m.total) || rows.length,
-        },
+        meta: parseMetaFromRecord(o.meta as Record<string, unknown>, rows.length),
       };
     }
-    if (typeof o.current_page === "number") {
-      return {
-        rows,
-        meta: {
-          current_page: o.current_page,
-          last_page: Number(o.last_page) || 1,
-          limit: Number(o.limit) || 15,
-          total: Number(o.total) || rows.length,
-        },
-      };
+    if (hasPaginationHints(o)) {
+      return { rows, meta: parseMetaFromRecord(o, rows.length) };
     }
     return {
       rows,
@@ -99,21 +133,27 @@ export function parseMemberPaginatedList<T = ServiceRequestApi>(
     const inObj = inner as Record<string, unknown>;
     if (Array.isArray(inObj.data)) {
       const rows = inObj.data as T[];
-      const meta: ServiceRequestsListResponse["meta"] =
-        typeof inObj.current_page === "number"
-          ? {
-              current_page: inObj.current_page as number,
-              last_page: Number(inObj.last_page) || 1,
-              limit: Number(inObj.limit) || 15,
-              total: Number(inObj.total) || rows.length,
-            }
-          : {
-              current_page: 1,
-              last_page: 1,
-              limit: 15,
-              total: rows.length,
-            };
-      return { rows, meta };
+      if (inObj.meta && typeof inObj.meta === "object" && !Array.isArray(inObj.meta)) {
+        return {
+          rows,
+          meta: parseMetaFromRecord(
+            inObj.meta as Record<string, unknown>,
+            rows.length,
+          ),
+        };
+      }
+      if (hasPaginationHints(inObj)) {
+        return { rows, meta: parseMetaFromRecord(inObj, rows.length) };
+      }
+      return {
+        rows,
+        meta: {
+          current_page: 1,
+          last_page: 1,
+          limit: 15,
+          total: rows.length,
+        },
+      };
     }
   }
 
