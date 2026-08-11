@@ -134,6 +134,17 @@ export interface FormStructureSectionPayload {
 
 export interface FormStructurePayload {
   sections: FormStructureSectionPayload[];
+  title?: string;
+  type?: FormType;
+  description?: string | null;
+  form_pages_enabled?: boolean | null;
+  require_assessment_approval?: boolean | null;
+  service_area?: FormServiceAreaConfig | null;
+  efficient_scheduling?: FormEfficientSchedulingConfig | null;
+  booking_availability?: {
+    earliest_business_days?: number | null;
+    interval_minutes?: number | null;
+  } | null;
 }
 
 const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;
@@ -399,12 +410,19 @@ export function useCreateForm() {
 
 export function useUpdateFormStructure() {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...payload }: FormStructurePayload & { id: number | string }) =>
       formsService.updateStructure(id, payload),
 
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) || intl.formatMessage({ id: "auth.errorGeneric" }),
+      );
     },
   });
 }

@@ -7,10 +7,6 @@ import { FiPlus, FiLayout } from "react-icons/fi";
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 
-import { SyncfusionSwitch } from "@jadwalh-field/ui";
-
-import type { FormDetail } from "@/services/forms-service";
-
 import {
   FORM_BUILDER_CUSTOM_ITEMS,
   FORM_BUILDER_STANDARDIZED_ITEMS,
@@ -23,37 +19,50 @@ import { ADD_SECTION_DRAG_ID } from "./form-builder-dnd";
 
 import type { FormBuilderAddQuestionPayload } from "./form-builder-dnd";
 
+import {
+  FormBuilderSettingsTab,
+  type FormBuilderSettingsValues,
+} from "./FormBuilderSettingsTab";
+
 export type { FormBuilderAddQuestionPayload };
 
 type ManagePanelTab = "addQuestions" | "settings";
 
 interface FormBuilderManagePanelProps {
-  form: FormDetail;
   usedStandardizedTypes: Set<string>;
   disabledActionTypes: Set<string>;
   onAddSection: () => void;
   onAddQuestion: (payload: FormBuilderAddQuestionPayload) => void;
-  formPagesEnabled: boolean;
-  onFormPagesEnabledChange: (enabled: boolean) => void;
-  serviceAreaEnabled: boolean;
-  onServiceAreaEnabledChange: (enabled: boolean) => void;
+  settings: FormBuilderSettingsValues;
+  onSettingsChange: (patch: Partial<FormBuilderSettingsValues>) => void;
+  isBookingForm: boolean;
+  isAssessmentForm: boolean;
+  hasBookingQuestion: boolean;
+  onSetAsDefault: () => void;
+  setDefaultPending?: boolean;
   onEditServiceArea: () => void;
+  formUuid?: string | null;
+  formId: number;
   activeTab: ManagePanelTab;
   onActiveTabChange: (tab: ManagePanelTab) => void;
   className?: string;
 }
 
 export function FormBuilderManagePanel({
-  form,
   usedStandardizedTypes,
   disabledActionTypes,
   onAddSection,
   onAddQuestion,
-  formPagesEnabled,
-  onFormPagesEnabledChange,
-  serviceAreaEnabled,
-  onServiceAreaEnabledChange,
+  settings,
+  onSettingsChange,
+  isBookingForm,
+  isAssessmentForm,
+  hasBookingQuestion,
+  onSetAsDefault,
+  setDefaultPending,
   onEditServiceArea,
+  formUuid,
+  formId,
   activeTab,
   onActiveTabChange,
   className,
@@ -63,13 +72,13 @@ export function FormBuilderManagePanel({
   const tabClass = (tab: ManagePanelTab) =>
     `flex-1 pb-2.5 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
       activeTab === tab
-        ? "border-[#4F46E5] text-[#4F46E5]"
+        ? "border-[#15803D] text-[#15803D]"
         : "border-transparent text-[#6B7280] hover:text-[#111827]"
     }`;
 
   return (
     <aside
-      className={`flex w-full max-h-[42vh] shrink-0 flex-col overflow-hidden border-t border-[#E5E7EB] bg-white lg:max-h-none lg:w-[320px] lg:border-t-0 lg:border-s ${className ?? ""}`}
+      className={`flex w-full max-h-[42vh] shrink-0 flex-col overflow-hidden border-t border-[#E5E7EB] bg-white lg:max-h-none lg:w-[360px] lg:border-t-0 lg:border-s ${className ?? ""}`}
     >
       <div className="shrink-0 border-b border-[#E5E7EB] px-4 pt-4 pb-0">
         <h2 className="mb-3 text-base font-semibold text-[#111827]">
@@ -157,90 +166,18 @@ export function FormBuilderManagePanel({
           </PaletteSection>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-5">
-          <p className="text-xs text-[#6B7280] leading-relaxed m-0">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.confirmation.editOnCanvasHint",
-            })}
-          </p>
-
-          <SettingsRow
-            label={intl.formatMessage({
-              id: "settings.requestsBookings.formPagesToggle",
-            })}
-            hint={intl.formatMessage({
-              id: "settings.requestsBookings.formPagesHint",
-            })}
-            checked={formPagesEnabled}
-            onChange={onFormPagesEnabledChange}
-          />
-
-          {(form?.type === "job_booking" ||
-            form?.type === "assessment_booking") && (
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-[#374151]">
-                  {intl.formatMessage({
-                    id: "settings.requestsBookings.serviceAreaToggle",
-                  })}
-                </span>
-                <SyncfusionSwitch
-                  checked={serviceAreaEnabled}
-                  change={() => onServiceAreaEnabledChange(!serviceAreaEnabled)}
-                />
-              </div>
-              <p className="text-xs text-[#6B7280] leading-relaxed">
-                {intl.formatMessage({
-                  id: "settings.requestsBookings.serviceAreaDescription",
-                })}
-              </p>
-              {serviceAreaEnabled && (
-                <button
-                  type="button"
-                  onClick={onEditServiceArea}
-                  className="text-sm text-[#4F46E5] hover:underline text-start cursor-pointer mt-1"
-                >
-                  {intl.formatMessage({
-                    id: "settings.requestsBookings.editServiceArea",
-                  })}
-                </button>
-              )}
-            </div>
-          )}
-
-          {(form?.type === "job_booking" ||
-            form?.type === "assessment_booking") && (
-            <SettingsRow
-              label={intl.formatMessage({
-                id: "settings.requestsBookings.efficientSchedulingToggle",
-              })}
-              hint={intl.formatMessage({
-                id: "settings.requestsBookings.efficientSchedulingHint",
-              })}
-              checked={form?.efficient_scheduling_enabled ?? false}
-              disabled
-            />
-          )}
-
-          {form?.type === "assessment_booking" && (
-            <SettingsRow
-              label={intl.formatMessage({
-                id: "settings.requestsBookings.requireApprovalToggle",
-              })}
-              hint={intl.formatMessage({
-                id: "settings.requestsBookings.requireApprovalHint",
-              })}
-              checked={form?.require_assessment_approval ?? true}
-              disabled
-            />
-          )}
-
-          <p className="text-xs text-[#9CA3AF]">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.manageFormSettingsNote",
-            })}
-          </p>
-        </div>
+        <FormBuilderSettingsTab
+          values={settings}
+          onChange={onSettingsChange}
+          isBookingForm={isBookingForm}
+          isAssessmentForm={isAssessmentForm}
+          hasBookingQuestion={hasBookingQuestion}
+          onSetAsDefault={onSetAsDefault}
+          setDefaultPending={setDefaultPending}
+          onEditServiceArea={onEditServiceArea}
+          formUuid={formUuid}
+          formId={formId}
+        />
       )}
     </aside>
   );
@@ -356,34 +293,3 @@ function AddSectionButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-function SettingsRow({
-  label,
-  hint,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange?: (checked: boolean) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-[#374151]">{label}</span>
-
-        <SyncfusionSwitch
-          checked={checked}
-          disabled={disabled}
-          change={() => onChange?.(!checked)}
-        />
-      </div>
-
-      {hint ? (
-        <p className="text-xs text-[#6B7280] leading-relaxed">{hint}</p>
-      ) : null}
-    </div>
-  );
-}

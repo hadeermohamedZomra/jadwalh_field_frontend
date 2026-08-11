@@ -45,7 +45,7 @@ const APPLIES_KEY_BY_MODULE: Record<CustomFieldModuleId, string> = {
   quote: "allQuotes",
   job: "allJobs",
   invoice: "allInvoices",
-  team: "allTeam",
+  users: "allUsers",
 };
 
 type FormValues = {
@@ -368,7 +368,7 @@ export function NewCustomFieldModal({
     const valuesForPayload = {
       title: values.title,
       is_transferable:
-        moduleId === "team" ? false : values.is_transferable,
+        moduleId === "users" ? false : values.is_transferable,
       type: values.type,
       default_value: values.default_value,
       length: values.length,
@@ -497,7 +497,7 @@ export function NewCustomFieldModal({
                 )}
               />
 
-              {moduleId !== "team" && (
+              {moduleId !== "users" && (
                 <Controller
                   name="is_transferable"
                   control={control}

@@ -30,7 +30,7 @@ const MODULE_ORDER: CustomFieldModuleId[] = [
   "quote",
   "job",
   "invoice",
-  "team",
+  "users",
 ];
 
 function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
@@ -40,7 +40,7 @@ function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
     quote: emptyCustomFieldsByArchive(),
     job: emptyCustomFieldsByArchive(),
     invoice: emptyCustomFieldsByArchive(),
-    team: emptyCustomFieldsByArchive(),
+    users: emptyCustomFieldsByArchive(),
   };
 }
 

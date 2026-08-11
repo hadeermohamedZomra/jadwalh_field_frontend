@@ -4,7 +4,7 @@ export type CustomFieldModuleId =
   | "quote"
   | "job"
   | "invoice"
-  | "team";
+  | "users";
 
 /** PUT `/member/custom-fields/reorder` body. */
 export type CustomFieldsReorderPayload = {

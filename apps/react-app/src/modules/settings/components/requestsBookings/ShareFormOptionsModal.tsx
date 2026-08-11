@@ -11,6 +11,11 @@ import {
 import { Modal, SyncfusionButton } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import type { FormListItem } from "@/services/forms-service";
+import {
+  buildEmbedCode,
+  buildPublicFormUrl,
+  withLeadSource,
+} from "./form-share-links";
 
 const HELP_CENTER_URL = "https://help.jadwalh.com";
 const CLIENT_HUB_SETTINGS_PATH = "/settings/client-hub";
@@ -26,55 +31,6 @@ export interface ShareFormOptionsModalProps {
   isOpen: boolean;
   form: FormListItem | null;
   onClose: () => void;
-}
-
-function getPublicFormOrigin(): string {
-  const configured = import.meta.env.VITE_PUBLIC_FORM_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-  if (typeof window !== "undefined" && window.location.origin) {
-    return window.location.origin;
-  }
-  return "";
-}
-
-function buildPublicFormUrl(uuid: string): string {
-  const origin = getPublicFormOrigin();
-  if (!origin) return `/forms/${encodeURIComponent(uuid)}`;
-  return `${origin}/forms/${encodeURIComponent(uuid)}`;
-}
-
-function getEmbedAssetUrls(): { cssUrl: string; scriptUrl: string } {
-  const envCss = import.meta.env.VITE_FORM_EMBED_CSS_URL?.trim();
-  const envScript = import.meta.env.VITE_FORM_EMBED_SCRIPT_URL?.trim();
-  const origin = getPublicFormOrigin();
-  return {
-    cssUrl: envCss || (origin ? `${origin}/embed/form_embed.css` : "/embed/form_embed.css"),
-    scriptUrl:
-      envScript ||
-      (origin ? `${origin}/embed/form_embed_snippet.js` : "/embed/form_embed_snippet.js"),
-  };
-}
-
-function buildEmbedHostId(formUuid: string, formId: number): string {
-  return `${formUuid}-${formId}`;
-}
-
-function buildEmbedCode(
-  shareUrl: string,
-  formUuid: string,
-  formId: number,
-): string {
-  const embedId = buildEmbedHostId(formUuid, formId);
-  const { cssUrl, scriptUrl } = getEmbedAssetUrls();
-  return `<div id="${embedId}"></div>
-<link rel="stylesheet" href="${cssUrl}" media="screen" />
-<script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${shareUrl}"></script>`;
-}
-
-function withLeadSource(shareUrl: string, source: string): string {
-  const url = new URL(shareUrl);
-  url.searchParams.set("lead_source", source);
-  return url.toString();
 }
 
 export function ShareFormOptionsModal({

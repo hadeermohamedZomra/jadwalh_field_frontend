@@ -25,14 +25,20 @@ import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import {
-  // useUpdateForm,
+  useSetFormDefault,
   useUpdateFormStructure,
   type FormDetail,
+  type FormType,
   type FormStructurePayload,
   type FormStructureQuestionOptionPayload,
   type FormStructureQuestionPayload,
   type FormStructureSectionPayload,
 } from "@/services/forms-service";
+import {
+  buildEfficientSchedulingPayload,
+  resolveEfficientSchedulingMode,
+  type FormBuilderSettingsValues,
+} from "./FormBuilderSettingsTab";
 import {
   collectDisabledActionTypes,
   findPaletteItem,
@@ -161,16 +167,51 @@ export function FormBuilderPage({
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
   const updateFormStructure = useUpdateFormStructure();
-  // const updateFormMeta = useUpdateForm();
-  const [formPagesEnabled, setFormPagesEnabled] = useState(true);
+  const setFormDefault = useSetFormDefault();
+  const [settings, setSettings] = useState<FormBuilderSettingsValues>(() => ({
+    title: form.title ?? formTitle,
+    description: form.description ?? "",
+    formPagesEnabled: form.form_pages_enabled ?? true,
+    isDefault: form.is_default === true,
+    requireAssessmentApproval: form.require_assessment_approval ?? true,
+    serviceAreaEnabled: form.service_area?.is_enabled ?? form.service_area_enabled ?? false,
+    earliestBusinessDays: 1,
+    bookingIntervalMinutes: 30,
+    efficientSchedulingMode: resolveEfficientSchedulingMode(form.efficient_scheduling),
+    driveTimeMinutes: form.efficient_scheduling?.drive_time_minutes ?? 30,
+    fixedBufferMinutes:
+      form.efficient_scheduling?.buffer_minutes === 60 ? 60 : 30,
+  }));
 
   useEffect(() => {
-    if (form?.form_pages_enabled != null) {
-      setFormPagesEnabled(form.form_pages_enabled);
-    }
-  }, [form?.form_pages_enabled]);
+    setSettings((prev) => ({
+      ...prev,
+      title: form.title ?? formTitle,
+      description: form.description ?? "",
+      formPagesEnabled: form.form_pages_enabled ?? prev.formPagesEnabled,
+      isDefault: form.is_default === true,
+      requireAssessmentApproval:
+        form.require_assessment_approval ?? prev.requireAssessmentApproval,
+      serviceAreaEnabled:
+        form.service_area?.is_enabled ??
+        form.service_area_enabled ??
+        prev.serviceAreaEnabled,
+      efficientSchedulingMode: resolveEfficientSchedulingMode(
+        form.efficient_scheduling,
+      ),
+      driveTimeMinutes:
+        form.efficient_scheduling?.drive_time_minutes ?? prev.driveTimeMinutes,
+      fixedBufferMinutes:
+        form.efficient_scheduling?.buffer_minutes === 60 ? 60 : 30,
+    }));
+  }, [form, formTitle]);
 
-  const [serviceAreaEnabled, setServiceAreaEnabled] = useState(false);
+  const handleSettingsChange = useCallback(
+    (patch: Partial<FormBuilderSettingsValues>) => {
+      setSettings((prev) => ({ ...prev, ...patch }));
+    },
+    [],
+  );
   const [serviceAreaCenter, setServiceAreaCenter] =
     useState<ServiceAreaCenter>(SERVICE_AREA_DEFAULT_CENTER);
   const [serviceAreaRadiusKm, setServiceAreaRadiusKm] = useState(5);
@@ -183,10 +224,17 @@ export function FormBuilderPage({
   useEffect(() => {
     const sa = form?.service_area;
     if (sa == null) {
-      setServiceAreaEnabled(form?.service_area_enabled ?? false);
+      setSettings((prev) => ({
+        ...prev,
+        serviceAreaEnabled: form?.service_area_enabled ?? prev.serviceAreaEnabled,
+      }));
       return;
     }
-    setServiceAreaEnabled(sa.is_enabled ?? form?.service_area_enabled ?? false);
+    setSettings((prev) => ({
+      ...prev,
+      serviceAreaEnabled:
+        sa.is_enabled ?? form?.service_area_enabled ?? prev.serviceAreaEnabled,
+    }));
     if (sa.latitude != null && sa.longitude != null) {
       setServiceAreaCenter({ lat: sa.latitude, lng: sa.longitude });
     }
@@ -196,6 +244,9 @@ export function FormBuilderPage({
   }, [form?.service_area, form?.service_area_enabled]);
 
   const openServiceAreaPopup = useCallback(() => {
+    setSettings((prev) =>
+      prev.serviceAreaEnabled ? prev : { ...prev, serviceAreaEnabled: true },
+    );
     setZoneRadius(serviceAreaRadiusKm);
     setZoneCenter(serviceAreaCenter);
     setSearchLocation("");
@@ -710,6 +761,77 @@ export function FormBuilderPage({
       normalizeFormQuestionType(type) === FormQuestionType.AssessmentBooking
     );
   }, []);
+
+  const hasBookingQuestion = useMemo(
+    () =>
+      sections.some((section) =>
+        section.questions.some((question) =>
+          isBookingActionQuestionType(question.type),
+        ),
+      ),
+    [isBookingActionQuestionType, sections],
+  );
+
+  const hasAssessmentBookingQuestion = useMemo(
+    () =>
+      sections.some((section) =>
+        section.questions.some((question) =>
+          isAssessmentBookingQuestionType(question.type),
+        ),
+      ),
+    [isAssessmentBookingQuestionType, sections],
+  );
+
+  const effectiveIsBookingForm =
+    isAssessmentBookingForm || isJobBookingForm || hasBookingQuestion;
+  const effectiveIsAssessmentForm =
+    isAssessmentBookingForm || hasAssessmentBookingQuestion;
+
+  useEffect(() => {
+    if (!effectiveIsBookingForm) return;
+    setSettings((prev) =>
+      prev.formPagesEnabled ? prev : { ...prev, formPagesEnabled: true },
+    );
+  }, [effectiveIsBookingForm]);
+
+  useEffect(() => {
+    if (effectiveIsAssessmentForm) return;
+    setSettings((prev) =>
+      prev.requireAssessmentApproval
+        ? { ...prev, requireAssessmentApproval: false }
+        : prev,
+    );
+  }, [effectiveIsAssessmentForm]);
+
+  const resolvePersistedFormType = useCallback((): FormType => {
+    if (hasAssessmentBookingQuestion) return "assessment_booking";
+    if (
+      sections.some((section) =>
+        section.questions.some((question) => isJobBookingQuestionType(question.type)),
+      )
+    ) {
+      return "job_booking";
+    }
+    if (isAssessmentBookingForm || isJobBookingForm) {
+      return "request";
+    }
+    return form.type ?? "request";
+  }, [
+    form.type,
+    hasAssessmentBookingQuestion,
+    isAssessmentBookingForm,
+    isJobBookingForm,
+    isJobBookingQuestionType,
+    sections,
+  ]);
+
+  const handleSetAsDefault = useCallback(() => {
+    setFormDefault.mutate(formId, {
+      onSuccess: () => {
+        setSettings((prev) => ({ ...prev, isDefault: true }));
+      },
+    });
+  }, [formId, setFormDefault]);
 
   const removeSelectServiceAndDependentBooking = useCallback(
     (target: { sectionId: string; questionId?: string }) => {
@@ -1540,12 +1662,64 @@ export function FormBuilderPage({
       questions: [],
     });
 
-    return { sections: contentSections };
-  }, [confirmationMessage, confirmationSectionId, intl, sections]);
+    const persistedType = resolvePersistedFormType();
+    const formPagesEnabled =
+      persistedType === "request" ? settings.formPagesEnabled : true;
+    const requireApproval =
+      persistedType === "assessment_booking"
+        ? settings.requireAssessmentApproval
+        : false;
+
+    return {
+      sections: contentSections,
+      title: settings.title.trim().slice(0, 100),
+      type: persistedType,
+      description: settings.description.trim().slice(0, 500) || null,
+      form_pages_enabled: formPagesEnabled,
+      ...(persistedType === "assessment_booking" && {
+        require_assessment_approval: requireApproval,
+      }),
+      ...(persistedType !== "request" && {
+        service_area: {
+          is_enabled: settings.serviceAreaEnabled,
+          latitude: settings.serviceAreaEnabled ? serviceAreaCenter.lat : null,
+          longitude: settings.serviceAreaEnabled ? serviceAreaCenter.lng : null,
+          diameter_km: settings.serviceAreaEnabled
+            ? serviceAreaRadiusKm
+            : null,
+        },
+        efficient_scheduling: buildEfficientSchedulingPayload(settings),
+        booking_availability: {
+          earliest_business_days: settings.earliestBusinessDays,
+          interval_minutes: settings.bookingIntervalMinutes,
+        },
+      }),
+    };
+  }, [
+    confirmationMessage,
+    confirmationSectionId,
+    intl,
+    resolvePersistedFormType,
+    sections,
+    serviceAreaCenter,
+    serviceAreaRadiusKm,
+    settings,
+  ]);
 
   const handleSave = useCallback(() => {
     setSectionErrors({});
     setConfirmationErrors([]);
+
+    const trimmedTitle = settings.title.trim();
+    if (!trimmedTitle) {
+      toast.error(
+        intl.formatMessage({
+          id: "settings.requestsBookings.formTitleRequired",
+        }),
+      );
+      setManagePanelTab("settings");
+      return;
+    }
 
     const structureValidation = validateFormStructure(
       sections.map((s) => ({
@@ -1604,43 +1778,17 @@ export function FormBuilderPage({
       );
       return;
     }
-    updateFormStructure.mutate({ id: formId, ...buildStructurePayload() });
 
-    // if (form) {
-      // updateFormMeta.mutate({
-      //   id: formId,
-      //   title: form.title ?? "",
-      //   type: form.type ?? "job_booking",
-      //   description: form.description ?? null,
-      //   form_pages_enabled: formPagesEnabled,
-      //   ...(form.type !== "request" && {
-      //     service_area: {
-      //       is_enabled: serviceAreaEnabled,
-      //       latitude: serviceAreaEnabled ? serviceAreaCenter.lat : null,
-      //       longitude: serviceAreaEnabled ? serviceAreaCenter.lng : null,
-      //       diameter_km: serviceAreaEnabled ? serviceAreaRadiusKm : null,
-      //     },
-      //     efficient_scheduling: form.efficient_scheduling ?? null,
-      //   }),
-      //   ...(form.type === "assessment_booking" && {
-      //     require_assessment_approval: form.require_assessment_approval ?? true,
-      //   }),
-      // });
-    // }
+    updateFormStructure.mutate({ id: formId, ...buildStructurePayload() });
   }, [
     buildStructurePayload,
     confirmationMessage.redirectUrl,
     confirmationSectionId,
-    form,
     formId,
-    formPagesEnabled,
     hydratedFormId,
     intl,
     sections,
-    serviceAreaCenter,
-    serviceAreaEnabled,
-    serviceAreaRadiusKm,
-    // updateFormMeta,
+    settings.title,
     updateFormStructure,
   ]);
 
@@ -1710,7 +1858,7 @@ export function FormBuilderPage({
             {isRTL ? <FiArrowRight size={16} /> : <FiArrowLeft size={16} />}
           </button>
           <span className="min-w-0 truncate text-md font-medium text-[#111827]">
-            {formTitle}
+            {settings.title.trim() || formTitle}
           </span>
         </div>
 
@@ -1836,7 +1984,7 @@ export function FormBuilderPage({
                 <FormBuilderCanvasSkeleton viewMode={viewMode} />
               ) : (
                 <FormBuilderCanvas
-                  formTitle={formTitle}
+                  formTitle={settings.title.trim() || formTitle}
                   viewMode={viewMode}
                   sections={canvasSections}
                   questionSortIdsBySection={questionSortIdsBySection}
@@ -1873,16 +2021,20 @@ export function FormBuilderPage({
             </div>
 
             <FormBuilderManagePanel
-              form={form}
               usedStandardizedTypes={usedStandardizedTypes}
               disabledActionTypes={disabledActionTypes}
               onAddSection={() => addSection()}
               onAddQuestion={(payload) => addQuestionToSection(null, payload)}
-              formPagesEnabled={formPagesEnabled}
-              onFormPagesEnabledChange={setFormPagesEnabled}
-              serviceAreaEnabled={serviceAreaEnabled}
-              onServiceAreaEnabledChange={setServiceAreaEnabled}
+              settings={settings}
+              onSettingsChange={handleSettingsChange}
+              isBookingForm={effectiveIsBookingForm}
+              isAssessmentForm={effectiveIsAssessmentForm}
+              hasBookingQuestion={hasBookingQuestion}
+              onSetAsDefault={handleSetAsDefault}
+              setDefaultPending={setFormDefault.isPending}
               onEditServiceArea={openServiceAreaPopup}
+              formUuid={form.uuid}
+              formId={formId}
               activeTab={managePanelTab}
               onActiveTabChange={setManagePanelTab}
               className={viewMode === "mobile" ? "hidden" : undefined}
@@ -1943,10 +2095,16 @@ export function FormBuilderPage({
             }`}
           >
             <FormBuilderPublicPreview
-              key={formPagesEnabled ? "pages-on" : "pages-off"}
-              formTitle={formTitle}
+              key={
+                effectiveIsBookingForm || settings.formPagesEnabled
+                  ? "pages-on"
+                  : "pages-off"
+              }
+              formTitle={settings.title.trim() || formTitle}
               sections={canvasSections}
-              formPagesEnabled={formPagesEnabled}
+              formPagesEnabled={
+                effectiveIsBookingForm ? true : settings.formPagesEnabled
+              }
               viewMode={viewMode}
               confirmationMessage={confirmationMessage}
               showPostalCodeIntro

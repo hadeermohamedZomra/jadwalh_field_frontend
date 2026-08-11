@@ -936,7 +936,7 @@ function SortableSection({
         )}
       </div>
       {errors.length > 0 && (
-        <ul className="mt-2 mb-0 mx-3 list-none p-0 flex flex-col gap-1">
+        <ul className="mt-1 mb-0 mx-3 list-none p-0 flex flex-col gap-1">
           {errors.map((message, index) => (
             <li key={index} className="text-xs text-red-600 leading-relaxed">
               {message}
