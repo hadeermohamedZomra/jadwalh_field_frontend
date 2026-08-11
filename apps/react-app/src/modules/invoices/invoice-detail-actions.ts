@@ -1,4 +1,5 @@
 import { InvoiceListFilterStatusId } from "./invoice-list-filters";
+import { InvoiceRecordStatusKey } from "./invoice-status";
 import { resolveInvoiceListFilterStatusKey } from "./invoice-list-status";
 
 /**
@@ -38,75 +39,205 @@ export function getInvoiceActionSuccessMessageId(
   }
 }
 
-export function getInvoiceActionKeyForPrimaryAction(
-  actionId: InvoiceDetailPrimaryActionId,
-): InvoiceDetailActionKeyValue | null {
-  switch (actionId) {
-    case "collect_payment":
-      return InvoiceDetailActionKey.CollectPayment;
-    case "reopen_invoice":
-      return InvoiceDetailActionKey.ReopenInvoice;
-    case "unmark_bad_debt":
-      return InvoiceDetailActionKey.UnmarkBadDebt;
-    case "cancel_invoice":
-      return InvoiceDetailActionKey.CancelInvoice;
-    default:
-      return null;
-  }
+export type InvoiceDetailMoreActionId =
+  | "send_invoice"
+  | "create_similar"
+  | "download_pdf"
+  | "edit"
+  | "delete"
+  | "cancel_invoice"
+  | "collect_payment";
+
+export type InvoiceDetailPrimaryActionId =
+  | "collect_payment"
+  | "download_pdf"
+  | "create_similar";
+
+export interface InvoiceDetailActionConfig {
+  id: InvoiceDetailMoreActionId | InvoiceDetailPrimaryActionId;
+  labelKey: string;
 }
 
-/** Detail header action groups (`invoice_filter_enum` ids 1–8). */
-export type InvoiceDetailActionGroup =
+export interface InvoiceDetailPrimaryActionConfig
+  extends InvoiceDetailActionConfig {
+  id: InvoiceDetailPrimaryActionId;
+}
+
+export interface InvoiceDetailMoreActionConfig
+  extends InvoiceDetailActionConfig {
+  id: InvoiceDetailMoreActionId;
+}
+
+export interface InvoiceDetailActionGroup {
+  primaryAction: InvoiceDetailPrimaryActionConfig | null;
+  moreActions: InvoiceDetailMoreActionConfig[];
+}
+
+/** Detail header action groups (`invoice_status_enum` ids 1–6). */
+export type InvoiceDetailActionGroupKey =
   | "draft"
-  | "awaiting_payment"
   | "paid"
   | "bad_debt"
   | "verified"
-  | "canceled"
   | "partially_paid"
+  | "canceled"
+  | "awaiting_payment"
   | "unknown";
 
-export type InvoiceDetailPrimaryActionId =
-  | "send_invoice"
-  | "collect_payment"
-  | "reopen_invoice"
-  | "unmark_bad_debt"
-  | "cancel_invoice";
+function action(
+  id: InvoiceDetailMoreActionId | InvoiceDetailPrimaryActionId,
+  labelKey: string,
+): InvoiceDetailActionConfig {
+  return { id, labelKey };
+}
 
-export interface InvoiceDetailPrimaryActionConfig {
-  id: InvoiceDetailPrimaryActionId;
-  labelKey: string;
+const SEND_INVOICE = action(
+  "send_invoice",
+  "invoices.list.sendInvoice",
+) as InvoiceDetailMoreActionConfig;
+const CREATE_SIMILAR = action(
+  "create_similar",
+  "invoices.detail.createSimilar",
+) as InvoiceDetailMoreActionConfig;
+const DOWNLOAD_PDF = action(
+  "download_pdf",
+  "invoices.detail.downloadPdf",
+) as InvoiceDetailMoreActionConfig;
+const EDIT = action("edit", "invoices.detail.edit") as InvoiceDetailMoreActionConfig;
+const DELETE = action(
+  "delete",
+  "invoices.detail.delete",
+) as InvoiceDetailMoreActionConfig;
+const CANCEL_INVOICE = action(
+  "cancel_invoice",
+  "invoices.detail.cancelInvoice",
+) as InvoiceDetailMoreActionConfig;
+
+const COLLECT_PAYMENT_PRIMARY: InvoiceDetailPrimaryActionConfig = {
+  id: "collect_payment",
+  labelKey: "invoices.detail.collectPayment",
+};
+const DOWNLOAD_PDF_PRIMARY: InvoiceDetailPrimaryActionConfig = {
+  id: "download_pdf",
+  labelKey: "invoices.detail.downloadPdf",
+};
+const CREATE_SIMILAR_PRIMARY: InvoiceDetailPrimaryActionConfig = {
+  id: "create_similar",
+  labelKey: "invoices.detail.createSimilar",
+};
+
+const ACTION_GROUPS: Record<
+  InvoiceDetailActionGroupKey,
+  InvoiceDetailActionGroup
+> = {
+  draft: {
+    primaryAction: COLLECT_PAYMENT_PRIMARY,
+    moreActions: [
+      SEND_INVOICE,
+      CREATE_SIMILAR,
+      DOWNLOAD_PDF,
+      EDIT,
+      DELETE,
+    ],
+  },
+  paid: {
+    primaryAction: DOWNLOAD_PDF_PRIMARY,
+    moreActions: [SEND_INVOICE, CREATE_SIMILAR, CANCEL_INVOICE],
+  },
+  partially_paid: {
+    primaryAction: COLLECT_PAYMENT_PRIMARY,
+    moreActions: [
+      SEND_INVOICE,
+      CREATE_SIMILAR,
+      DOWNLOAD_PDF,
+      CANCEL_INVOICE,
+    ],
+  },
+  verified: {
+    primaryAction: COLLECT_PAYMENT_PRIMARY,
+    moreActions: [
+      SEND_INVOICE,
+      CREATE_SIMILAR,
+      DOWNLOAD_PDF,
+      CANCEL_INVOICE,
+    ],
+  },
+  canceled: {
+    primaryAction: CREATE_SIMILAR_PRIMARY,
+    moreActions: [SEND_INVOICE, DOWNLOAD_PDF],
+  },
+  bad_debt: {
+    primaryAction: null,
+    moreActions: [SEND_INVOICE, CREATE_SIMILAR, DOWNLOAD_PDF],
+  },
+  awaiting_payment: {
+    primaryAction: COLLECT_PAYMENT_PRIMARY,
+    moreActions: [
+      SEND_INVOICE,
+      CREATE_SIMILAR,
+      DOWNLOAD_PDF,
+      CANCEL_INVOICE,
+    ],
+  },
+  unknown: {
+    primaryAction: null,
+    moreActions: [],
+  },
+};
+
+export function getInvoiceActionKeyForPrimaryAction(
+  actionId: InvoiceDetailPrimaryActionId,
+): InvoiceDetailActionKeyValue | null {
+  if (actionId === "collect_payment") {
+    return InvoiceDetailActionKey.CollectPayment;
+  }
+  return null;
+}
+
+export function getInvoiceActionKeyForMoreAction(
+  actionId: InvoiceDetailMoreActionId,
+): InvoiceDetailActionKeyValue | null {
+  if (actionId === "collect_payment") {
+    return InvoiceDetailActionKey.CollectPayment;
+  }
+  return null;
 }
 
 export function listFilterStatusKeyToDetailActionGroup(
   listStatusKey: number,
-): InvoiceDetailActionGroup {
+): InvoiceDetailActionGroupKey {
   switch (listStatusKey) {
     case InvoiceListFilterStatusId.Draft:
+    case InvoiceRecordStatusKey.Draft:
       return "draft";
     case InvoiceListFilterStatusId.AwaitingPastDue:
     case InvoiceListFilterStatusId.AwaitingNotDue:
       return "awaiting_payment";
     case InvoiceListFilterStatusId.Paid:
+    case InvoiceRecordStatusKey.Paid:
       return "paid";
     case InvoiceListFilterStatusId.BadDebt:
+    case InvoiceRecordStatusKey.BadDebt:
       return "bad_debt";
-    case InvoiceListFilterStatusId.Canceled:
-      return "canceled";
-    case InvoiceListFilterStatusId.PartiallyPaid:
-      return "partially_paid";
     case InvoiceListFilterStatusId.Verified:
+    case InvoiceRecordStatusKey.Verified:
       return "verified";
+    case InvoiceListFilterStatusId.PartiallyPaid:
+    case InvoiceRecordStatusKey.PartiallyPaid:
+      return "partially_paid";
+    case InvoiceListFilterStatusId.Canceled:
+    case InvoiceRecordStatusKey.Canceled:
+      return "canceled";
     default:
       return "unknown";
   }
 }
 
-/** Maps invoice status (`invoice_filter_enum` ids) to header action group. */
+/** Maps invoice status (`invoice_status_enum` ids 1–6) to header action group. */
 export function resolveInvoiceDetailActionGroup(
   statusKey: number,
   statusLabel?: string,
-): InvoiceDetailActionGroup {
+): InvoiceDetailActionGroupKey {
   const listStatusKey = resolveInvoiceListFilterStatusKey({
     status_key: statusKey,
     status_value: statusLabel,
@@ -114,80 +245,44 @@ export function resolveInvoiceDetailActionGroup(
   return listFilterStatusKeyToDetailActionGroup(listStatusKey);
 }
 
+export function getInvoiceDetailActionGroup(
+  groupKey: InvoiceDetailActionGroupKey,
+): InvoiceDetailActionGroup {
+  return ACTION_GROUPS[groupKey] ?? ACTION_GROUPS.unknown;
+}
+
+export function filterInvoiceDetailMoreActions(
+  actions: InvoiceDetailMoreActionConfig[],
+  permissions: { canUpdate: boolean; canDelete: boolean },
+): InvoiceDetailMoreActionConfig[] {
+  return actions.filter((action) => {
+    switch (action.id) {
+      case "edit":
+      case "send_invoice":
+      case "create_similar":
+      case "download_pdf":
+      case "cancel_invoice":
+      case "collect_payment":
+        return permissions.canUpdate;
+      case "delete":
+        return permissions.canDelete;
+      default:
+        return false;
+    }
+  });
+}
+
+export function canShowInvoiceDetailPrimaryAction(
+  action: InvoiceDetailPrimaryActionConfig | null,
+  permissions: { canUpdate: boolean },
+): boolean {
+  if (action == null) return false;
+  return permissions.canUpdate;
+}
+
+/** @deprecated Use getInvoiceDetailActionGroup instead. */
 export function getInvoiceDetailPrimaryAction(
-  group: InvoiceDetailActionGroup,
+  group: InvoiceDetailActionGroupKey,
 ): InvoiceDetailPrimaryActionConfig | null {
-  switch (group) {
-    case "draft":
-      return {
-        id: "send_invoice",
-        labelKey: "invoices.list.sendInvoice",
-      };
-    case "awaiting_payment":
-      return {
-        id: "collect_payment",
-        labelKey: "invoices.detail.collectPayment",
-      };
-    case "paid":
-      return {
-        id: "reopen_invoice",
-        labelKey: "invoices.detail.reopenInvoice",
-      };
-    case "bad_debt":
-      return {
-        id: "unmark_bad_debt",
-        labelKey: "invoices.detail.unmarkBadDebt",
-      };
-    case "verified":
-      return {
-        id: "cancel_invoice",
-        labelKey: "invoices.detail.cancelInvoice",
-      };
-    case "partially_paid":
-      return {
-        id: "cancel_invoice",
-        labelKey: "invoices.detail.cancelInvoice",
-      };
-    default:
-      return null;
-  }
-}
-
-export function shouldShowSendInvoiceEmailInMoreMenu(
-  group: InvoiceDetailActionGroup,
-): boolean {
-  return group === "awaiting_payment" || group === "paid" || group === "partially_paid" || group === "verified";
-}
-
-/** Close invoice appears in the more menu for every known invoice status. */
-export function shouldShowCloseInvoiceInMoreMenu(
-  group: InvoiceDetailActionGroup,
-): boolean {
-  return (
-    group !== "unknown" &&
-    group !== "bad_debt" &&
-    group !== "paid" &&
-    group !== "partially_paid" &&
-    group !== "verified"
-  );
-}
-
-export function shouldShowDeleteOrEditInMoreMenu(
-  group: InvoiceDetailActionGroup,
-): boolean {
-  return (
-    group !== "unknown" &&
-    group !== "paid" &&
-    group !== "partially_paid" &&
-    group !== "verified"
-  );
-}
-
-export function shouldShowCancelInvoiceInMoreMenu(
-  group: InvoiceDetailActionGroup,
-): boolean {
-  return (
-    group !== "unknown" &&
-    (group === "paid" || group === "partially_paid" || group === "verified")
-  );
+  return getInvoiceDetailActionGroup(group).primaryAction;
 }

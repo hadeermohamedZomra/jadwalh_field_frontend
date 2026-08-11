@@ -3,6 +3,7 @@ import {
   useEffect,
   useCallback,
   useRef,
+  useMemo,
 } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate, useParams, useBlocker } from "react-router-dom";
@@ -47,6 +48,13 @@ import { WorkingHoursSection } from "./sections/WorkingHoursSection";
 import { PermissionsSection } from "./sections/PermissionsSection";
 import { CommunicationsSection } from "./sections/CommunicationsSection";
 import { ConfirmationModals } from "./sections/ConfirmationModals";
+import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
+import {
+  applyCustomFieldFormValues,
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+} from "@/modules/customFields/form/customFieldFormValues";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import type {
   AddMemberFormData,
   MemberSchedule,
@@ -85,6 +93,7 @@ export function AddMemberForm() {
       reassign_invoice_reminders: false,
       surveys_opt_in: false,
       invitation_language: "2",
+      custom_fields: {},
     },
   });
 
@@ -138,6 +147,22 @@ export function AddMemberForm() {
     isEditMode ? memberId : null,
   );
 
+  const { data: teamCustomFieldsData, isPending: isTeamCustomFieldsPending } =
+    useGetCustomFieldsByModule("team");
+
+  const teamCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(teamCustomFieldsData),
+    [teamCustomFieldsData],
+  );
+  const initialTeamCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(
+        teamCustomFieldDefinitions,
+        isEditMode ? memberData?.custom_fields : undefined,
+      ),
+    [teamCustomFieldDefinitions, isEditMode, memberData?.custom_fields],
+  );
+
   const [schedule, setSchedule] = useState<MemberSchedule>(
     DEFAULT_MEMBER_SCHEDULE,
   );
@@ -165,6 +190,7 @@ export function AddMemberForm() {
   // Hydrate form with fetched member data (including schedule)
   useEffect(() => {
     if (memberData && !isFormHydrated) {
+      if (isTeamCustomFieldsPending) return;
       const hasSchedule = isValidApiSchedule(memberData.schedules);
       const memberSchedule = hasSchedule
         ? apiScheduleToLocal(memberData.schedules)
@@ -192,13 +218,21 @@ export function AddMemberForm() {
           !!memberData.reassign_incomplete_invoice_reminders,
         surveys_opt_in: !!memberData.survey,
         invitation_language: String(memberData.invitation_language_key),
+        custom_fields: initialTeamCustomFields,
       });
       setSchedule(memberSchedule);
       setPhotoPreview(memberData.image_url ?? null);
       setIsFormHydrated(true);
       if (hasSchedule) setIsScheduleHydrated(true);
     }
-  }, [memberData, isFormHydrated, reset, defaultCountryCode]);
+  }, [
+    memberData,
+    isFormHydrated,
+    reset,
+    defaultCountryCode,
+    isTeamCustomFieldsPending,
+    initialTeamCustomFields,
+  ]);
 
   // Fallback: hydrate schedule from separate endpoint if not already done
   useEffect(() => {
@@ -209,6 +243,22 @@ export function AddMemberForm() {
       setIsScheduleHydrated(true);
     }
   }, [apiSchedule, isScheduleHydrated, setValue]);
+
+  // Apply team custom field defaults once the module definitions load
+  useEffect(() => {
+    if (isEditMode) return;
+    applyCustomFieldFormValues(
+      setValue,
+      "custom_fields",
+      teamCustomFieldDefinitions,
+      initialTeamCustomFields,
+    );
+  }, [
+    isEditMode,
+    setValue,
+    teamCustomFieldDefinitions,
+    initialTeamCustomFields,
+  ]);
 
   // Enable blocker once form is hydrated (so hasUnsavedChanges can be true)
   useEffect(() => {
@@ -266,9 +316,16 @@ export function AddMemberForm() {
   };
 
   const onSubmit = (data: AddMemberFormData) => {
+    const customFieldDtoOptions = {
+      customFieldDefinitions: teamCustomFieldDefinitions,
+      customFieldValues: data.custom_fields,
+    };
     if (isEditMode && memberId) {
       editMemberMutation.mutate(
-        { id: memberId, dto: buildEditDto(data, isPhotoRemoved) },
+        {
+          id: memberId,
+          dto: buildEditDto(data, isPhotoRemoved, customFieldDtoOptions),
+        },
         {
           onSuccess: () => {
             saveScheduleAndNavigate(memberId, schedule, () => goBack(true));
@@ -277,7 +334,7 @@ export function AddMemberForm() {
         },
       );
     } else {
-      addMemberMutation.mutate(buildAddDto(data), {
+      addMemberMutation.mutate(buildAddDto(data, customFieldDtoOptions), {
         onSuccess: (response: any) => {
           const newId = response?.data?.id;
           if (newId) {
@@ -292,7 +349,12 @@ export function AddMemberForm() {
   };
 
   const onSubmitAndCreateAnother = (data: AddMemberFormData) => {
-    addMemberMutation.mutate(buildAddDto(data), {
+    addMemberMutation.mutate(
+      buildAddDto(data, {
+        customFieldDefinitions: teamCustomFieldDefinitions,
+        customFieldValues: data.custom_fields,
+      }),
+      {
       onSuccess: (response: any) => {
         const newId = response?.data?.id;
         if (newId) {
@@ -314,6 +376,7 @@ export function AddMemberForm() {
           reassign_invoice_reminders: false,
           surveys_opt_in: false,
           invitation_language: "2" as string,
+          custom_fields: initialTeamCustomFields,
         });
         setSchedule(DEFAULT_MEMBER_SCHEDULE);
         setPhotoPreview(null);
@@ -685,6 +748,27 @@ export function AddMemberForm() {
               </div>
               <CommunicationsSection isOwner={isOwner} />
             </div>
+
+            {/* Custom fields */}
+            {teamCustomFieldDefinitions.length > 0 && (
+              <div
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
+              >
+                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] h-[60px]">
+                  <h2 className="text-lg text-foreground">
+                    {formatMessage({
+                      id: "addMember.customFields.sectionTitle",
+                    })}
+                  </h2>
+                </div>
+                <div className="px-6 py-4 flex flex-col gap-5">
+                  <CustomFieldsRenderer
+                    control={control}
+                    fields={teamCustomFieldDefinitions}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

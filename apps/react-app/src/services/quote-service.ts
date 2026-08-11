@@ -609,7 +609,9 @@ async function getQuotes(params?: GetQuotesParams): Promise<{
 
 export function useInfiniteQuotes(
   params: Omit<GetQuotesParams, "page"> | undefined,
+  options?: { enabled?: boolean },
 ) {
+  const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["quotes", "infinite", params],
     queryFn: ({ pageParam }) =>
@@ -617,6 +619,7 @@ export function useInfiniteQuotes(
         ...params,
         page: pageParam as number,
       }),
+    enabled: enabled && params != null,
     initialPageParam: 1,
     getNextPageParam: (lastPage, _allPages, lastPageParam) => {
       const page = lastPageParam as number

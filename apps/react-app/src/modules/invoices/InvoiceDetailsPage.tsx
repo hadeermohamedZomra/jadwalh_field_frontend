@@ -181,6 +181,23 @@ export function InvoiceDetailsPage() {
     navigate(`/invoices/${numericId}/edit`, { state: { invoice } });
   }, [navigate, numericId, invoice]);
 
+  const handleCreateSimilar = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    navigate(`/invoices/new?source_invoice_id=${numericId}`);
+  }, [navigate, numericId]);
+
+  const handleDownloadPdf = useCallback(() => {
+    const pdfUrl =
+      invoice?.pdf?.url?.trim() || buildInvoicePdfPreviewUrl(numericId);
+    if (!pdfUrl) {
+      toast.warn(
+        intl.formatMessage({ id: "invoices.detail.downloadPdfComingSoon" }),
+      );
+      return;
+    }
+    window.open(pdfUrl, "_blank", "noopener,noreferrer");
+  }, [invoice?.pdf?.url, intl, numericId]);
+
   const handleDeleteConfirm = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
     skipViewFetchRef.current = true;
@@ -464,6 +481,8 @@ export function InvoiceDetailsPage() {
               onDelete={() => setShowDeleteConfirm(true)}
               onSendInvoice={() => void attemptOpenSendEmailModal()}
               onCancelInvoice={handleCancelInvoice}
+              onCreateSimilar={handleCreateSimilar}
+              onDownloadPdf={handleDownloadPdf}
               isSendPending={sendInvoiceMutation.isPending}
             />
           </div>

@@ -7,6 +7,7 @@ import {
   SyncfusionButton,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import {
   useGetForms,
   useDeleteForm,
@@ -15,12 +16,14 @@ import {
   type FormListItem,
 } from "@/services/forms-service";
 import { CreateFormWizard } from "./CreateFormWizard";
+import { ShareFormOptionsModal } from "./ShareFormOptionsModal";
 
 export default function RequestsBookingsFormList() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [createStep, setCreateStep] = useState<"step1" | null>(null);
   const [deletingForm, setDeletingForm] = useState<FormListItem | null>(null);
+  const [sharingForm, setSharingForm] = useState<FormListItem | null>(null);
 
   const { data: forms = [], isLoading } = useGetForms();
   const deleteMutation = useDeleteForm();
@@ -44,6 +47,18 @@ export default function RequestsBookingsFormList() {
 
   const handleToggleActive = (form: FormListItem) => {
     toggleActiveMutation.mutate(form.id);
+  };
+
+  const handleShare = (form: FormListItem) => {
+    if (!form.uuid?.trim()) {
+      toast.warn(
+        intl.formatMessage({
+          id: "settings.requestsBookings.share.unavailable",
+        }),
+      );
+      return;
+    }
+    setSharingForm(form);
   };
 
   const togglingFormId =
@@ -102,6 +117,7 @@ export default function RequestsBookingsFormList() {
                     key={form.id}
                     form={form}
                     onEdit={() => openFormBuilder(form.id, form.title)}
+                    onShare={() => handleShare(form)}
                     onSetDefault={() => handleSetDefault(form)}
                     onDelete={() => setDeletingForm(form)}
                     onToggleActive={() => handleToggleActive(form)}
@@ -113,6 +129,12 @@ export default function RequestsBookingsFormList() {
           </div>
         </div>
       </div>
+
+      <ShareFormOptionsModal
+        isOpen={!!sharingForm}
+        form={sharingForm}
+        onClose={() => setSharingForm(null)}
+      />
 
       <DeleteConfirmationModal
         isOpen={!!deletingForm}
@@ -132,6 +154,7 @@ export default function RequestsBookingsFormList() {
 interface FormCardProps {
   form: FormListItem;
   onEdit: () => void;
+  onShare: () => void;
   onSetDefault: () => void;
   onDelete: () => void;
   onToggleActive: () => void;
@@ -201,6 +224,7 @@ function FormsListSkeleton() {
 function FormCard({
   form,
   onEdit,
+  onShare,
   onSetDefault,
   onDelete,
   onToggleActive,
@@ -265,6 +289,13 @@ function FormCard({
                 className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
                 {intl.formatMessage({ id: "settings.requestsBookings.edit" })}
+              </button>
+
+              <button
+                onClick={() => { close(); onShare(); }}
+                className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
+              >
+                {intl.formatMessage({ id: "settings.requestsBookings.share" })}
               </button>
 
               {!form.is_default && (

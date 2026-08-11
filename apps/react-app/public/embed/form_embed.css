@@ -1,0 +1,14 @@
+/* Jadwalh public form embed — host page chrome */
+#jadwalh-form-embed-root,
+[id^="jadwalh-form-"],
+div[id*="-"][id$="-embed"] {
+  width: 100%;
+  max-width: 100%;
+}
+
+.jadwalh-form-embed iframe {
+  display: block;
+  width: 100%;
+  min-height: 720px;
+  border: 0;
+}

@@ -173,6 +173,8 @@ export interface BuildQuoteFormDataOptions {
   keepTemplateImageIds?: number[];
   /** When creating from a template: keep the template introduction image (`1`) or not (`0`). */
   keepIntroductionImage?: boolean;
+  /** Service request id when creating a quote from a service request (`POST …/quotes`). */
+  serviceRequestId?: string;
 }
 
 function appendNumericIdArray(
@@ -289,6 +291,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     keepIntroductionImage,
     clientView,
     productLines,
+    serviceRequestId,
   } = options;
   const formData = new FormData();
 
@@ -297,6 +300,10 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
 
   if (quoteTemplateId != null && quoteTemplateId > 0) {
     formData.append("quote_template_id", String(quoteTemplateId));
+  }
+
+  if (serviceRequestId != null) {
+    formData.append("service_request_id", serviceRequestId);
   }
 
   if (sourceId != null && sourceId > 0) {

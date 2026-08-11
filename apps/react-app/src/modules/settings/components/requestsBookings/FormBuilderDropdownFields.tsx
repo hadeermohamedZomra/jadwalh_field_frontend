@@ -110,12 +110,16 @@ export function ChoiceOptionsEditor({
 export function LiveDropdownSingleField({
   options,
   placeholder,
+  value: controlledValue,
+  onChange,
 }: {
   options: FormQuestionOption[];
   placeholder: string;
+  value?: string | undefined;
+  onChange?: (value: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState<string | undefined>();
+  const [internalValue, setInternalValue] = useState<string | undefined>();
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const openedAtRef = useRef(0);
@@ -124,6 +128,11 @@ export function LiveDropdownSingleField({
     [],
   );
 
+  const value = onChange ? controlledValue : internalValue;
+  const commitValue = (id: string) => {
+    if (onChange) onChange(id);
+    else setInternalValue(id);
+  };
   const selectedLabel = options.find((o) => o.id === value)?.label;
   const panelRect = useAnchoredDropdownPosition({
     enabled: open,
@@ -172,7 +181,7 @@ export function LiveDropdownSingleField({
                   role="option"
                   aria-selected={selected}
                   onClick={() => {
-                    setValue(opt.id);
+                    commitValue(opt.id);
                     setOpen(false);
                   }}
                   className={`flex w-full cursor-pointer items-center px-3 py-2 text-start text-sm border-0 bg-transparent hover:bg-[#F3F4F6] ${
@@ -223,13 +232,17 @@ const MULTI_DROPDOWN_OUTSIDE_GUARD_MS = 200;
 export function LiveDropdownMultiField({
   options,
   placeholder,
+  value: controlledValue,
+  onChange,
 }: {
   options: FormQuestionOption[];
   placeholder: string;
+  value?: string[];
+  onChange?: (ids: string[]) => void;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [internalSelectedIds, setInternalSelectedIds] = useState<string[]>([]);
   const anchorRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const openedAtRef = useRef(0);
@@ -238,6 +251,11 @@ export function LiveDropdownMultiField({
     [],
   );
 
+  const selectedIds = onChange ? controlledValue ?? [] : internalSelectedIds;
+  const commitSelectedIds = (ids: string[]) => {
+    if (onChange) onChange(ids);
+    else setInternalSelectedIds(ids);
+  };
   const allOptionsLabel = intl.formatMessage({
     id: "settings.requestsBookings.preview.allOptions",
   });
@@ -272,12 +290,13 @@ export function LiveDropdownMultiField({
   }, [open]);
 
   const setOptionChecked = (optionId: string, checked: boolean) => {
-    setSelectedIds((prev) => {
-      if (checked) {
-        return prev.includes(optionId) ? prev : [...prev, optionId];
-      }
-      return prev.filter((id) => id !== optionId);
-    });
+    commitSelectedIds(
+      checked
+        ? selectedIds.includes(optionId)
+          ? selectedIds
+          : [...selectedIds, optionId]
+        : selectedIds.filter((id) => id !== optionId),
+    );
   };
 
   const panel =

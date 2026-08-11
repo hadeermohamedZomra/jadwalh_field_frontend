@@ -285,9 +285,7 @@ function defaultTaxWireId(id: number | null | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function coerceTaxListArray(
-  listRaw: unknown,
-): Record<string, unknown>[] {
+function coerceTaxListArray(listRaw: unknown): Record<string, unknown>[] {
   if (Array.isArray(listRaw)) {
     return listRaw.filter((x) => x && typeof x === "object") as Record<
       string,
@@ -389,9 +387,7 @@ const TAX_RATE_FLOAT_DECIMALS = 4;
 /** Clamps to 0–100 and keeps up to 4 decimal places (e.g. 0.9 stays 0.9). */
 export function normalizeTaxRatePercentFloat(value: string | number): number {
   const n =
-    typeof value === "number"
-      ? value
-      : parseTaxRatePercentInput(String(value));
+    typeof value === "number" ? value : parseTaxRatePercentInput(String(value));
   if (!Number.isFinite(n)) return 0;
   const clamped = Math.min(100, Math.max(0, n));
   const factor = 10 ** TAX_RATE_FLOAT_DECIMALS;
@@ -441,7 +437,9 @@ export function combinedTaxGroupRatePercent(
 
   let sum = 0;
   for (const taxId of memberIds) {
-    const rate = rates.find((r) => r.id != null && Number(r.id) === Number(taxId));
+    const rate = rates.find(
+      (r) => r.id != null && Number(r.id) === Number(taxId),
+    );
     if (rate) sum += parseRatePercentString(rate.rate_percent);
   }
   return normalizeTaxRatePercentFloat(sum);
@@ -465,7 +463,8 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
   const tax_id = String(o.tax_id ?? "");
   const tax_id_name = String(o.tax_name ?? o.tax_id_name ?? "");
 
-  const { rates: tax_rates, groups: tax_groups } = parseTaxCatalogFromApiList(o);
+  const { rates: tax_rates, groups: tax_groups } =
+    parseTaxCatalogFromApiList(o);
   const default_tax_id = defaultTaxIdFromTaxLists(tax_rates, tax_groups);
 
   const taxSummary = buildCompanyProfileTaxPayload({
@@ -492,16 +491,22 @@ export function mapCompanyProfileSaveToWirePayload(
   const tax = data.tax;
 
   const companyProfileOut: Record<string, unknown> = {
-    company_name: cp.company_name,
+    company_name_en: cp.company_name_en,
+    company_name_ar: cp.company_name_ar ?? "",
     phone_country_code: cp.phone_country_code,
     phone_national_number: cp.phone_national_number,
     email: cp.email,
     cr_number: cp.cr_number,
-    address_title: cp.address_title,
-    street_1: cp.street_1,
-    city: cp.city,
-    province: cp.province,
+    address_title_en: cp.address_title_en,
+    address_title_ar: cp.address_title_ar ?? "",
+    street_1_en: cp.street_1_en,
+    street_1_ar: cp.street_1_ar ?? "",
+    city_en: cp.city_en,
+    city_ar: cp.city_ar ?? "",
+    province_en: cp.province_en,
+    province_ar: cp.province_ar ?? "",
     short_address: cp.short_address,
+    vat_number: cp.vat_number ?? "",
   };
   if (
     "is_short_address_verified" in cp &&
@@ -575,7 +580,8 @@ export function companyTaxFieldErrorsFromBackend(
 }
 
 /** @deprecated Use `companyTaxFieldErrorsFromBackend` */
-export const invoiceTaxFieldErrorsFromBackend = companyTaxFieldErrorsFromBackend;
+export const invoiceTaxFieldErrorsFromBackend =
+  companyTaxFieldErrorsFromBackend;
 
 export function hasCompanyTaxFieldErrors(
   errors: CompanyTaxFormFieldErrors,

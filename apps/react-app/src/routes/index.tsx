@@ -24,7 +24,6 @@ import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
 import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
-import { EmailVerifiedPage } from '../modules/auth/EmailVerifiedPage'
 
 export const router = createBrowserRouter([
   {

@@ -2,7 +2,12 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { FiCheckCircle } from "react-icons/fi";
 import type { CompanyFormData, FormErrors } from "../../types";
-import { Controller, useFormContext } from "react-hook-form";
+import {
+  Controller,
+  useFormContext,
+  type Path,
+  type RegisterOptions,
+} from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   SyncfusionInput,
@@ -25,6 +30,99 @@ interface CompanyDetailsTabProps {
 
 type CompanyProfileFormData = CompanyFormData;
 
+type CompanyFieldName = Path<CompanyProfileFormData>;
+
+type CompanyFieldRules = Omit<
+  RegisterOptions<CompanyProfileFormData, CompanyFieldName>,
+  "valueAsNumber" | "valueAsDate" | "setValueAs" | "disabled"
+>;
+
+interface BilingualFieldRowProps {
+  enName: CompanyFieldName;
+  arName: CompanyFieldName;
+  enLabel: string;
+  arLabel: string;
+  enPlaceholder?: string;
+  arPlaceholder?: string;
+  enRules?: CompanyFieldRules;
+  arRules?: CompanyFieldRules;
+}
+
+function BilingualFieldRow({
+  enName,
+  arName,
+  enLabel,
+  arLabel,
+  enPlaceholder,
+  arPlaceholder,
+  enRules,
+  arRules,
+}: BilingualFieldRowProps) {
+  const {
+    control,
+    clearErrors,
+    formState: { errors: formErrors },
+  } = useFormContext<CompanyProfileFormData>();
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+
+  return (
+    <div className={isMobile ? "flex flex-col gap-4" : "flex gap-2 w-full"}>
+      <div className={isMobile ? "w-full" : "w-1/2 min-w-0"}>
+        <Controller
+          name={enName}
+          control={control}
+          rules={enRules}
+          render={({ field }) => (
+            <SyncfusionInput
+              placeholder={enPlaceholder}
+              label={enLabel}
+              value={field.value}
+              change={(e: { value?: string }) =>
+                field.onChange((e as { value?: string })?.value ?? "")
+              }
+              focus={() => clearErrors(enName)}
+              error={!!formErrors[enName]}
+            />
+          )}
+        />
+        <ErrorMessage
+          errors={formErrors}
+          name={enName}
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-1" />
+          )}
+        />
+      </div>
+      <div className={isMobile ? "w-full" : "w-1/2 min-w-0"}>
+        <Controller
+          name={arName}
+          control={control}
+          rules={arRules}
+          render={({ field }) => (
+            <SyncfusionInput
+              placeholder={arPlaceholder}
+              label={arLabel}
+              value={field.value}
+              change={(e: { value?: string }) =>
+                field.onChange((e as { value?: string })?.value ?? "")
+              }
+              focus={() => clearErrors(arName)}
+              error={!!formErrors[arName]}
+            />
+          )}
+        />
+        <ErrorMessage
+          errors={formErrors}
+          name={arName}
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-1" />
+          )}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function CompanyDetailsTab({
   shortAddressValid = null,
   onShortAddressValidChange,
@@ -42,6 +140,62 @@ export function CompanyDetailsTab({
     getValues,
     setError,
   } = useFormContext<CompanyProfileFormData>();
+
+  const requiredRule = {
+    required: formatMessage({ id: "requiredField" }),
+  };
+
+  const companyNameEnRules = {
+    ...requiredRule,
+    minLength: {
+      value: 2,
+      message: formatMessage({ id: "validation.companyNameMin" }),
+    },
+    maxLength: {
+      value: 100,
+      message: formatMessage({ id: "validation.companyNameMax" }),
+    },
+  };
+
+  const companyNameArRules = {
+    ...requiredRule,
+    maxLength: {
+      value: 100,
+      message: formatMessage({ id: "validation.companyNameMax" }),
+    },
+  };
+
+  const addressTitleEnRules = {
+    ...requiredRule,
+    minLength: {
+      value: 5,
+      message: formatMessage({ id: "validation.streetMin" }),
+    },
+  };
+
+  const cityRules = {
+    ...requiredRule,
+    pattern: {
+      value: FORM_REGEX_VALIDATORS.textOnly,
+      message: formatMessage({ id: "validation.cityName" }),
+    },
+  };
+
+  const provinceRules = {
+    ...requiredRule,
+    pattern: {
+      value: FORM_REGEX_VALIDATORS.textOnly,
+      message: formatMessage({ id: "validation.provinceName" }),
+    },
+  };
+
+  const vatNumberRules = {
+    ...requiredRule,
+    maxLength: {
+      value: 100,
+      message: formatMessage({ id: "validation.maxLength100" }),
+    },
+  };
 
   const handleCheckAddress = async () => {
     const address = getValues("short_address")?.trim();
@@ -85,40 +239,46 @@ export function CompanyDetailsTab({
       <div className="flex flex-col gap-4">
         <div className="p-4 flex flex-col gap-5">
           {/* Company Name */}
+          <BilingualFieldRow
+            enName="company_name_en"
+            arName="company_name_ar"
+            enLabel={formatMessage({ id: "settings.companyNameEn" })}
+            arLabel={formatMessage({ id: "settings.companyNameAr" })}
+            enPlaceholder={formatMessage({
+              id: "settings.companyNameEnPlaceholder",
+            })}
+            arPlaceholder={formatMessage({
+              id: "settings.companyNameArPlaceholder",
+            })}
+            enRules={companyNameEnRules}
+            arRules={companyNameArRules}
+          />
+
+          {/* VAT Number */}
           <div>
             <Controller
-              name="company_name"
+              name="vat_number"
               control={control}
-              rules={{
-                minLength: {
-                  value: 2,
-                  message: formatMessage({ id: "validation.companyNameMin" }),
-                },
-                maxLength: {
-                  value: 100,
-                  message: formatMessage({ id: "validation.companyNameMax" }),
-                },
-              }}
+              rules={vatNumberRules}
               render={({ field }) => (
                 <SyncfusionInput
                   placeholder={formatMessage({
-                    id: "settings.companyNamePlaceholder",
+                    id: "settings.vatNumberPlaceholder",
                   })}
-                  label={formatMessage({ id: "settings.companyName" })}
+                  label={formatMessage({ id: "settings.vatNumber" })}
                   value={field.value}
+                  maxLength={100}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
                   }
-                  focus={() => clearErrors("company_name")}
-                  error={!!formErrors.company_name}
-                  maxLength={100}
-                  minLength={2}
+                  focus={() => clearErrors("vat_number")}
+                  error={!!formErrors.vat_number}
                 />
               )}
             />
             <ErrorMessage
               errors={formErrors}
-              name="company_name"
+              name="vat_number"
               render={({ message }) => (
                 <FieldErrorMessage message={message} className="mt-1" />
               )}
@@ -240,148 +400,65 @@ export function CompanyDetailsTab({
             {formatMessage({ id: "settings.address" })}
           </h2>
           {/* Address Section */}
-          <div>
-            <Controller
-              name="address_title"
-              control={control}
-              rules={{
-                minLength: {
-                  value: 5,
-                  message: formatMessage({ id: "validation.streetMin" }),
-                },
-              }}
-              render={({ field }) => (
-                <SyncfusionInput
-                  label={formatMessage({ id: "settings.addressTitle" })}
-                  placeholder={formatMessage({
-                    id: "settings.addressTitlePlaceholder",
-                  })}
-                  minLength={5}
-                  value={field.value}
-                  change={(e: { value?: string }) =>
-                    field.onChange((e as { value?: string })?.value ?? "")
-                  }
-                  focus={() => clearErrors("address_title")}
-                  error={!!formErrors.address_title}
-                />
-              )}
-            />
-            <ErrorMessage
-              errors={formErrors}
-              name="address_title"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
-          </div>
+          <BilingualFieldRow
+            enName="address_title_en"
+            arName="address_title_ar"
+            enLabel={formatMessage({ id: "settings.addressTitleEn" })}
+            arLabel={formatMessage({ id: "settings.addressTitleAr" })}
+            enPlaceholder={formatMessage({
+              id: "settings.addressTitleEnPlaceholder",
+            })}
+            arPlaceholder={formatMessage({
+              id: "settings.addressTitleArPlaceholder",
+            })}
+            enRules={addressTitleEnRules}
+            arRules={requiredRule}
+          />
 
-          {/* Street_1 */}
-          <div>
-            <Controller
-              name="street_1"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionInput
-                  placeholder={formatMessage({
-                    id: "settings.street1Placeholder",
-                  })}
-                  label={formatMessage({ id: "settings.street1" })}
-                  value={field.value}
-                  change={(e: { value?: string }) => {
-                    field.onChange((e as { value?: string })?.value ?? "");
-                    clearErrors("street_1");
-                  }}
-                  focus={() => clearErrors("street_1")}
-                  error={!!formErrors.street_1}
-                />
-              )}
-            />
-            <ErrorMessage
-              errors={formErrors}
-              name="street_1"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
-          </div>
+          <BilingualFieldRow
+            enName="street_1_en"
+            arName="street_1_ar"
+            enLabel={formatMessage({ id: "settings.street1En" })}
+            arLabel={formatMessage({ id: "settings.street1Ar" })}
+            enPlaceholder={formatMessage({
+              id: "settings.street1EnPlaceholder",
+            })}
+            arPlaceholder={formatMessage({
+              id: "settings.street1ArPlaceholder",
+            })}
+            enRules={requiredRule}
+            arRules={requiredRule}
+          />
 
-          <div className="flex gap-2 w-full">
-            {/* City */}
-            <div className="w-1/2">
-              <Controller
-                name="city"
-                control={control}
-                rules={{
-                  pattern: {
-                    value: FORM_REGEX_VALIDATORS.textOnly,
-                    message: formatMessage({
-                      id: "validation.cityName",
-                    }),
-                  },
-                }}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    placeholder={formatMessage({
-                      id: "settings.cityPlaceholder",
-                    })}
-                    label={formatMessage({ id: "settings.city" })}
-                    value={field.value}
-                    change={(e: { value?: string }) => {
-                      field.onChange((e as { value?: string })?.value ?? "");
-                      clearErrors("city");
-                    }}
-                    focus={() => clearErrors("city")}
-                    error={!!formErrors.city}
-                  />
-                )}
-              />
-              <ErrorMessage
-                errors={formErrors}
-                name="city"
-                render={({ message }) => (
-                  <FieldErrorMessage message={message} className="mt-1" />
-                )}
-              />
-            </div>
+          <BilingualFieldRow
+            enName="city_en"
+            arName="city_ar"
+            enLabel={formatMessage({ id: "settings.cityEn" })}
+            arLabel={formatMessage({ id: "settings.cityAr" })}
+            enPlaceholder={formatMessage({
+              id: "settings.cityEnPlaceholder",
+            })}
+            arPlaceholder={formatMessage({
+              id: "settings.cityArPlaceholder",
+            })}
+            enRules={cityRules}
+            arRules={requiredRule}
+          />
 
-            {/* Province */}
-            <div className="w-1/2">
-              <Controller
-                name="province"
-                control={control}
-                rules={{
-                  pattern: {
-                    value: FORM_REGEX_VALIDATORS.textOnly,
-                    message: formatMessage({
-                      id: "validation.provinceName",
-                    }),
-                  },
-                }}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    placeholder={formatMessage({
-                      id: "settings.provincePlaceholder",
-                    })}
-                    label={formatMessage({ id: "settings.province" })}
-                    value={field.value}
-                    change={(e: { value?: string }) => {
-                      field.onChange((e as { value?: string })?.value ?? "");
-                      clearErrors("province");
-                    }}
-                    focus={() => clearErrors("province")}
-                    error={!!formErrors.province}
-                  />
-                )}
-              />
-              <ErrorMessage
-                errors={formErrors}
-                name="province"
-                render={({ message }) => (
-                  <FieldErrorMessage message={message} className="mt-1" />
-                )}
-              />
-            </div>
-          </div>
+          <BilingualFieldRow
+            enName="province_en"
+            arName="province_ar"
+            enLabel={formatMessage({ id: "settings.provinceEn" })}
+            arLabel={formatMessage({ id: "settings.provinceAr" })}
+            enPlaceholder={formatMessage({
+              id: "settings.provinceEnPlaceholder",
+            })}
+            arPlaceholder={formatMessage({
+              id: "settings.provinceArPlaceholder",
+            })}
+            enRules={provinceRules}
+            arRules={requiredRule}
+          />
 
           {/* Short Address */}
           <div>

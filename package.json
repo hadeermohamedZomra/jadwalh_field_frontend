@@ -6,6 +6,8 @@
     "packages/*"
   ],
   "overrides": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
     "react-intl": "^8.1.0",
     "@syncfusion/ej2-base": "32.1.24",
     "@syncfusion/ej2-buttons": "32.1.24",

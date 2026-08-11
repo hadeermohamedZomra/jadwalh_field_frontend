@@ -3,6 +3,7 @@ import type {
   CustomFieldModuleId,
   CustomFieldsByArchive,
 } from "./types";
+import { ownerEntityTypeMatchesModule } from "./parseCustomFieldsResponse";
 
 const ALL_MODULES: CustomFieldModuleId[] = [
   "client",
@@ -52,6 +53,14 @@ export function groupCustomFieldsByModuleAndArchive(
       (f.owner_entity_type as CustomFieldModuleId);
     const mod = byModule[sectionKey];
     if (!mod) {
+      continue;
+    }
+    // The team section shows only fields actually owned by the team module.
+    // Fields added on other modules and marked as transferable must not appear here.
+    if (
+      sectionKey === "team" &&
+      !ownerEntityTypeMatchesModule(f.owner_entity_type, "team")
+    ) {
       continue;
     }
     const isArchived = f.archived === true || f.status_key === 2;

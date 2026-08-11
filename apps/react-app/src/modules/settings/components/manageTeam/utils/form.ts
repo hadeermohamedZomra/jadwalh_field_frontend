@@ -1,5 +1,10 @@
 import type { AddMemberFormData, DaySchedule } from "../../../types";
 import type { IntlShape } from "react-intl";
+import {
+  buildCustomFieldsJsonPayload,
+  type CustomFieldRenderDefinition,
+  type CustomFieldsFormMap,
+} from "@/modules/customFields/form/customFieldFormValues";
 
 export const MAX_PHOTO_SIZE = 2 * 1024 * 1024; // 2MB
 export const MAX_ADDRESS_LENGTH = 100;
@@ -17,7 +22,24 @@ export function splitName(fullName: string) {
     };
 }
 
-export function buildAddDto(data: AddMemberFormData) {
+interface CustomFieldDtoOptions {
+    customFieldDefinitions?: CustomFieldRenderDefinition[];
+    customFieldValues?: CustomFieldsFormMap;
+}
+
+function buildCustomFieldsDto(
+    options: CustomFieldDtoOptions | undefined,
+): unknown[] {
+    return buildCustomFieldsJsonPayload(
+        options?.customFieldDefinitions ?? [],
+        options?.customFieldValues,
+    );
+}
+
+export function buildAddDto(
+    data: AddMemberFormData,
+    options?: CustomFieldDtoOptions,
+) {
     const { first_name, last_name } = splitName(data.first_name + " " + data.last_name);
     return {
         first_name,
@@ -34,12 +56,14 @@ export function buildAddDto(data: AddMemberFormData) {
         survey: data.surveys_opt_in ? 1 : 0,
         reassign_incomplete_invoice_reminders: data.reassign_invoice_reminders ? 1 : 0,
         invitation_language: data.invitation_language,
+        custom_fields: buildCustomFieldsDto(options),
     };
 }
 
 export function buildEditDto(
     data: AddMemberFormData,
     isPhotoRemoved: boolean,
+    options?: CustomFieldDtoOptions,
 ) {
     return {
         first_name: data.first_name,
@@ -57,6 +81,7 @@ export function buildEditDto(
         survey: data.surveys_opt_in ? 1 : 0,
         reassign_incomplete_invoice_reminders: data.reassign_invoice_reminders ? 1 : 0,
         invitation_language: data.invitation_language,
+        custom_fields: buildCustomFieldsDto(options),
     };
 }
 

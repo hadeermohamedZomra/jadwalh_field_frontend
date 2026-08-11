@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useIntl } from "react-intl";
 import {
   HiOutlineChevronDown,
@@ -6,17 +6,15 @@ import {
 } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import { useInvoiceDetailAction } from "@/services/invoice-service";
-import { CloseInvoiceModal } from "./CloseInvoiceModal";
 import type { InvoiceListItem } from "../types";
 import {
+  canShowInvoiceDetailPrimaryAction,
+  filterInvoiceDetailMoreActions,
+  getInvoiceActionKeyForMoreAction,
   getInvoiceActionKeyForPrimaryAction,
-  getInvoiceDetailPrimaryAction,
+  getInvoiceDetailActionGroup,
   resolveInvoiceDetailActionGroup,
-  shouldShowCloseInvoiceInMoreMenu,
-  shouldShowDeleteOrEditInMoreMenu,
-  shouldShowSendInvoiceEmailInMoreMenu,
-  shouldShowCancelInvoiceInMoreMenu,
-  type InvoiceDetailActionKeyValue,
+  type InvoiceDetailMoreActionId,
   type InvoiceDetailPrimaryActionId,
 } from "../invoice-detail-actions";
 
@@ -51,6 +49,8 @@ export interface InvoiceDetailsHeaderActionsProps {
   onDelete: () => void;
   onSendInvoice: () => void;
   onCancelInvoice: () => void;
+  onCreateSimilar: () => void;
+  onDownloadPdf: () => void;
   isSendPending?: boolean;
 }
 
@@ -64,58 +64,105 @@ export function InvoiceDetailsHeaderActions({
   onDelete,
   onSendInvoice,
   onCancelInvoice,
+  onCreateSimilar,
+  onDownloadPdf,
   isSendPending = false,
 }: InvoiceDetailsHeaderActionsProps) {
   const intl = useIntl();
-  const [showCloseInvoiceModal, setShowCloseInvoiceModal] = useState(false);
 
-  const actionGroup = useMemo(
+  const actionGroupKey = useMemo(
     () =>
       resolveInvoiceDetailActionGroup(invoice.statusKey, invoice.statusLabel),
     [invoice.statusKey, invoice.statusLabel],
   );
-  const primaryAction = useMemo(
-    () => getInvoiceDetailPrimaryAction(actionGroup),
-    [actionGroup],
-  );
-  const showSendEmailInMore = shouldShowSendInvoiceEmailInMoreMenu(actionGroup);
-  const showCloseInvoiceInMore = shouldShowCloseInvoiceInMoreMenu(actionGroup);
-  const showEditDeleteInMore = shouldShowDeleteOrEditInMoreMenu(actionGroup);
-  const showCancelInvoiceInMore =
-    shouldShowCancelInvoiceInMoreMenu(actionGroup);
 
-  const invoiceActionMutation = useInvoiceDetailAction(invoiceId, {
-    onSuccess: () => setShowCloseInvoiceModal(false),
-  });
+  const actionGroup = useMemo(
+    () => getInvoiceDetailActionGroup(actionGroupKey),
+    [actionGroupKey],
+  );
+
+  const visibleMoreActions = useMemo(
+    () =>
+      filterInvoiceDetailMoreActions(actionGroup.moreActions, {
+        canUpdate,
+        canDelete,
+      }),
+    [actionGroup.moreActions, canUpdate, canDelete],
+  );
+
+  const showPrimaryAction = canShowInvoiceDetailPrimaryAction(
+    actionGroup.primaryAction,
+    { canUpdate },
+  );
+
+  const invoiceActionMutation = useInvoiceDetailAction(invoiceId);
 
   const isActionPending = isSendPending || invoiceActionMutation.isPending;
 
-  const runInvoiceAction = useCallback(
-    (action: InvoiceDetailActionKeyValue) => {
-      invoiceActionMutation.mutate(action);
-    },
-    [invoiceActionMutation],
-  );
-
   const handlePrimaryAction = useCallback(
     (actionId: InvoiceDetailPrimaryActionId) => {
-      if (actionId === "send_invoice") {
-        onSendInvoice();
-        return;
-      }
-      if (actionId === "cancel_invoice") {
-        onCancelInvoice();
-        return;
-      }
-      const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
-      if (actionKey != null) {
-        runInvoiceAction(actionKey);
+      switch (actionId) {
+        case "collect_payment": {
+          const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
+          if (actionKey != null) {
+            invoiceActionMutation.mutate(actionKey);
+          }
+          break;
+        }
+        case "download_pdf":
+          onDownloadPdf();
+          break;
+        case "create_similar":
+          onCreateSimilar();
+          break;
       }
     },
-    [onSendInvoice, onCancelInvoice, runInvoiceAction],
+    [invoiceActionMutation, onCreateSimilar, onDownloadPdf],
+  );
+
+  const handleMoreAction = useCallback(
+    (actionId: InvoiceDetailMoreActionId) => {
+      switch (actionId) {
+        case "send_invoice":
+          onSendInvoice();
+          break;
+        case "create_similar":
+          onCreateSimilar();
+          break;
+        case "download_pdf":
+          onDownloadPdf();
+          break;
+        case "edit":
+          onEdit();
+          break;
+        case "delete":
+          onDelete();
+          break;
+        case "cancel_invoice":
+          onCancelInvoice();
+          break;
+        case "collect_payment": {
+          const actionKey = getInvoiceActionKeyForMoreAction(actionId);
+          if (actionKey != null) {
+            invoiceActionMutation.mutate(actionKey);
+          }
+          break;
+        }
+      }
+    },
+    [
+      onSendInvoice,
+      onCreateSimilar,
+      onDownloadPdf,
+      onEdit,
+      onDelete,
+      onCancelInvoice,
+      invoiceActionMutation,
+    ],
   );
 
   if (!canUpdate && !canDelete) return null;
+  if (visibleMoreActions.length === 0 && !showPrimaryAction) return null;
 
   const moreTrigger = (
     <button
@@ -129,8 +176,8 @@ export function InvoiceDetailsHeaderActions({
   );
 
   return (
-    <>
-      <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
+      {visibleMoreActions.length > 0 ? (
         <DropdownMenu
           isRTL={isRTL}
           width={220}
@@ -139,83 +186,32 @@ export function InvoiceDetailsHeaderActions({
         >
           {(close) => (
             <div className="py-1">
-              {canDelete && showEditDeleteInMore ? (
+              {visibleMoreActions.map((action) => (
                 <MenuRow
-                  label={intl.formatMessage({ id: "invoices.detail.delete" })}
-                  onClick={() => {
-                    onDelete();
-                    close();
-                  }}
-                />
-              ) : null}
-              {canUpdate && showEditDeleteInMore ? (
-                <MenuRow
-                  label={intl.formatMessage({ id: "invoices.detail.edit" })}
-                  onClick={() => {
-                    onEdit();
-                    close();
-                  }}
-                />
-              ) : null}
-              {canUpdate && showCloseInvoiceInMore ? (
-                <MenuRow
-                  label={intl.formatMessage({
-                    id: "invoices.detail.closeInvoice",
-                  })}
+                  key={action.id}
+                  label={intl.formatMessage({ id: action.labelKey })}
                   disabled={isActionPending}
                   onClick={() => {
-                    setShowCloseInvoiceModal(true);
+                    handleMoreAction(action.id);
                     close();
                   }}
                 />
-              ) : null}
-              {canUpdate && showSendEmailInMore ? (
-                <MenuRow
-                  label={intl.formatMessage({
-                    id: "invoices.detail.sendEmail",
-                  })}
-                  disabled={isActionPending}
-                  onClick={() => {
-                    onSendInvoice();
-                    close();
-                  }}
-                />
-              ) : null}
-
-              {canUpdate && showCancelInvoiceInMore ? (
-                <MenuRow
-                  label={intl.formatMessage({
-                    id: "invoices.detail.cancelInvoice",
-                  })}
-                  disabled={isActionPending}
-                  onClick={() => {
-                    onCancelInvoice();
-                    close();
-                  }}
-                />
-              ) : null}
+              ))}
             </div>
           )}
         </DropdownMenu>
+      ) : null}
 
-        {canUpdate && primaryAction != null ? (
-          <SyncfusionButton
-            variant="primary"
-            className="client-form-header-primary-accent"
-            disabled={isActionPending}
-            onClick={() => handlePrimaryAction(primaryAction.id)}
-          >
-            {intl.formatMessage({ id: primaryAction.labelKey })}
-          </SyncfusionButton>
-        ) : null}
-      </div>
-
-      <CloseInvoiceModal
-        isOpen={showCloseInvoiceModal}
-        isPending={invoiceActionMutation.isPending}
-        onClose={() => setShowCloseInvoiceModal(false)}
-        onSelectAction={runInvoiceAction}
-      />
-    </>
+      {showPrimaryAction && actionGroup.primaryAction != null ? (
+        <SyncfusionButton
+          variant="primary"
+          className="client-form-header-primary-accent"
+          disabled={isActionPending}
+          onClick={() => handlePrimaryAction(actionGroup.primaryAction!.id)}
+        >
+          {intl.formatMessage({ id: actionGroup.primaryAction.labelKey })}
+        </SyncfusionButton>
+      ) : null}
+    </div>
   );
 }

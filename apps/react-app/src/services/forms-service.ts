@@ -214,7 +214,7 @@ function normalizeFormListItem(raw: unknown): FormListItem {
   };
 }
 
-function normalizeFormDetail(raw: unknown): FormDetail {
+export function normalizeFormDetail(raw: unknown): FormDetail {
   const r = (raw ?? {}) as Record<string, unknown>;
   const base = normalizeFormListItem(r);
   const serviceAreaRaw = (r.service_area ?? null) as Record<string, unknown> | null;
@@ -303,6 +303,47 @@ function normalizeFormDetail(raw: unknown): FormDetail {
       };
     }),
   };
+}
+
+// ── Public form service (no auth required) ────────────────────────────
+
+const publicFormsUrl = (uuid: string) => `${getApiBase()}/public/forms/${uuid}`;
+const publicFormSubmitUrl = (uuid: string) => `${publicFormsUrl(uuid)}/submit`;
+
+export interface PublicFormSubmissionPayload {
+  answers: Record<string, unknown>;
+  postal_code?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  location_address?: string | null;
+}
+
+export const publicFormsService = {
+  async get(uuid: string): Promise<FormDetail> {
+    const { data } = await instance.get<{ data: FormDetail } | FormDetail>(
+      publicFormsUrl(uuid),
+    );
+    return normalizeFormDetail((data as { data?: FormDetail })?.data ?? data);
+  },
+
+  async submit(uuid: string, payload: PublicFormSubmissionPayload): Promise<void> {
+    await instance.post(publicFormSubmitUrl(uuid), payload);
+  },
+};
+
+export function useGetPublicForm(uuid: string | undefined) {
+  return useQuery({
+    queryKey: ["public", "forms", uuid],
+    queryFn: () => publicFormsService.get(uuid!),
+    enabled: !!uuid,
+  });
+}
+
+export function useSubmitPublicForm(uuid: string | undefined) {
+  return useMutation({
+    mutationFn: (payload: PublicFormSubmissionPayload) =>
+      publicFormsService.submit(uuid!, payload),
+  });
 }
 
 // ── Hooks ─────────────────────────────────────────────────────────────

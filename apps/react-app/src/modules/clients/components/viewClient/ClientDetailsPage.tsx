@@ -367,6 +367,7 @@ export function ClientDetailsPage() {
     id: "client.details.deleteConfirmTitle",
   });
 
+
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isMobile ? "px-4" : "px-0"}`}
@@ -529,7 +530,10 @@ export function ClientDetailsPage() {
                 }
                 onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
               />
-              <FinanceAccountPanel balance={client?.balance} />
+              <FinanceAccountPanel
+                balance={client?.balance}
+                lifetimeValue={client?.lifetime_value}
+              />
               {client?.custom_fields?.length ? (
                 <ViewCustomFields fields={client.custom_fields} />
               ) : null}
