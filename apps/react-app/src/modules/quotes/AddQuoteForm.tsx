@@ -1297,6 +1297,7 @@ export function AddQuoteForm() {
           ? attachmentFiles
           : undefined,
         sourceQuoteImageFiles: isCreateFromSimilar ? imageFiles : undefined,
+        serviceRequestId: requestPrefillId ?? undefined,
       });
 
       let savedId: number | null = null;

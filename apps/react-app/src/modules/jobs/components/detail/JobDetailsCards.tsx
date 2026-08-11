@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   HiOutlineDocumentText,
   HiOutlineEllipsisHorizontal,
@@ -100,7 +100,12 @@ export function JobProfitabilityCard() {
   const intl = useIntl();
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
-  const demoAmount = formatAmountWithProfileCurrency(200, intl, currencyCode, 0);
+  const demoAmount = formatAmountWithProfileCurrency(
+    200,
+    intl,
+    currencyCode,
+    0,
+  );
 
   return (
     <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
@@ -283,10 +288,10 @@ export function JobScheduleTabsCard({
         {active !== "products" &&
           active !== "schedule" &&
           active !== "invoices" && (
-          <p className="py-6 text-center text-[13px] text-gray-500">
-            {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
-          </p>
-        )}
+            <p className="py-6 text-center text-[13px] text-gray-500">
+              {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
+            </p>
+          )}
       </div>
     </div>
   );
@@ -407,6 +412,34 @@ export function JobOverviewCard({ job }: { job: Job }) {
         >
           {job.salesPerson?.trim() ? job.salesPerson.trim() : "_"}
         </OverviewRow>
+        {job.quote?.id ? (
+          <OverviewRow
+            label={intl.formatMessage({ id: "jobs.detail.fromQuote" })}
+          >
+            <Link
+              to={`/quotes/${job.quote.id}`}
+              className="text-sm font-medium text-indigo-600 hover:underline cursor-pointer"
+            >
+              {job.quote.number ? `#${job.quote.number}` : `#${job.quote.id}`}
+            </Link>
+          </OverviewRow>
+        ) : null}
+        {job.serviceRequest?.id || job.quote?.serviceRequest?.id ? (
+          <OverviewRow
+            label={intl.formatMessage({ id: "jobs.detail.fromRequest" })}
+          >
+            <Link
+              to={`/requests/${
+                job.serviceRequest?.id ?? job.quote?.serviceRequest?.id
+              }`}
+              className="text-sm font-medium text-indigo-600 hover:underline cursor-pointer"
+            >
+              {job.serviceRequest?.createdAt ??
+                job.quote?.serviceRequest?.createdAt ??
+                "_"}
+            </Link>
+          </OverviewRow>
+        ) : null}
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.billingFrequency" })}
         >

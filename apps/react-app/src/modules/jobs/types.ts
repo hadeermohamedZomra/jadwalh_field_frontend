@@ -44,6 +44,20 @@ export interface Job {
   notes?: Note[];
   /** Job detail API `sales_person` when string or mappable */
   salesPerson?: string | null;
+  /** Quote this job was created from (job detail API `quote`). */
+  quote?: {
+    id: number;
+    number?: string;
+    serviceRequest?: {
+      id: number;
+      createdAt?: string;
+    } | null;
+  } | null;
+  /** Source request when the job was converted directly from a request (job detail API `service_request`). */
+  serviceRequest?: {
+    id: number;
+    createdAt?: string;
+  } | null;
   customFields?: ClientCustomFieldViewRow[];
   frequency_value: string;
 }

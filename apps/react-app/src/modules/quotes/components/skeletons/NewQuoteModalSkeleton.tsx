@@ -18,14 +18,6 @@ export function NewQuoteModalSkeleton() {
           ))}
         </div>
       </div>
-
-      <div className="relative flex items-center py-1">
-        <div className="h-px flex-1 bg-[#E5E7EB]" />
-        <div className="mx-3 h-3 w-6 animate-pulse rounded bg-gray-200" />
-        <div className="h-px flex-1 bg-[#E5E7EB]" />
-      </div>
-
-      <div className="h-[38px] w-full animate-pulse rounded-lg bg-gray-200" />
     </div>
   );
 }

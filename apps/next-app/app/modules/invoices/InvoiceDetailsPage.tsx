@@ -19,6 +19,7 @@ import {
 } from '@/app/store/auth.slice'
 import { InvoiceDetailSkeleton } from './InvoiceDetailSkeleton'
 import { InvoicesAccessDeniedPage } from './InvoicesAccessDeniedPage'
+import { InvoiceDetailsHeaderActions } from './InvoiceDetailsHeaderActions'
 import {
   invoiceStatusI18nKey,
   invoiceStatusVariantMap,
@@ -122,6 +123,15 @@ export function InvoiceDetailsPage() {
               invoiceNumberLabel
             )}
           </h1>
+
+          {invoice ? (
+            <InvoiceDetailsHeaderActions
+              invoice={invoice}
+              tenant={tenant}
+              isRTL={isRTL}
+              path={path}
+            />
+          ) : null}
         </div>
       ) : null}
 

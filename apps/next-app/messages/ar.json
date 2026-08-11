@@ -301,7 +301,22 @@
       "total": "الإجمالي",
       "accountBalance": "رصيد الحساب",
       "clientMessage": "رسالة العميل",
-      "disclaimer": "إخلاء المسؤولية"
+      "disclaimer": "إخلاء المسؤولية",
+      "more": "المزيد",
+      "sendInvoice": "إرسال الفاتورة",
+      "createSimilar": "إنشاء فاتورة مماثلة",
+      "downloadPdf": "تحميل PDF الفاتورة",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "collectPayment": "تحصيل الدفع",
+      "cancelInvoice": "إلغاء الفاتورة",
+      "sendInvoiceSuccess": "تم إرسال الفاتورة بنجاح.",
+      "collectPaymentSuccess": "تم تحصيل الدفع بنجاح.",
+      "cancelInvoiceSuccess": "تم إلغاء الفاتورة بنجاح.",
+      "deleteSuccess": "تم حذف الفاتورة بنجاح.",
+      "cancelConfirm": "هل أنت متأكد من رغبتك في إلغاء هذه الفاتورة؟",
+      "deleteConfirm": "هل أنت متأكد من رغبتك في حذف هذه الفاتورة؟ لا يمكن التراجع عن هذا الإجراء.",
+      "notAvailable": "هذا الإجراء غير متاح بعد."
     }
   },
   "referAFriend": {

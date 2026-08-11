@@ -901,6 +901,20 @@ export interface JobDetailApiResponse {
     province?: string | null;
   } | null;
   sales_person?: string | null | Record<string, unknown>;
+  /** Quote this job was created from (job view API). */
+  quote?: {
+    id?: number | null;
+    number?: string | number | null;
+    service_request?: {
+      id?: number | null;
+      created_at?: string | null;
+    } | null;
+  } | null;
+  /** Source service request when the job was converted directly from a request (job view API). */
+  service_request?: {
+    id?: number | null;
+    created_at?: string | null;
+  } | null;
   /** Job lines from GET job show (preferred). */
   products_and_services?: unknown;
   /** Legacy/alternate key some payloads may use. */
@@ -994,6 +1008,39 @@ function mapSalesPerson(
   if (typeof n === "string" && n.trim()) return n.trim();
 
   return undefined;
+}
+
+function mapJobDetailServiceRequest(
+  raw: JobDetailApiResponse["service_request"],
+): Job["serviceRequest"] {
+  if (raw == null || typeof raw !== "object") return undefined;
+  const id = pickNum(raw.id);
+  if (id == null) return undefined;
+  return {
+    id,
+    createdAt:
+      raw.created_at != null && String(raw.created_at).trim() !== ""
+        ? String(raw.created_at).trim()
+        : undefined,
+  };
+}
+
+function mapJobDetailQuote(
+  raw: JobDetailApiResponse["quote"],
+): Job["quote"] {
+  if (raw == null || typeof raw !== "object") return undefined;
+  const id = pickNum(raw.id);
+  if (id == null) return undefined;
+
+  const numberRaw = raw.number;
+  const number =
+    numberRaw != null && String(numberRaw).trim() !== ""
+      ? String(numberRaw).trim()
+      : undefined;
+
+  const serviceRequest = mapJobDetailServiceRequest(raw.service_request);
+
+  return { id, number, serviceRequest };
 }
 
 function pickNum(v: unknown): number | undefined;
@@ -1613,6 +1660,8 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     scheduleAssessments: undefined,
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
+    quote: mapJobDetailQuote(raw.quote),
+    serviceRequest: mapJobDetailServiceRequest(raw.service_request),
     jobValue: pickString(rawRecord, ["type_value"]) ?? "",
     customFields,
   };

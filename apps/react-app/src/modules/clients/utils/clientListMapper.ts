@@ -341,7 +341,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     email: api.email ?? '',
     custom_fields: parseClientCustomFieldViewRows(api.custom_fields),
     balance: parseInvoiceAmount(api.balance),
-    lifetimeValue: parseInvoiceAmount(
+    lifetime_value: parseInvoiceAmount(
       api.lifetime_value ??
         (api as unknown as Record<string, unknown>).lifetimeValue,
     ),

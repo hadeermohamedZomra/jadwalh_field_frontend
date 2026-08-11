@@ -137,86 +137,89 @@ export function NewQuoteModal({
       onClose={onClose}
       title={intl.formatMessage({ id: "quotes.form.pageTitle" })}
       maxWidth="480px"
-      contentClassName="flex flex-col gap-4"
-    >
-      {isPending ? (
-        <NewQuoteModalSkeleton />
-      ) : null}
-
-      {!isPending && isError ? (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {intl.formatMessage({ id: "quotes.templates.loadError" })}
-        </div>
-      ) : null}
-
-      {!isPending && !isError && hasTemplates ? (
-        <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-          <div className="border-b border-[#E5E7EB] bg-white px-4 py-3">
-            <span className="text-sm font-semibold text-[#111827]">
-              {intl.formatMessage({ id: "quotes.newQuoteModal.useTemplate" })}
-            </span>
-          </div>
-          <ul className="m-0 list-none p-0">
-            {templates.map((template, index) => (
-              <li key={template.id}>
-                <button
-                  type="button"
-                  className={`w-full bg-white px-4 py-3 text-start text-sm text-[#374151] transition-colors hover:bg-[#F9FAFB] ${
-                    index < templates.length - 1
-                      ? "border-b border-[#E5E7EB]"
-                      : ""
-                  }`}
-                  onClick={() => handleOpenTemplateForm(template.id)}
-                >
-                  {template.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {!isPending && !isError && !hasTemplates ? (
-        <div className="flex flex-col items-center rounded-lg border border-[#E5E7EB] px-6 py-8 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3F4F6]">
-            <HiOutlineDocumentDuplicate
-              className="h-6 w-6 text-[#374151]"
-              aria-hidden
+      className="new-quote-modal modal-scroll-layout"
+      contentClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
+      footer={
+        !isPending ? (
+          <div className="flex w-full flex-col gap-4">
+            <OrSeparator
+              label={intl.formatMessage({ id: "quotes.newQuoteModal.or" })}
+            />
+            <ListPagePrimaryActionButton
+              label={intl.formatMessage({
+                id: "quotes.newQuoteModal.createNewQuote",
+              })}
+              className="w-full"
+              showIcon={false}
+              onClick={handleCreateBlankQuote}
             />
           </div>
-          <p className="m-0 mt-4 !text-center max-w-[280px] text-sm leading-relaxed text-[#6B7280]">
-            {intl.formatMessage({ id: "quotes.newQuoteModal.templatePromo" })}
-          </p>
-          <SyncfusionButton
-            variant="secondary"
-            fullWidth
-            className="mt-4 max-w-[280px]"
-            disabled={atMaxTemplates || createTemplateMutation.isPending}
-            onClick={handleCreateFirstTemplate}
-          >
-            {intl.formatMessage({
-              id: "quotes.newQuoteModal.createFirstTemplate",
-            })}
-          </SyncfusionButton>
-        </div>
-      ) : null}
+        ) : undefined
+      }
+    >
+      <div className="modal-scroll-body flex flex-col gap-4 p-4">
+        {isPending ? (
+          <NewQuoteModalSkeleton />
+        ) : null}
 
-      {!isPending && !isError ? (
-        <>
-          <OrSeparator
-            label={intl.formatMessage({ id: "quotes.newQuoteModal.or" })}
-          />
+        {!isPending && isError ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {intl.formatMessage({ id: "quotes.templates.loadError" })}
+          </div>
+        ) : null}
 
-          <ListPagePrimaryActionButton
-            label={intl.formatMessage({
-              id: "quotes.newQuoteModal.createNewQuote",
-            })}
-            className="w-full"
-            showIcon={false}
-            onClick={handleCreateBlankQuote}
-          />
-        </>
-      ) : null}
+        {!isPending && !isError && hasTemplates ? (
+          <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+            <div className="border-b border-[#E5E7EB] bg-white px-4 py-3">
+              <span className="text-sm font-semibold text-[#111827]">
+                {intl.formatMessage({ id: "quotes.newQuoteModal.useTemplate" })}
+              </span>
+            </div>
+            <ul className="m-0 max-h-[min(320px,calc(var(--app-viewport-height,100vh)-280px))] list-none overflow-y-auto overscroll-contain p-0">
+              {templates.map((template, index) => (
+                <li key={template.id}>
+                  <button
+                    type="button"
+                    className={`w-full bg-white px-4 py-3 text-start text-sm text-[#374151] transition-colors hover:bg-[#F9FAFB] ${
+                      index < templates.length - 1
+                        ? "border-b border-[#E5E7EB]"
+                        : ""
+                    }`}
+                    onClick={() => handleOpenTemplateForm(template.id)}
+                  >
+                    {template.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        {!isPending && !isError && !hasTemplates ? (
+          <div className="flex flex-col items-center rounded-lg border border-[#E5E7EB] px-6 py-8 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3F4F6]">
+              <HiOutlineDocumentDuplicate
+                className="h-6 w-6 text-[#374151]"
+                aria-hidden
+              />
+            </div>
+            <p className="m-0 mt-4 !text-center max-w-[280px] text-sm leading-relaxed text-[#6B7280]">
+              {intl.formatMessage({ id: "quotes.newQuoteModal.templatePromo" })}
+            </p>
+            <SyncfusionButton
+              variant="secondary"
+              fullWidth
+              className="mt-4 max-w-[280px]"
+              disabled={atMaxTemplates || createTemplateMutation.isPending}
+              onClick={handleCreateFirstTemplate}
+            >
+              {intl.formatMessage({
+                id: "quotes.newQuoteModal.createFirstTemplate",
+              })}
+            </SyncfusionButton>
+          </div>
+        ) : null}
+      </div>
     </Modal>
   );
 }

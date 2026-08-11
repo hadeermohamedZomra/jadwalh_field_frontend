@@ -1,6 +1,11 @@
 'use client'
 
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query'
 import axios from 'axios'
 import instance from '@/app/lib/axios-instance'
 import { getAuthTenant } from '../utils/cookie-helper'
@@ -209,5 +214,72 @@ export function useInvoices(
         lastPage.meta,
         lastPage.data.length,
       ),
+  })
+}
+
+/**
+ * Backend `InvoiceActionEnum` for POST `…/client-hub/invoices/{invoice}/action`
+ * (`{ action: number }`). Matches the member-side enum (CollectPayment → 1,
+ * CancelInvoice → 7). Send invoice stays on POST `…/client-hub/invoices/{invoice}/send`.
+ */
+export const INVOICE_DETAIL_ACTION_KEY = {
+  CollectPayment: 1,
+  CancelInvoice: 7,
+} as const
+
+export type InvoiceDetailActionKeyValue =
+  (typeof INVOICE_DETAIL_ACTION_KEY)[keyof typeof INVOICE_DETAIL_ACTION_KEY]
+
+export function buildInvoicePdfUrl(
+  tenant: string,
+  uuid: string,
+  lang?: string,
+): string {
+  const qs = new URLSearchParams()
+  if (lang) qs.set('lang', lang)
+  const query = qs.toString()
+  return `${getAuthApiBase()}/${tenant}/client-hub/invoices/${encodeURIComponent(
+    uuid,
+  )}/pdf${query ? `?${query}` : ''}`
+}
+
+async function postInvoiceSend(tenant: string, uuid: string): Promise<void> {
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/invoices/${encodeURIComponent(uuid)}/send`
+  await instance.post(url, undefined, { headers: { Accept: 'application/json' } })
+}
+
+async function postInvoiceDetailAction(
+  tenant: string,
+  uuid: string,
+  action: InvoiceDetailActionKeyValue,
+): Promise<void> {
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/invoices/${encodeURIComponent(uuid)}/action`
+  await instance.post(url, { action }, { headers: { Accept: 'application/json' } })
+}
+
+export function useSendInvoice(tenant: string, uuid: string | undefined) {
+  return useMutation({
+    mutationFn: () => postInvoiceSend(tenant, uuid!),
+  })
+}
+
+export function useInvoiceDetailAction(
+  tenant: string,
+  uuid: string | undefined,
+) {
+  return useMutation({
+    mutationFn: (action: InvoiceDetailActionKeyValue) =>
+      postInvoiceDetailAction(tenant, uuid!, action),
+  })
+}
+
+async function deleteInvoiceByUuid(tenant: string, uuid: string): Promise<void> {
+  const url = `${getAuthApiBase()}/${tenant}/client-hub/invoices/${encodeURIComponent(uuid)}`
+  await instance.delete(url, { headers: { Accept: 'application/json' } })
+}
+
+export function useDeleteInvoice(tenant: string, uuid: string | undefined) {
+  return useMutation({
+    mutationFn: () => deleteInvoiceByUuid(tenant, uuid!),
   })
 }
