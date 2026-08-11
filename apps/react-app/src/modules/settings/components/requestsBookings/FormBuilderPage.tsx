@@ -38,7 +38,7 @@ import {
   buildEfficientSchedulingPayload,
   resolveEfficientSchedulingMode,
   type FormBuilderSettingsValues,
-} from "./FormBuilderSettingsTab";
+} from "./form-builder-settings";
 import {
   collectDisabledActionTypes,
   findPaletteItem,

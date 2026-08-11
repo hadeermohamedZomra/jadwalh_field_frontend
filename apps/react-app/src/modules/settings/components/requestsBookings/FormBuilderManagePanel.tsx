@@ -21,8 +21,8 @@ import type { FormBuilderAddQuestionPayload } from "./form-builder-dnd";
 
 import {
   FormBuilderSettingsTab,
-  type FormBuilderSettingsValues,
 } from "./FormBuilderSettingsTab";
+import type { FormBuilderSettingsValues } from "./form-builder-settings";
 
 export type { FormBuilderAddQuestionPayload };
 

@@ -4,29 +4,11 @@ import { FiChevronDown } from "react-icons/fi";
 import { HiOutlineClipboardDocument } from "react-icons/hi2";
 import { SyncfusionInput, SyncfusionSwitch } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
-import type { FormEfficientSchedulingConfig } from "@/services/forms-service";
 import { buildEmbedCode, buildPublicFormUrl } from "./form-share-links";
-
-export type EfficientSchedulingMode =
-  | "drive_time_limit"
-  | "fixed_buffer"
-  | "none";
-
-export type BookingIntervalMinutes = 30 | 60 | 120 | 180 | 240;
-
-export interface FormBuilderSettingsValues {
-  title: string;
-  description: string;
-  formPagesEnabled: boolean;
-  isDefault: boolean;
-  requireAssessmentApproval: boolean;
-  serviceAreaEnabled: boolean;
-  earliestBusinessDays: number;
-  bookingIntervalMinutes: BookingIntervalMinutes;
-  efficientSchedulingMode: EfficientSchedulingMode;
-  driveTimeMinutes: number;
-  fixedBufferMinutes: 30 | 60;
-}
+import {
+  type BookingIntervalMinutes,
+  type FormBuilderSettingsValues,
+} from "./form-builder-settings";
 
 interface FormBuilderSettingsTabProps {
   values: FormBuilderSettingsValues;
@@ -52,48 +34,6 @@ const BOOKING_INTERVAL_OPTIONS: BookingIntervalMinutes[] = [
   30, 60, 120, 180, 240,
 ];
 
-export function resolveEfficientSchedulingMode(
-  config: FormEfficientSchedulingConfig | null | undefined,
-): EfficientSchedulingMode {
-  if (!config?.is_enabled) return "none";
-  if (config.mode === "drive_time_limit") return "drive_time_limit";
-  if (config.mode === "fixed_buffer") return "fixed_buffer";
-  if (config.drive_time_minutes != null) return "drive_time_limit";
-  if (config.buffer_minutes != null) return "fixed_buffer";
-  return "none";
-}
-
-export function buildEfficientSchedulingPayload(
-  values: Pick<
-    FormBuilderSettingsValues,
-    "efficientSchedulingMode" | "driveTimeMinutes" | "fixedBufferMinutes"
-  >,
-): FormEfficientSchedulingConfig {
-  const mode = values.efficientSchedulingMode;
-  if (mode === "none") {
-    return {
-      is_enabled: false,
-      mode: null,
-      drive_time_minutes: null,
-      buffer_minutes: null,
-    };
-  }
-  if (mode === "drive_time_limit") {
-    return {
-      is_enabled: true,
-      mode: "drive_time_limit",
-      drive_time_minutes: values.driveTimeMinutes,
-      buffer_minutes: null,
-    };
-  }
-  return {
-    is_enabled: true,
-    mode: "fixed_buffer",
-    drive_time_minutes: null,
-    buffer_minutes: values.fixedBufferMinutes,
-  };
-}
-
 export function FormBuilderSettingsTab({
   values,
   onChange,
@@ -107,9 +47,8 @@ export function FormBuilderSettingsTab({
   setDefaultPending = false,
 }: FormBuilderSettingsTabProps) {
   const intl = useIntl();
-  const [openAccordion, setOpenAccordion] = useState<SettingsAccordionId | null>(
-    null,
-  );
+  const [openAccordion, setOpenAccordion] =
+    useState<SettingsAccordionId | null>(null);
 
   const shareUrl = useMemo(() => {
     const uuid = formUuid?.trim() || "";
@@ -198,23 +137,21 @@ export function FormBuilderSettingsTab({
         }
       />
 
-      <div className="[&_.e-input-group]:!h-auto [&_textarea]:!min-h-[72px] [&_textarea]:!h-auto [&_textarea]:resize-y">
-        <SyncfusionInput
-          width="100%"
-          fullWidth
-          multiline
-          rows={3}
-          label={intl.formatMessage({
+      <div>
+        <label className="text-sm font-medium text-[#111827]">
+          {intl.formatMessage({
             id: "settings.requestsBookings.formDescriptionLabel",
           })}
+        </label>
+        <textarea
+          className="min-h-[120px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#111827] outline-none focus:border-[#060606] disabled:cursor-not-allowed disabled:bg-[#F3F4F6] disabled:text-[#9CA3AF]"
+          value={values.description}
+          onChange={(e) => onChange({ description: e.target.value })}
+          rows={4}
           placeholder={intl.formatMessage({
             id: "settings.requestsBookings.descriptionPlaceholder",
           })}
-          value={values.description}
           maxLength={500}
-          change={(e: { value?: string }) =>
-            onChange({ description: String(e.value ?? "").slice(0, 500) })
-          }
         />
       </div>
 
@@ -247,11 +184,11 @@ export function FormBuilderSettingsTab({
         hint={intl.formatMessage({
           id: "settings.requestsBookings.requireApprovalHint",
         })}
-        checked={requireApprovalEnabled ? values.requireAssessmentApproval : false}
-        disabled={!requireApprovalEnabled}
-        onChange={(checked) =>
-          onChange({ requireAssessmentApproval: checked })
+        checked={
+          requireApprovalEnabled ? values.requireAssessmentApproval : false
         }
+        disabled={!requireApprovalEnabled}
+        onChange={(checked) => onChange({ requireAssessmentApproval: checked })}
       />
 
       {(isBookingForm || hasBookingQuestion) && (
@@ -406,7 +343,9 @@ export function FormBuilderSettingsTab({
                 <input
                   type="radio"
                   name="efficientSchedulingMode"
-                  checked={values.efficientSchedulingMode === "drive_time_limit"}
+                  checked={
+                    values.efficientSchedulingMode === "drive_time_limit"
+                  }
                   onChange={() =>
                     onChange({ efficientSchedulingMode: "drive_time_limit" })
                   }
