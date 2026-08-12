@@ -389,8 +389,8 @@ export interface CompanyDetailsApiResponse {
     tax_groups?: CompanyTaxGroupPayload[];
     address_title_en: string;
     address_title_ar?: string;
-    street_1_en: string;
-    street_1_ar?: string;
+    street_en: string;
+    street_ar?: string;
     city_en: string;
     city_ar?: string;
     province_en: string;
@@ -431,8 +431,8 @@ export interface CompanyFormData {
     tax_groups?: CompanyTaxGroupPayload[];
     address_title_en: string;
     address_title_ar: string;
-    street_1_en: string;
-    street_1_ar: string;
+    street_en: string;
+    street_ar: string;
     city_en: string;
     city_ar: string;
     province_en: string;
@@ -1034,6 +1034,8 @@ export type ProfileCurrencyValue = ProfileCurrencyApi;
 /** Company branding on `GET …/member/profile` (`profile.company`). */
 export interface ProfileCompanyApi {
   name?: string | null;
+  name_en?: string | null;
+  name_ar?: string | null;
   email?: string | null;
   phone_country_code?: string | null;
   phone_national_number?: string | null;

@@ -12,7 +12,7 @@ const APP_MODULE_IDS: CustomFieldModuleId[] = [
   "quote",
   "job",
   "invoice",
-  "team",
+  "users",
 ];
 const isAppModuleId = (s: string): s is CustomFieldModuleId =>
   (APP_MODULE_IDS as string[]).includes(s);
@@ -25,7 +25,7 @@ const BACKEND_MODULE_KEY_TO_APP: Record<string, CustomFieldModuleId> = {
   quote: "quote",
   job: "job",
   invoice: "invoice",
-  team: "team",
+  users: "users",
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {

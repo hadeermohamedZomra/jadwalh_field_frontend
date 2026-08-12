@@ -89,8 +89,8 @@ export interface CompanyFormData {
   finance_accounts: FinanceAccount[];
   address_title_en: string;
   address_title_ar: string;
-  street_1_en: string;
-  street_1_ar: string;
+  street_en: string;
+  street_ar: string;
   city_en: string;
   city_ar: string;
   province_en: string;

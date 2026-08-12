@@ -416,8 +416,8 @@ export function CompanyDetailsTab({
           />
 
           <BilingualFieldRow
-            enName="street_1_en"
-            arName="street_1_ar"
+            enName="street_en"
+            arName="street_ar"
             enLabel={formatMessage({ id: "settings.street1En" })}
             arLabel={formatMessage({ id: "settings.street1Ar" })}
             enPlaceholder={formatMessage({

@@ -2192,7 +2192,6 @@ export function FormBuilderPage({
               formId={formId}
               activeTab={managePanelTab}
               onActiveTabChange={setManagePanelTab}
-              className={viewMode === "mobile" ? "hidden" : undefined}
             />
           </div>
 

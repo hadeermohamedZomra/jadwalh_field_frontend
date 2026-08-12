@@ -148,7 +148,7 @@ export function AddMemberForm() {
   );
 
   const { data: teamCustomFieldsData, isPending: isTeamCustomFieldsPending } =
-    useGetCustomFieldsByModule("team");
+    useGetCustomFieldsByModule("users");
 
   const teamCustomFieldDefinitions = useMemo(
     () => buildCustomFieldRenderDefinitions(teamCustomFieldsData),

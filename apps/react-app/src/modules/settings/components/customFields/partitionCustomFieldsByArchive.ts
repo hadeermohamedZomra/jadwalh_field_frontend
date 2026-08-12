@@ -11,7 +11,7 @@ const ALL_MODULES: CustomFieldModuleId[] = [
   "quote",
   "job",
   "invoice",
-  "team",
+  "users",
 ];
 
 export function emptyCustomFieldsByArchive(): CustomFieldsByArchive {
@@ -55,11 +55,11 @@ export function groupCustomFieldsByModuleAndArchive(
     if (!mod) {
       continue;
     }
-    // The team section shows only fields actually owned by the team module.
+    // The users section shows only fields actually owned by the users module.
     // Fields added on other modules and marked as transferable must not appear here.
     if (
-      sectionKey === "team" &&
-      !ownerEntityTypeMatchesModule(f.owner_entity_type, "team")
+      sectionKey === "users" &&
+      !ownerEntityTypeMatchesModule(f.owner_entity_type, "users")
     ) {
       continue;
     }
