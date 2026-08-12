@@ -1,3 +1,4 @@
+import { useId, useLayoutEffect, useRef, type FocusEvent, type MouseEvent } from "react";
 import { useIntl } from "react-intl";
 import { FormLabel, SyncfusionInput } from "@jadwalh-field/ui";
 import {
@@ -124,38 +125,119 @@ export function QuestionTitleEditor({
   value,
   onChange,
   endAdornment,
+  autoSelect = false,
+  autoSelectToken = 0,
+  onAutoSelectConsumed,
 }: {
   value: string;
   onChange: (value: string) => void;
   endAdornment?: React.ReactNode;
+  /** When true, focus the input and select its text (e.g. on drop). */
+  autoSelect?: boolean;
+  /** Bumps when a new select is requested for an already-focused question. */
+  autoSelectToken?: number;
+  onAutoSelectConsumed?: () => void;
 }) {
   const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
+  const keepSelectionRef = useRef(false);
   const label = intl.formatMessage({
     id: "settings.requestsBookings.questionTitleLabel",
   });
 
+  useLayoutEffect(() => {
+    if (!autoSelect) return;
+    let cancelled = false;
+    keepSelectionRef.current = true;
+
+    const selectInput = (): boolean => {
+      const input = inputRef.current;
+      if (!input) return false;
+      input.focus({ preventScroll: true });
+      input.select();
+      try {
+        input.setSelectionRange(0, input.value.length);
+      } catch {
+        // ignore
+      }
+      return true;
+    };
+
+    // Trailing mouseup after drag-drop clears native text selection; block it.
+    const onMouseUpCapture = (event: MouseEvent) => {
+      if (!keepSelectionRef.current) return;
+      event.preventDefault();
+      selectInput();
+    };
+    document.addEventListener("mouseup", onMouseUpCapture, true);
+    document.addEventListener("pointerup", onMouseUpCapture, true);
+
+    selectInput();
+    const timeouts = [0, 30, 80, 160, 280, 450].map((ms) =>
+      window.setTimeout(() => {
+        if (!cancelled) selectInput();
+      }, ms),
+    );
+
+    const done = window.setTimeout(() => {
+      keepSelectionRef.current = false;
+      document.removeEventListener("mouseup", onMouseUpCapture, true);
+      document.removeEventListener("pointerup", onMouseUpCapture, true);
+      if (!cancelled) onAutoSelectConsumed?.();
+    }, 500);
+
+    return () => {
+      cancelled = true;
+      keepSelectionRef.current = false;
+      timeouts.forEach((id) => window.clearTimeout(id));
+      window.clearTimeout(done);
+      document.removeEventListener("mouseup", onMouseUpCapture, true);
+      document.removeEventListener("pointerup", onMouseUpCapture, true);
+    };
+  }, [autoSelect, autoSelectToken, onAutoSelectConsumed]);
+
+  const handleMouseUp = (event: MouseEvent<HTMLInputElement>) => {
+    if (!keepSelectionRef.current) return;
+    event.preventDefault();
+    event.currentTarget.select();
+  };
+
+  const handleFocus = (event: FocusEvent<HTMLInputElement>) => {
+    if (!keepSelectionRef.current && !autoSelect) return;
+    event.currentTarget.select();
+  };
+
+  const input = (
+    <input
+      ref={inputRef}
+      id={inputId}
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onMouseUp={handleMouseUp}
+      onFocus={handleFocus}
+      data-question-title-input=""
+      className="box-border h-[38px] w-full rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[#374151] outline-none shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] focus:border-[#060606] focus:bg-white"
+    />
+  );
+
   if (endAdornment) {
     return (
       <div className="flex w-full flex-row items-center gap-2">
-        <FormLabel className="shrink-0">{label}</FormLabel>
-        <div className="min-w-0 flex-1">
-          <SyncfusionInput
-            fullWidth
-            value={value}
-            change={(e: { value?: string }) => onChange(String(e.value ?? ""))}
-          />
-        </div>
+        <FormLabel htmlFor={inputId} className="shrink-0">
+          {label}
+        </FormLabel>
+        <div className="min-w-0 flex-1">{input}</div>
         {endAdornment}
       </div>
     );
   }
 
   return (
-    <SyncfusionInput
-      fullWidth
-      label={label}
-      value={value}
-      change={(e: { value?: string }) => onChange(String(e.value ?? ""))}
-    />
+    <div className="flex w-full flex-col">
+      <FormLabel htmlFor={inputId}>{label}</FormLabel>
+      {input}
+    </div>
   );
 }

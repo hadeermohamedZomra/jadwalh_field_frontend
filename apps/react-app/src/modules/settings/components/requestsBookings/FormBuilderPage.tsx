@@ -14,12 +14,10 @@ import {
   MeasuringStrategy,
   PointerSensor,
   TouchSensor,
-  defaultDropAnimationSideEffects,
   useSensor,
   useSensors,
   type DragEndEvent,
   type DragStartEvent,
-  type DropAnimation,
 } from "@dnd-kit/core";
 import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
@@ -137,6 +135,8 @@ interface FormQuestion {
   options: FormQuestionOption[];
   /** Checkbox: false = question beside checkbox until user adds options below. */
   checkboxStackedOptions?: boolean;
+  /** When true, canvas renders this question in focus-in (edit) mode. */
+  isEditing?: boolean;
 }
 
 interface FormSection {
@@ -282,6 +282,120 @@ export function FormBuilderPage({
   const [pendingSectionTitleEditId, setPendingSectionTitleEditId] = useState<
     string | null
   >(null);
+  const [pendingQuestionTitleSelect, setPendingQuestionTitleSelect] = useState<{
+    questionId: string;
+    token: number;
+  } | null>(null);
+  /** While set, canvas always renders this question in focus-in (edit) mode. */
+  const [forceQuestionEdit, setForceQuestionEdit] = useState<{
+    sectionId: string;
+    questionId: string;
+  } | null>(null);
+  const requestQuestionTitleSelect = useCallback((questionId: string) => {
+    setPendingQuestionTitleSelect((prev) => ({
+      questionId,
+      token: (prev?.token ?? 0) + 1,
+    }));
+  }, []);
+  const consumePendingQuestionTitleSelect = useCallback(() => {
+    setPendingQuestionTitleSelect(null);
+  }, []);
+  /** Ignore canvas background clicks after drop so focus-in is not demoted to focus-out. */
+  const suppressCanvasBlurUntilRef = useRef(0);
+  const titleSelectTimeoutsRef = useRef<number[]>([]);
+  const focusQuestionInAndSelectTitle = useCallback(
+    (sectionId: string, questionId: string) => {
+      suppressCanvasBlurUntilRef.current = Date.now() + 2500;
+      setForceQuestionEdit({ sectionId, questionId });
+      setFocusedSection(null);
+      setFocusedQuestion({ sectionId, questionId, mode: "in" });
+      // Persist edit mode on the question so drop races cannot leave it in view mode.
+      setSections((prev) =>
+        prev.map((section) => ({
+          ...section,
+          questions: section.questions.map((question) => ({
+            ...question,
+            isEditing: question.id === questionId,
+          })),
+        })),
+      );
+      requestQuestionTitleSelect(questionId);
+
+      titleSelectTimeoutsRef.current.forEach((id) => window.clearTimeout(id));
+      titleSelectTimeoutsRef.current = [];
+
+      const trySelect = () => {
+        const input = document.querySelector<HTMLInputElement>(
+          `[data-question-id="${CSS.escape(questionId)}"] [data-question-title-input]`,
+        );
+        if (!input) return false;
+        input.focus({ preventScroll: true });
+        input.select();
+        try {
+          input.setSelectionRange(0, input.value.length);
+        } catch {
+          // ignore
+        }
+        return document.activeElement === input;
+      };
+
+      // Block the drag's trailing mouseup/pointerup from clearing the selection.
+      const preserveSelection = (event: Event) => {
+        event.preventDefault();
+        trySelect();
+      };
+      document.addEventListener("mouseup", preserveSelection, true);
+      document.addEventListener("pointerup", preserveSelection, true);
+      titleSelectTimeoutsRef.current.push(
+        window.setTimeout(() => {
+          document.removeEventListener("mouseup", preserveSelection, true);
+          document.removeEventListener("pointerup", preserveSelection, true);
+        }, 500),
+      );
+
+      for (const ms of [0, 30, 80, 160, 280, 450, 700]) {
+        titleSelectTimeoutsRef.current.push(
+          window.setTimeout(() => {
+            trySelect();
+          }, ms),
+        );
+      }
+    },
+    [requestQuestionTitleSelect],
+  );
+  useEffect(() => {
+    return () => {
+      titleSelectTimeoutsRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
+  const canvasFocusedQuestion = useMemo(() => {
+    if (forceQuestionEdit) {
+      return {
+        sectionId: forceQuestionEdit.sectionId,
+        questionId: forceQuestionEdit.questionId,
+        mode: "in" as const,
+      };
+    }
+    return focusedQuestion;
+  }, [forceQuestionEdit, focusedQuestion]);
+
+  const clearQuestionEditing = useCallback(() => {
+    setForceQuestionEdit(null);
+    setSections((prev) => {
+      let changed = false;
+      const next = prev.map((section) => ({
+        ...section,
+        questions: section.questions.map((question) => {
+          if (!question.isEditing) return question;
+          changed = true;
+          return { ...question, isEditing: false };
+        }),
+      }));
+      return changed ? next : prev;
+    });
+  }, []);
+
   const [pendingSelectServiceDelete, setPendingSelectServiceDelete] = useState<{
     sectionId: string;
     questionId?: string;
@@ -317,18 +431,6 @@ export function FormBuilderPage({
       activationConstraint: { delay: 160, tolerance: 8 },
     }),
   );
-
-  const dropAnimation: DropAnimation = {
-    duration: 180,
-    easing: "cubic-bezier(0.25, 1, 0.5, 1)",
-    sideEffects: defaultDropAnimationSideEffects({
-      styles: {
-        active: {
-          opacity: "0.25",
-        },
-      },
-    }),
-  };
 
   useEffect(() => {
     if (!form) return;
@@ -516,6 +618,7 @@ export function FormBuilderPage({
           : [],
         checkboxStackedOptions:
           questionType === FormQuestionType.Checkbox ? false : undefined,
+        isEditing: false,
       };
     },
     [intl],
@@ -534,8 +637,20 @@ export function FormBuilderPage({
       if (disabledActionTypes.has(normalizedType)) {
         return;
       }
-      const question = buildQuestion(payload);
+      const question = {
+        ...buildQuestion(payload),
+        isEditing: true,
+      };
       setFocusedSection(null);
+      const focusTarget: {
+        sectionId: string;
+        questionId: string;
+        ready: boolean;
+      } = {
+        sectionId: "",
+        questionId: "",
+        ready: false,
+      };
       setSections((prev) => {
         const used = collectUsedStandardizedTypes(prev);
         if (!isStandardizedTypeAvailable(normalizedType, used)) {
@@ -664,16 +779,27 @@ export function FormBuilderPage({
           s.questions.some((q) => q.id === question.id),
         );
         if (targetSection) {
-          setFocusedQuestion({
-            sectionId: targetSection.id,
-            questionId: question.id,
-            mode: "in",
-          });
+          focusTarget.sectionId = targetSection.id;
+          focusTarget.questionId = question.id;
+          focusTarget.ready = true;
         }
-        return next;
+        // Ensure only the dropped question is in edit mode on first paint.
+        return next.map((section) => ({
+          ...section,
+          questions: section.questions.map((q) => ({
+            ...q,
+            isEditing: q.id === question.id,
+          })),
+        }));
       });
+      if (focusTarget.ready) {
+        focusQuestionInAndSelectTitle(
+          focusTarget.sectionId,
+          focusTarget.questionId,
+        );
+      }
     },
-    [buildQuestion, disabledActionTypes, intl],
+    [buildQuestion, disabledActionTypes, focusQuestionInAndSelectTitle, intl],
   );
 
   const addSection = useCallback(
@@ -689,6 +815,7 @@ export function FormBuilderPage({
       };
       setPendingSectionTitleEditId(newSection.id);
       setFocusedSection({ sectionId: newSection.id, mode: "in" });
+      clearQuestionEditing();
       setFocusedQuestion(null);
       setSections((prev) => {
         const bookingSectionIndex = prev.findIndex(
@@ -717,7 +844,7 @@ export function FormBuilderPage({
         return copy;
       });
     },
-    [intl],
+    [clearQuestionEditing, intl],
   );
 
   const isSelectServiceSection = useCallback((section: FormSection) => {
@@ -865,6 +992,7 @@ export function FormBuilderPage({
             .filter(Boolean) as FormSection[],
       );
       setFocusedQuestion(null);
+      setForceQuestionEdit(null);
       setFocusedSection(null);
     },
     [isBookingActionQuestionType],
@@ -982,28 +1110,41 @@ export function FormBuilderPage({
       setFocusedQuestion((prev) =>
         prev?.questionId === questionId ? null : prev,
       );
+      setForceQuestionEdit((prev) =>
+        prev?.questionId === questionId ? null : prev,
+      );
     },
     [hasJobBookingQuestion, isAssessmentBookingForm, isJobBookingForm],
   );
 
   const handleQuestionFocusIn = useCallback(
     (sectionId: string, questionId: string) => {
-      setFocusedSection(null);
-      setFocusedQuestion({ sectionId, questionId, mode: "in" });
+      focusQuestionInAndSelectTitle(sectionId, questionId);
     },
-    [],
+    [focusQuestionInAndSelectTitle],
   );
 
-  const handleSectionFocusIn = useCallback((sectionId: string) => {
-    setFocusedQuestion(null);
-    setFocusedSection({ sectionId, mode: "in" });
-  }, []);
+  const handleSectionFocusIn = useCallback(
+    (sectionId: string) => {
+      clearQuestionEditing();
+      setFocusedQuestion(null);
+      setFocusedSection({ sectionId, mode: "in" });
+    },
+    [clearQuestionEditing],
+  );
 
   const handleSectionTitleCommit = useCallback((sectionId: string) => {
     setFocusedSection({ sectionId, mode: "out" });
   }, []);
 
+  const shouldSuppressCanvasBackgroundClick = useCallback(
+    () => Date.now() < suppressCanvasBlurUntilRef.current,
+    [],
+  );
+
   const handleCanvasBackgroundClick = useCallback(() => {
+    if (Date.now() < suppressCanvasBlurUntilRef.current) return;
+    clearQuestionEditing();
     setFocusedQuestion((prev) => {
       if (!prev) return null;
       if (prev.mode === "in") {
@@ -1018,7 +1159,7 @@ export function FormBuilderPage({
       }
       return null;
     });
-  }, []);
+  }, [clearQuestionEditing]);
 
   const handleConfirmationMessageChange = useCallback(
     (patch: Partial<FormConfirmationMessageConfig>) => {
@@ -1435,6 +1576,13 @@ export function FormBuilderPage({
       if (targetSection?.sectionType === "booking") return;
     }
 
+    const focusSectionId =
+      questionTargetSectionId ?? draggedQuestion.sectionId;
+    focusQuestionInAndSelectTitle(
+      focusSectionId,
+      draggedQuestion.questionId,
+    );
+
     setSections((prev) => {
       const sourceSection = prev.find(
         (s) => s.id === draggedQuestion.sectionId,
@@ -1814,6 +1962,7 @@ export function FormBuilderPage({
         bookableUsers: q.bookableUsers,
         options: q.options,
         checkboxStackedOptions: q.checkboxStackedOptions,
+        isEditing: q.isEditing === true,
       })),
   }));
 
@@ -1984,7 +2133,6 @@ export function FormBuilderPage({
                 <FormBuilderCanvasSkeleton viewMode={viewMode} />
               ) : (
                 <FormBuilderCanvas
-                  formTitle={settings.title.trim() || formTitle}
                   viewMode={viewMode}
                   sections={canvasSections}
                   questionSortIdsBySection={questionSortIdsBySection}
@@ -1993,7 +2141,7 @@ export function FormBuilderPage({
                   onMoveSection={moveSection}
                   onDeleteQuestion={deleteQuestion}
                   onAddSection={addSection}
-                  focusedQuestion={focusedQuestion}
+                  focusedQuestion={canvasFocusedQuestion}
                   focusedSection={focusedSection}
                   onSectionFocusIn={handleSectionFocusIn}
                   onSectionTitleCommit={handleSectionTitleCommit}
@@ -2007,11 +2155,18 @@ export function FormBuilderPage({
                   onBookableUsersChange={updateQuestionBookableUsers}
                   onQuestionSettingsChange={updateQuestionSettings}
                   onCanvasBackgroundClick={handleCanvasBackgroundClick}
+                  shouldSuppressCanvasBackgroundClick={
+                    shouldSuppressCanvasBackgroundClick
+                  }
                   canDeleteQuestion={canDeleteQuestion}
                   onLeadSourceOptionsChange={updateLeadSourceOptions}
                   pendingSectionTitleEditId={pendingSectionTitleEditId}
                   onPendingSectionTitleEditConsumed={
                     consumePendingSectionTitleEdit
+                  }
+                  pendingQuestionTitleSelect={pendingQuestionTitleSelect}
+                  onPendingQuestionTitleSelectConsumed={
+                    consumePendingQuestionTitleSelect
                   }
                   confirmationMessage={confirmationMessage}
                   onConfirmationMessageChange={handleConfirmationMessageChange}
@@ -2041,7 +2196,7 @@ export function FormBuilderPage({
             />
           </div>
 
-          <DragOverlay dropAnimation={dropAnimation} style={{ cursor: "grabbing" }}>
+          <DragOverlay dropAnimation={null} style={{ cursor: "grabbing" }}>
             {isDraggingAddSection ? (
               <div className="flex w-[280px] items-center gap-3 rounded-lg border border-[#15803D] bg-white px-3 py-2.5 shadow-lg text-sm font-medium text-[#374151] scale-[1.02]">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E5E7EB] bg-[#F9FAFB] text-[#6B7280]">

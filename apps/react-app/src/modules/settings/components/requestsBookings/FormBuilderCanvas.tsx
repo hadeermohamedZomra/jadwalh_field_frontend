@@ -65,7 +65,6 @@ export interface FormBuilderCanvasSection {
 }
 
 interface FormBuilderCanvasProps {
-  formTitle: string;
   viewMode: "desktop" | "mobile";
   sections: FormBuilderCanvasSection[];
   questionSortIdsBySection: Record<string, string[]>;
@@ -127,8 +126,11 @@ interface FormBuilderCanvasProps {
     options: FormQuestionOption[],
   ) => void;
   onCanvasBackgroundClick: () => void;
+  shouldSuppressCanvasBackgroundClick?: () => boolean;
   pendingSectionTitleEditId?: string | null;
   onPendingSectionTitleEditConsumed?: () => void;
+  pendingQuestionTitleSelect?: { questionId: string; token: number } | null;
+  onPendingQuestionTitleSelectConsumed?: () => void;
   confirmationMessage: FormConfirmationMessageConfig;
   onConfirmationMessageChange: (
     patch: Partial<FormConfirmationMessageConfig>,
@@ -172,7 +174,6 @@ function useBookingPaletteDragActive() {
 }
 
 export function FormBuilderCanvas({
-  formTitle,
   viewMode,
   sections,
   questionSortIdsBySection,
@@ -197,8 +198,11 @@ export function FormBuilderCanvas({
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
+  shouldSuppressCanvasBackgroundClick,
   pendingSectionTitleEditId = null,
   onPendingSectionTitleEditConsumed,
+  pendingQuestionTitleSelect = null,
+  onPendingQuestionTitleSelectConsumed,
   confirmationMessage,
   onConfirmationMessageChange,
   confirmationErrors = [],
@@ -221,17 +225,10 @@ export function FormBuilderCanvas({
           : "border-[#E5E7EB]"
       }`}
       onMouseDown={(e) => {
+        if (shouldSuppressCanvasBackgroundClick?.()) return;
         if (e.target === e.currentTarget) onCanvasBackgroundClick();
       }}
     >
-      <h3
-        className="text-lg font-medium text-[#111827] mb-4"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) onCanvasBackgroundClick();
-        }}
-      >
-        {formTitle}
-      </h3>
       {!showSectionList ? (
         <div className="py-1">
           {sectionDragActive ? (
@@ -300,12 +297,19 @@ export function FormBuilderCanvas({
                   canDeleteQuestion={canDeleteQuestion}
                   onLeadSourceOptionsChange={onLeadSourceOptionsChange}
                   onCanvasBackgroundClick={onCanvasBackgroundClick}
+                  shouldSuppressCanvasBackgroundClick={
+                    shouldSuppressCanvasBackgroundClick
+                  }
                   focusedSection={focusedSection}
                   onSectionFocusIn={onSectionFocusIn}
                   onSectionTitleCommit={onSectionTitleCommit}
                   startEditingTitle={pendingSectionTitleEditId === section.id}
                   onStartEditingTitleConsumed={
                     onPendingSectionTitleEditConsumed
+                  }
+                  pendingQuestionTitleSelect={pendingQuestionTitleSelect}
+                  onPendingQuestionTitleSelectConsumed={
+                    onPendingQuestionTitleSelectConsumed
                   }
                 />
                 <SectionGapDropZone
@@ -568,8 +572,11 @@ function SortableSection({
   canDeleteQuestion,
   onLeadSourceOptionsChange,
   onCanvasBackgroundClick,
+  shouldSuppressCanvasBackgroundClick,
   startEditingTitle,
   onStartEditingTitleConsumed,
+  pendingQuestionTitleSelect = null,
+  onPendingQuestionTitleSelectConsumed,
   errors = [],
 }: {
   section: FormBuilderCanvasSection;
@@ -634,8 +641,11 @@ function SortableSection({
     options: FormQuestionOption[],
   ) => void;
   onCanvasBackgroundClick: () => void;
+  shouldSuppressCanvasBackgroundClick?: () => boolean;
   startEditingTitle?: boolean;
   onStartEditingTitleConsumed?: () => void;
+  pendingQuestionTitleSelect?: { questionId: string; token: number } | null;
+  onPendingQuestionTitleSelectConsumed?: () => void;
 }) {
   const intl = useIntl();
   const questionDragActive = useQuestionDragActive();
@@ -723,12 +733,22 @@ function SortableSection({
   };
 
   const emptySectionPlaceholder =
-    questionDragActive && acceptsQuestionDrops && isDropOver ? (
-      <DropPlaceholder
-        label={intl.formatMessage({
-          id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-        })}
-      />
+    questionDragActive && acceptsQuestionDrops ? (
+      isDropOver ? (
+        <DropPlaceholder
+          label={intl.formatMessage({
+            id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
+          })}
+        />
+      ) : (
+        <div
+          className={`${DROP_PLACEHOLDER_BASE} min-h-[72px] border-[#E5E7EB] text-[#9CA3AF]`}
+        >
+          {intl.formatMessage({
+            id: "settings.requestsBookings.dropQuestionsHint",
+          })}
+        </div>
+      )
     ) : (
       <p className="text-xs py-3 text-center rounded-md border border-dashed border-[#E5E7EB] text-[#9CA3AF]">
         {intl.formatMessage({
@@ -746,10 +766,12 @@ function SortableSection({
       sectionId={section.id}
       question={question}
       focusMode={
-        focusedQuestion?.sectionId === section.id &&
-        focusedQuestion.questionId === question.id
-          ? focusedQuestion.mode
-          : "none"
+        question.isEditing
+          ? "in"
+          : focusedQuestion?.sectionId === section.id &&
+              focusedQuestion.questionId === question.id
+            ? focusedQuestion.mode
+            : "none"
       }
       onFocusIn={() => onQuestionFocusIn(section.id, question.id)}
       onDelete={() => onDeleteQuestion(section.id, question.id)}
@@ -759,6 +781,12 @@ function SortableSection({
       onQuestionTitleChange={(title) =>
         onUpdateQuestionTitle(section.id, question.id, title)
       }
+      autoSelectTitle={
+        question.isEditing ||
+        pendingQuestionTitleSelect?.questionId === question.id
+      }
+      autoSelectTitleToken={pendingQuestionTitleSelect?.token ?? 0}
+      onAutoSelectTitleConsumed={onPendingQuestionTitleSelectConsumed}
       onOptionLabelChange={(optionId, label) =>
         onUpdateQuestionOptionLabel(section.id, question.id, optionId, label)
       }
@@ -837,14 +865,23 @@ function SortableSection({
       <div
         ref={setDropRef}
         className={`p-3 flex flex-col gap-0 rounded-b-lg transition-all ${
-          section.questions.length === 0 ? "min-h-[72px]" : ""
+          section.questions.length === 0 ? "min-h-[96px]" : ""
         }`}
         onMouseDown={(e) => {
+          if (shouldSuppressCanvasBackgroundClick?.()) return;
           if (e.target === e.currentTarget) onCanvasBackgroundClick();
         }}
       >
         {section.questions.length === 0 ? (
-          emptySectionPlaceholder
+          <>
+            {/* Gap target so empty sections participate in question-gap collision too */}
+            <QuestionGapDropZone
+              sectionId={section.id}
+              index={0}
+              disabled={!acceptsQuestionDrops}
+            />
+            {emptySectionPlaceholder}
+          </>
         ) : (
           <SortableContext
             items={questionSortIds}
@@ -869,11 +906,13 @@ function SortableSection({
 
                 if (isFirstNameLastNamePair && nextQuestion) {
                   const pairFocusMode: QuestionFocusMode =
-                    focusedQuestion?.sectionId === section.id &&
-                    (focusedQuestion.questionId === q.id ||
-                      focusedQuestion.questionId === nextQuestion.id)
-                      ? focusedQuestion.mode
-                      : "none";
+                    q.isEditing || nextQuestion.isEditing
+                      ? "in"
+                      : focusedQuestion?.sectionId === section.id &&
+                          (focusedQuestion.questionId === q.id ||
+                            focusedQuestion.questionId === nextQuestion.id)
+                        ? focusedQuestion.mode
+                        : "none";
                   return (
                     <Fragment key={`${q.id}-${nextQuestion.id}`}>
                       <QuestionGapDropZone
@@ -1016,6 +1055,9 @@ function SortableQuestionRow({
   onQuestionSettingsChange,
   canDelete,
   onLeadSourceOptionsChange,
+  autoSelectTitle = false,
+  autoSelectTitleToken = 0,
+  onAutoSelectTitleConsumed,
 }: {
   sectionId: string;
   question: FormBuilderCanvasQuestion;
@@ -1032,6 +1074,9 @@ function SortableQuestionRow({
   onQuestionSettingsChange: (settings: unknown) => void;
   canDelete: boolean;
   onLeadSourceOptionsChange: (options: FormQuestionOption[]) => void;
+  autoSelectTitle?: boolean;
+  autoSelectTitleToken?: number;
+  onAutoSelectTitleConsumed?: () => void;
 }) {
   const bookingQuestion = isBookingActionType(question.type);
   const {
@@ -1076,6 +1121,9 @@ function SortableQuestionRow({
           onQuestionSettingsChange={onQuestionSettingsChange}
           canDelete={canDelete}
           onLeadSourceOptionsChange={onLeadSourceOptionsChange}
+          autoSelectTitle={autoSelectTitle}
+          autoSelectTitleToken={autoSelectTitleToken}
+          onAutoSelectTitleConsumed={onAutoSelectTitleConsumed}
           sortableListeners={listeners}
           sortableAttributes={attributes}
         />

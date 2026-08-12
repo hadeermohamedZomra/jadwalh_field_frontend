@@ -338,6 +338,21 @@ export const formBuilderCollisionDetection: CollisionDetection = (args) => {
       (c) => parseSectionDropId(c.id) != null,
     );
 
+    // Empty sections only expose section-drop targets. Prefer them when the
+    // pointer is actually inside, otherwise nearest question gaps in other
+    // sections always win and empty sections become undroppable.
+    if (sectionDrops.length > 0) {
+      const overEmptySection = withoutCanvas(
+        pointerWithin({
+          ...args,
+          droppableContainers: sectionDrops,
+        }),
+      );
+      if (overEmptySection.length > 0) {
+        return [overEmptySection[0]!];
+      }
+    }
+
     if (questionGaps.length > 0) {
       const nearest = closestQuestionGapByMidpoint(args, questionGaps);
       if (nearest.length > 0) return nearest;

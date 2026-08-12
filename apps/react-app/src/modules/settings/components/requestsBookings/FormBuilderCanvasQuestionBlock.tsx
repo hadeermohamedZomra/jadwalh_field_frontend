@@ -45,6 +45,8 @@ export interface FormBuilderCanvasQuestion {
   bookableUsers: FormBuilderBookableUser[];
   options: FormQuestionOption[];
   checkboxStackedOptions?: boolean;
+  /** When true, force focus-in (edit) UI regardless of focusedQuestion mode. */
+  isEditing?: boolean;
 }
 
 export type QuestionFocusMode = "none" | "in" | "out";
@@ -65,6 +67,9 @@ interface FormBuilderCanvasQuestionBlockProps {
   onQuestionSettingsChange: (settings: unknown) => void;
   canDelete?: boolean;
   onLeadSourceOptionsChange?: (options: FormQuestionOption[]) => void;
+  autoSelectTitle?: boolean;
+  autoSelectTitleToken?: number;
+  onAutoSelectTitleConsumed?: () => void;
   sortableListeners?: SyntheticListenerMap;
   sortableAttributes?: DraggableAttributes;
 }
@@ -85,6 +90,9 @@ export function FormBuilderCanvasQuestionBlock({
   onQuestionSettingsChange,
   canDelete = true,
   onLeadSourceOptionsChange,
+  autoSelectTitle = false,
+  autoSelectTitleToken = 0,
+  onAutoSelectTitleConsumed,
   sortableListeners,
   sortableAttributes,
 }: FormBuilderCanvasQuestionBlockProps) {
@@ -209,7 +217,7 @@ export function FormBuilderCanvasQuestionBlock({
     );
 
     return (
-      <div className="py-2">
+      <div className="py-2" data-question-id={question.id}>
         <div
           className={
             bookingQuestion
@@ -229,6 +237,9 @@ export function FormBuilderCanvasQuestionBlock({
                     <QuestionTitleEditor
                       value={question.questionTitle}
                       onChange={onQuestionTitleChange}
+                      autoSelect={autoSelectTitle}
+                      autoSelectToken={autoSelectTitleToken}
+                      onAutoSelectConsumed={onAutoSelectTitleConsumed}
                     />
                   </div>
                 </div>
@@ -241,6 +252,9 @@ export function FormBuilderCanvasQuestionBlock({
                   <QuestionTitleEditor
                     value={question.questionTitle}
                     onChange={onQuestionTitleChange}
+                    autoSelect={autoSelectTitle}
+                    autoSelectToken={autoSelectTitleToken}
+                    onAutoSelectConsumed={onAutoSelectTitleConsumed}
                   />
                 </div>
               )}
