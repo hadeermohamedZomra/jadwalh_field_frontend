@@ -437,7 +437,7 @@ function renderControl({
           (required && isLive) ? `${questionTitle} *` : (questionTitle || "");
         return (
           <SyncfusionCheckbox
-            disabled={inputDisabled}
+            disabled={disabledProp === true}
             checked={false}
             label={inlineLabel}
             enableRtl={isRtl}
@@ -450,7 +450,7 @@ function renderControl({
           {options.map((opt) => (
             <SyncfusionCheckbox
               key={opt.id}
-              disabled={inputDisabled}
+              disabled={disabledProp === true}
               checked={false}
               label={opt.label}
             />

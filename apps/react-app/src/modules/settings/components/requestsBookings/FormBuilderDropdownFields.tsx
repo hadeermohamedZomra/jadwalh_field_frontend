@@ -57,7 +57,7 @@ export function ChoiceOptionsEditor({
         <div key={opt.id} className="flex items-center gap-2">
           {variant === "checkbox" ? (
             <span
-              className="flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-[#F3F4F6]"
+              className="flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-white"
               aria-hidden
             />
           ) : variant === "radio" ? (

@@ -230,7 +230,7 @@ export function FormBuilderCanvasQuestionBlock({
               {checkboxInline ? (
                 <div className="mb-3 flex flex-row items-center gap-2">
                   <span
-                    className="flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-[#F3F4F6]"
+                    className="flex h-4 w-4 shrink-0 rounded border border-[#D1D5DB] bg-white"
                     aria-hidden
                   />
                   <div className="min-w-0 flex-1">
