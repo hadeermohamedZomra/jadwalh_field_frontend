@@ -3142,6 +3142,7 @@
   "settings.requestsBookings.deleteAddress.dependentDateTime": "اختيار تاريخ ووقت",
   "settings.requestsBookings.deleteAddress.confirm": "حذف",
   "settings.requestsBookings.deleteAddress.cancel": "إلغاء",
+  "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكنك حذف عنوان نموذج الحجز الافتراضي",
   "addMember.customFields.sectionTitle": "حقول إضافية",
   "client.details.quotes.emptyClient": "لا توجد عروض أسعار لهذا العميل بعد.",
   "client.details.quotes.emptyProperty": "لا توجد عروض أسعار لهذا العقار بعد.",

@@ -42,6 +42,7 @@ interface FormBuilderManagePanelProps {
   setDefaultPending?: boolean;
   onEditServiceArea: () => void;
   formUuid?: string | null;
+  publicUrl?: string | null;
   formId: number;
   activeTab: ManagePanelTab;
   onActiveTabChange: (tab: ManagePanelTab) => void;
@@ -62,6 +63,7 @@ export function FormBuilderManagePanel({
   setDefaultPending,
   onEditServiceArea,
   formUuid,
+  publicUrl,
   formId,
   activeTab,
   onActiveTabChange,
@@ -176,6 +178,7 @@ export function FormBuilderManagePanel({
           setDefaultPending={setDefaultPending}
           onEditServiceArea={onEditServiceArea}
           formUuid={formUuid}
+          publicUrl={publicUrl}
           formId={formId}
         />
       )}

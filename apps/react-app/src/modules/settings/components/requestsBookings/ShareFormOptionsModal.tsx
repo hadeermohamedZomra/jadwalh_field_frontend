@@ -2,30 +2,13 @@ import { useCallback, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Link } from "react-router-dom";
 import { HiOutlineClipboardDocument } from "react-icons/hi2";
-import {
-  FaFacebookF,
-  FaGoogle,
-  FaInstagram,
-  FaYelp,
-} from "react-icons/fa";
 import { Modal, SyncfusionButton } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import type { FormListItem } from "@/services/forms-service";
-import {
-  buildEmbedCode,
-  buildPublicFormUrl,
-  withLeadSource,
-} from "./form-share-links";
+import { buildEmbedCode, resolvePublicFormUrl } from "./form-share-links";
 
 const HELP_CENTER_URL = "https://help.jadwalh.com";
 const CLIENT_HUB_SETTINGS_PATH = "/settings/client-hub";
-
-const LEAD_TRACKING_SOURCES = [
-  { id: "facebook" as const, icon: FaFacebookF },
-  { id: "google" as const, icon: FaGoogle },
-  { id: "instagram" as const, icon: FaInstagram },
-  { id: "yelp" as const, icon: FaYelp },
-];
 
 export interface ShareFormOptionsModalProps {
   isOpen: boolean;
@@ -42,8 +25,8 @@ export function ShareFormOptionsModal({
   const uuid = form?.uuid?.trim() || "";
   const formId = form?.id;
   const shareUrl = useMemo(
-    () => (uuid ? buildPublicFormUrl(uuid) : ""),
-    [uuid],
+    () => resolvePublicFormUrl(form?.share_url),
+    [form?.share_url],
   );
   const embedCode = useMemo(
     () =>
@@ -172,12 +155,12 @@ export function ShareFormOptionsModal({
             })}
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-            <textarea
+            <input
               readOnly
-              rows={5}
               value={embedCode}
               placeholder="—"
-              className="min-h-[120px] min-w-0 flex-1 resize-y rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 font-mono text-[11px] leading-relaxed text-[#374151] outline-none focus:border-[#4F46E5]"
+              className="min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 text-[13px] text-[#374151] outline-none focus:border-[#4F46E5]"
+              style={{ height: "38px" }}
               aria-label={intl.formatMessage({
                 id: "settings.requestsBookings.share.embedAria",
               })}
@@ -200,41 +183,6 @@ export function ShareFormOptionsModal({
                 })}
               </span>
             </SyncfusionButton>
-          </div>
-        </div>
-
-        <div className="border-t border-[#E5E7EB] pt-5">
-          <p className="m-0 mb-2 text-sm font-semibold text-[#111827]">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.share.leadTrackingHeading",
-            })}
-          </p>
-          <p className="m-0 mb-3 text-[13px] leading-relaxed text-[#6B7280]">
-            {intl.formatMessage({
-              id: "settings.requestsBookings.share.leadTrackingDesc",
-            })}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {LEAD_TRACKING_SOURCES.map(({ id, icon: Icon }) => (
-              <SyncfusionButton
-                key={id}
-                variant="outline"
-                disabled={!shareUrl}
-                onClick={() =>
-                  void copyText(
-                    withLeadSource(shareUrl, id),
-                    "settings.requestsBookings.share.linkCopied",
-                  )
-                }
-              >
-                <span className="flex items-center gap-2 text-[#4F46E5]">
-                  <Icon className="h-3.5 w-3.5" aria-hidden />
-                  {intl.formatMessage({
-                    id: `settings.requestsBookings.share.source.${id}`,
-                  })}
-                </span>
-              </SyncfusionButton>
-            ))}
           </div>
         </div>
       </div>

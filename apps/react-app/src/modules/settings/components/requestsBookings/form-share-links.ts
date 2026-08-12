@@ -1,29 +1,38 @@
 /** Shared helpers for public form share links / embed snippets. */
 
-export function getPublicFormOrigin(): string {
-  const configured = import.meta.env.VITE_PUBLIC_FORM_ORIGIN?.trim();
-  if (configured) return configured.replace(/\/$/, "");
-  if (typeof window !== "undefined" && window.location.origin) {
-    return window.location.origin;
+function originFromAbsoluteUrl(value?: string | null): string {
+  const trimmed = value?.trim();
+  if (!trimmed) return "";
+  try {
+    return new URL(trimmed).origin.replace(/\/$/, "");
+  } catch {
+    return "";
   }
-  return "";
 }
 
-export function buildPublicFormUrl(uuid: string): string {
-  const origin = getPublicFormOrigin();
-  if (!origin) return `/forms/${encodeURIComponent(uuid)}`;
-  return `${origin}/forms/${encodeURIComponent(uuid)}`;
+/** Prefer the absolute public form URL returned by the backend. */
+export function resolvePublicFormUrl(publicUrl?: string | null): string {
+  const trimmed = publicUrl?.trim() ?? "";
+  if (!trimmed) return "";
+  try {
+    // Validate absolute URL — relative paths are not shareable across browsers.
+    return new URL(trimmed).toString();
+  } catch {
+    return "";
+  }
 }
 
-function getEmbedAssetUrls(): { cssUrl: string; scriptUrl: string } {
+function getEmbedAssetUrls(shareUrl?: string | null): {
+  cssUrl: string;
+  scriptUrl: string;
+} {
   const envCss = import.meta.env.VITE_FORM_EMBED_CSS_URL?.trim();
   const envScript = import.meta.env.VITE_FORM_EMBED_SCRIPT_URL?.trim();
-  const origin = getPublicFormOrigin();
+  const origin = originFromAbsoluteUrl(shareUrl);
   return {
-    cssUrl: envCss || (origin ? `${origin}/embed/form_embed.css` : "/embed/form_embed.css"),
+    cssUrl: envCss || (origin ? `${origin}/embed/form_embed.css` : ""),
     scriptUrl:
-      envScript ||
-      (origin ? `${origin}/embed/form_embed_snippet.js` : "/embed/form_embed_snippet.js"),
+      envScript || (origin ? `${origin}/embed/form_embed_snippet.js` : ""),
   };
 }
 
@@ -36,11 +45,14 @@ export function buildEmbedCode(
   formUuid: string,
   formId: number,
 ): string {
+  const resolvedShareUrl = resolvePublicFormUrl(shareUrl);
+  if (!resolvedShareUrl) return "";
   const embedId = buildEmbedHostId(formUuid, formId);
-  const { cssUrl, scriptUrl } = getEmbedAssetUrls();
+  const { cssUrl, scriptUrl } = getEmbedAssetUrls(resolvedShareUrl);
+  if (!cssUrl || !scriptUrl) return "";
   return `<div id="${embedId}"></div>
 <link rel="stylesheet" href="${cssUrl}" media="screen" />
-<script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${shareUrl}"></script>`;
+<script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${resolvedShareUrl}"></script>`;
 }
 
 export function withLeadSource(shareUrl: string, source: string): string {

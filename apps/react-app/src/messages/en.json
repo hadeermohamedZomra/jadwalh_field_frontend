@@ -3144,6 +3144,7 @@
   "settings.requestsBookings.deleteAddress.dependentDateTime": "Choose a date and time",
   "settings.requestsBookings.deleteAddress.confirm": "Delete",
   "settings.requestsBookings.deleteAddress.cancel": "Cancel",
+  "settings.requestsBookings.deleteAddress.defaultWarning": "You can't delete address of default booking form",
   "addMember.customFields.sectionTitle": "Extra fields",
   "client.details.quotes.addQuote": "Add quote",
   "client.details.quotes.noPermission": "You don't have permission to view quotes.",
