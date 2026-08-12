@@ -405,6 +405,8 @@ export function FormBuilderPage({
     questionId: string;
     formKind: "job" | "assessment";
   } | null>(null);
+  const [showDefaultAddressDeleteWarning, setShowDefaultAddressDeleteWarning] =
+    useState(false);
   const [managePanelTab, setManagePanelTab] = useState<
     "addQuestions" | "settings"
   >("addQuestions");
@@ -707,6 +709,46 @@ export function FormBuilderPage({
               }
             }
           }
+          const hasAddressQuestion = next.some((s) =>
+            s.questions.some(
+              (q) =>
+                normalizeFormQuestionType(q.type) ===
+                FormQuestionType.Address,
+            ),
+          );
+          if (!hasAddressQuestion) {
+            const addressQuestion = buildQuestion({
+              category: "standardized",
+              type: FormQuestionType.Address,
+            });
+            let lastContentIndex = -1;
+            for (let i = next.length - 1; i >= 0; i -= 1) {
+              if (next[i].sectionType !== "booking") {
+                lastContentIndex = i;
+                break;
+              }
+            }
+            if (lastContentIndex === -1) {
+              next = [
+                ...next,
+                {
+                  id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  title: getBuilderSectionTitle(intl, {
+                    questionTypes: [FormQuestionType.Address],
+                  }),
+                  isDeletable: true,
+                  settings: null,
+                  questions: [addressQuestion],
+                },
+              ];
+            } else {
+              next = next.map((s, i) =>
+                i === lastContentIndex
+                  ? { ...s, questions: [...s.questions, addressQuestion] }
+                  : s,
+              );
+            }
+          }
           next = [
             ...next,
             {
@@ -909,48 +951,35 @@ export function FormBuilderPage({
     [isAssessmentBookingQuestionType, sections],
   );
 
-  const effectiveIsBookingForm =
-    isAssessmentBookingForm || isJobBookingForm || hasBookingQuestion;
-  const effectiveIsAssessmentForm =
-    isAssessmentBookingForm || hasAssessmentBookingQuestion;
+  const hydrated = hydratedFormId === form.id;
+  const effectiveIsBookingForm = hydrated && hasBookingQuestion;
+  const effectiveIsAssessmentForm = hydrated && hasAssessmentBookingQuestion;
 
   useEffect(() => {
+    if (hydratedFormId !== form.id) return;
     if (!effectiveIsBookingForm) return;
     setSettings((prev) =>
       prev.formPagesEnabled ? prev : { ...prev, formPagesEnabled: true },
     );
-  }, [effectiveIsBookingForm]);
+  }, [effectiveIsBookingForm, form.id, hydratedFormId]);
 
   useEffect(() => {
+    if (hydratedFormId !== form.id) return;
     if (effectiveIsAssessmentForm) return;
     setSettings((prev) =>
       prev.requireAssessmentApproval
         ? { ...prev, requireAssessmentApproval: false }
         : prev,
     );
-  }, [effectiveIsAssessmentForm]);
+  }, [effectiveIsAssessmentForm, form.id, hydratedFormId]);
 
   const resolvePersistedFormType = useCallback((): FormType => {
     if (hasAssessmentBookingQuestion) return "assessment_booking";
-    if (
-      sections.some((section) =>
-        section.questions.some((question) => isJobBookingQuestionType(question.type)),
-      )
-    ) {
-      return "job_booking";
-    }
-    if (isAssessmentBookingForm || isJobBookingForm) {
-      return "request";
-    }
-    return form.type ?? "request";
-  }, [
-    form.type,
-    hasAssessmentBookingQuestion,
-    isAssessmentBookingForm,
-    isJobBookingForm,
-    isJobBookingQuestionType,
-    sections,
-  ]);
+    if (hasJobBookingQuestion(sections)) return "job_booking";
+    // Removing address or the booking/schedule section drops booking questions
+    // and converts former job/assessment forms to a request form.
+    return "request";
+  }, [hasAssessmentBookingQuestion, hasJobBookingQuestion, sections]);
 
   const handleSetAsDefault = useCallback(() => {
     setFormDefault.mutate(formId, {
@@ -1004,20 +1033,57 @@ export function FormBuilderPage({
       questionId: string;
       formKind: "job" | "assessment";
     }) => {
-      const isDependent =
+      // Job booking → remove "Schedule an Appointment"; assessment → remove
+      // "Assessment Booking". Prefer the formKind match, but always clear any
+      // booking-action leftovers so the form can become a request form.
+      const isPrimaryDependent =
         target.formKind === "job"
           ? isJobBookingQuestionType
           : isAssessmentBookingQuestionType;
       setSections((prev) => {
-        const next = prev.map((section) => ({
-          ...section,
-          questions: section.questions.filter((q) => {
-            if (section.id === target.sectionId && q.id === target.questionId) {
-              return false;
+        const next = prev
+          .map((section) => {
+            const hasPrimaryDependent = section.questions.some((q) =>
+              isPrimaryDependent(q.type),
+            );
+            const hasAnyBooking = section.questions.some((q) =>
+              isBookingActionQuestionType(q.type),
+            );
+
+            // Drop the locked booking section entirely (schedule / assessment).
+            if (
+              section.sectionType === "booking" &&
+              (hasPrimaryDependent || hasAnyBooking)
+            ) {
+              return null;
             }
-            return !isDependent(q.type);
-          }),
-        }));
+
+            const nextQuestions = section.questions.filter((q) => {
+              if (
+                section.id === target.sectionId &&
+                q.id === target.questionId
+              ) {
+                return false;
+              }
+              if (isPrimaryDependent(q.type) || isBookingActionQuestionType(q.type)) {
+                return false;
+              }
+              return true;
+            });
+
+            if (
+              nextQuestions.length === 0 &&
+              (section.id === target.sectionId || hasPrimaryDependent || hasAnyBooking)
+            ) {
+              return null;
+            }
+
+            return {
+              ...section,
+              questions: nextQuestions,
+            };
+          })
+          .filter(Boolean) as FormSection[];
         setFocusedQuestion((focused) => {
           if (!focused) return null;
           const stillExists = next.some((section) =>
@@ -1025,10 +1091,27 @@ export function FormBuilderPage({
           );
           return stillExists ? focused : null;
         });
+        setForceQuestionEdit((forced) => {
+          if (!forced) return null;
+          const stillExists = next.some((section) =>
+            section.questions.some((q) => q.id === forced.questionId),
+          );
+          return stillExists ? forced : null;
+        });
+        setFocusedSection((focused) => {
+          if (!focused) return null;
+          return next.some((section) => section.id === focused.sectionId)
+            ? focused
+            : null;
+        });
         return next;
       });
     },
-    [isAssessmentBookingQuestionType, isJobBookingQuestionType],
+    [
+      isAssessmentBookingQuestionType,
+      isBookingActionQuestionType,
+      isJobBookingQuestionType,
+    ],
   );
 
   const deleteSection = useCallback(
@@ -1039,10 +1122,20 @@ export function FormBuilderPage({
         setPendingSelectServiceDelete({ sectionId });
         return;
       }
+      // Removing Schedule an Appointment / Assessment Booking converts the form
+      // to a request form on save (no booking questions left).
       setSections((prev) => prev.filter((s) => s.id !== sectionId));
       setFocusedSection((prev) =>
         prev?.sectionId === sectionId ? null : prev,
       );
+      setFocusedQuestion((prev) => {
+        if (!prev) return null;
+        return prev.sectionId === sectionId ? null : prev;
+      });
+      setForceQuestionEdit((prev) => {
+        if (!prev) return null;
+        return prev.sectionId === sectionId ? null : prev;
+      });
     },
     [hasJobBookingQuestion, isSelectServiceSection, sections],
   );
@@ -1072,7 +1165,24 @@ export function FormBuilderPage({
           question &&
           normalizeFormQuestionType(question.type) === FormQuestionType.Address
         ) {
-          if (isAssessmentBookingForm) {
+          const hasAssessment = prev.some((s) =>
+            s.questions.some((q) => isAssessmentBookingQuestionType(q.type)),
+          );
+          const hasJob = hasJobBookingQuestion(prev);
+          const isBookingForm =
+            isAssessmentBookingForm ||
+            isJobBookingForm ||
+            hasAssessment ||
+            hasJob;
+
+          if (settings.isDefault && isBookingForm) {
+            setShowDefaultAddressDeleteWarning(true);
+            return prev;
+          }
+
+          // Deleting address on a booking form also removes the dependent
+          // Assessment Booking or Schedule an Appointment section.
+          if (hasAssessment || isAssessmentBookingForm) {
             setPendingAddressDelete({
               sectionId,
               questionId,
@@ -1080,7 +1190,7 @@ export function FormBuilderPage({
             });
             return prev;
           }
-          if (isJobBookingForm) {
+          if (hasJob || isJobBookingForm) {
             setPendingAddressDelete({
               sectionId,
               questionId,
@@ -1095,8 +1205,11 @@ export function FormBuilderPage({
         if (question && !canDeleteStandardizedQuestion(question.type, prev)) {
           return prev;
         }
+        // Removing Schedule / Assessment Booking section → request form on save.
         if (question && isBookingActionType(question.type)) {
-          return prev.filter((s) => s.id !== sectionId);
+          return prev.filter(
+            (s) => s.id !== sectionId && s.sectionType !== "booking",
+          );
         }
         return prev.map((s) =>
           s.id === sectionId
@@ -1114,7 +1227,13 @@ export function FormBuilderPage({
         prev?.questionId === questionId ? null : prev,
       );
     },
-    [hasJobBookingQuestion, isAssessmentBookingForm, isJobBookingForm],
+    [
+      hasJobBookingQuestion,
+      isAssessmentBookingForm,
+      isAssessmentBookingQuestionType,
+      isJobBookingForm,
+      settings.isDefault,
+    ],
   );
 
   const handleQuestionFocusIn = useCallback(
@@ -2189,6 +2308,7 @@ export function FormBuilderPage({
               setDefaultPending={setFormDefault.isPending}
               onEditServiceArea={openServiceAreaPopup}
               formUuid={form.uuid}
+              publicUrl={form.share_url}
               formId={formId}
               activeTab={managePanelTab}
               onActiveTabChange={setManagePanelTab}
@@ -2321,13 +2441,11 @@ export function FormBuilderPage({
         })}
       >
         <div className="flex flex-col gap-3 text-sm text-[#374151]">
-          {pendingAddressDelete?.formKind === "assessment" ? (
-            <p>
-              {intl.formatMessage({
-                id: "settings.requestsBookings.deleteAddress.warning",
-              })}
-            </p>
-          ) : null}
+          <p>
+            {intl.formatMessage({
+              id: "settings.requestsBookings.deleteAddress.warning",
+            })}
+          </p>
           <p>
             {intl.formatMessage({
               id: "settings.requestsBookings.deleteAddress.dependentIntro",
@@ -2346,7 +2464,10 @@ export function FormBuilderPage({
                 return (
                   <li>
                     {intl.formatMessage({
-                      id: "settings.requestsBookings.deleteAddress.dependentDateTime",
+                      id:
+                        pendingAddressDelete?.formKind === "job"
+                          ? "settings.requestsBookings.sectionTitle.scheduleAppointment"
+                          : "settings.requestsBookings.sectionTitle.assessmentBooking",
                     })}
                   </li>
                 );
@@ -2363,6 +2484,34 @@ export function FormBuilderPage({
           </ul>
         </div>
       </DeleteConfirmationModal>
+      <Modal
+        isOpen={showDefaultAddressDeleteWarning}
+        onClose={() => setShowDefaultAddressDeleteWarning(false)}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.deleteAddress.title",
+        })}
+        maxWidth="400px"
+        closeButtonLabel={intl.formatMessage({
+          id: "settings.requestsBookings.close",
+        })}
+        buttons={[
+          {
+            click: () => setShowDefaultAddressDeleteWarning(false),
+            buttonModel: {
+              isPrimary: true,
+              content: intl.formatMessage({
+                id: "settings.requestsBookings.close",
+              }),
+            },
+          },
+        ]}
+      >
+        <p className="m-0 text-sm text-[#374151]">
+          {intl.formatMessage({
+            id: "settings.requestsBookings.deleteAddress.defaultWarning",
+          })}
+        </p>
+      </Modal>
       <Modal
         isOpen={showServiceAreaPopup}
         onClose={() => setShowServiceAreaPopup(false)}

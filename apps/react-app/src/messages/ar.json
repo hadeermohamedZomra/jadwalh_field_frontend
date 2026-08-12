@@ -3163,5 +3163,6 @@
     "client.details.financeAccount.ltvMax": "100",
     "client.details.financeAccount.ltvStep": "1",
     "client.details.financeAccount.ltvUnit": "%",
-    "client.details.quotes.cardTitlePrefix": "عرض سعر"
+    "client.details.quotes.cardTitlePrefix": "عرض سعر",
+    "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكنك حذف عنوان نموذج الحجز الافتراضي"
 }

@@ -50,7 +50,7 @@ export default function RequestsBookingsFormList() {
   };
 
   const handleShare = (form: FormListItem) => {
-    if (!form.uuid?.trim()) {
+    if (!form.share_url?.trim()) {
       toast.warn(
         intl.formatMessage({
           id: "settings.requestsBookings.share.unavailable",

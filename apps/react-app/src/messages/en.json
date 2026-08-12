@@ -3165,5 +3165,6 @@
     "settings.customFields.moduleTitle.team": "Team custom fields",
     "settings.customFields.moduleLabel.team": "team",
     "settings.customFields.appliesTo.allTeam": "All team",
-    "productsServices.saving": "Saving…"
+    "productsServices.saving": "Saving…",
+    "settings.requestsBookings.deleteAddress.defaultWarning": "You can't delete address of default booking form"
 }

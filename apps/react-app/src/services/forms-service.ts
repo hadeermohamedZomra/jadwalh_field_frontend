@@ -10,6 +10,8 @@ export type FormType = "request" | "job_booking" | "assessment_booking";
 export interface FormListItem {
   id: number;
   uuid?: string;
+  /** Absolute public share URL from the forms list/detail API. */
+  share_url?: string;
   title: string;
   type: FormType;
   is_default: boolean;
@@ -208,6 +210,12 @@ function normalizeFormListItem(raw: unknown): FormListItem {
   return {
     id,
     uuid: r.uuid != null && String(r.uuid).trim() !== "" ? String(r.uuid).trim() : undefined,
+    share_url: (() => {
+      const rawUrl = r.share_url ?? r.public_url ?? r.public_form_url ?? r.form_url;
+      if (rawUrl == null) return undefined;
+      const trimmed = String(rawUrl).trim();
+      return trimmed !== "" ? trimmed : undefined;
+    })(),
     title: String(r.title ?? ""),
     type,
     is_default: r.is_default === true || r.is_default === 1,

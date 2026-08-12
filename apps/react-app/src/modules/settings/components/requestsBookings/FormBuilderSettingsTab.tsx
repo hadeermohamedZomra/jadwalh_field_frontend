@@ -4,7 +4,7 @@ import { FiChevronDown } from "react-icons/fi";
 import { HiOutlineClipboardDocument } from "react-icons/hi2";
 import { SyncfusionInput, SyncfusionSwitch } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
-import { buildEmbedCode, buildPublicFormUrl } from "./form-share-links";
+import { buildEmbedCode, resolvePublicFormUrl } from "./form-share-links";
 import {
   type BookingIntervalMinutes,
   type FormBuilderSettingsValues,
@@ -19,6 +19,8 @@ interface FormBuilderSettingsTabProps {
   onSetAsDefault: () => void;
   onEditServiceArea: () => void;
   formUuid?: string | null;
+  /** Absolute public form URL from the backend. */
+  publicUrl?: string | null;
   formId: number;
   setDefaultPending?: boolean;
 }
@@ -43,6 +45,7 @@ export function FormBuilderSettingsTab({
   onSetAsDefault,
   onEditServiceArea,
   formUuid,
+  publicUrl,
   formId,
   setDefaultPending = false,
 }: FormBuilderSettingsTabProps) {
@@ -50,10 +53,10 @@ export function FormBuilderSettingsTab({
   const [openAccordion, setOpenAccordion] =
     useState<SettingsAccordionId | null>(null);
 
-  const shareUrl = useMemo(() => {
-    const uuid = formUuid?.trim() || "";
-    return uuid ? buildPublicFormUrl(uuid) : "";
-  }, [formUuid]);
+  const shareUrl = useMemo(
+    () => resolvePublicFormUrl(publicUrl),
+    [publicUrl],
+  );
 
   const embedCode = useMemo(() => {
     const uuid = formUuid?.trim() || "";
