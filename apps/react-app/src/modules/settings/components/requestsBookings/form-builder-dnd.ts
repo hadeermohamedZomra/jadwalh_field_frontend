@@ -338,19 +338,38 @@ export const formBuilderCollisionDetection: CollisionDetection = (args) => {
       (c) => parseSectionDropId(c.id) != null,
     );
 
-    // Empty sections only expose section-drop targets. Prefer them when the
-    // pointer is actually inside, otherwise nearest question gaps in other
-    // sections always win and empty sections become undroppable.
-    if (sectionDrops.length > 0) {
-      const overEmptySection = withoutCanvas(
-        pointerWithin({
-          ...args,
-          droppableContainers: sectionDrops,
-        }),
-      );
-      if (overEmptySection.length > 0) {
-        return [overEmptySection[0]!];
+    // Prefer targets the pointer is actually inside so placeholders line up
+    // with the hovered gap / empty section (not a distant nearest gap).
+    const pointerHits = withoutCanvas(
+      pointerWithin({
+        ...args,
+        droppableContainers: [...questionGaps, ...sectionDrops],
+      }),
+    );
+    const pointerGap = pointerHits.find(
+      (c) => parseQuestionGapId(c.id) != null,
+    );
+    if (pointerGap) {
+      lastQuestionGapCollisionId = pointerGap.id;
+      return [pointerGap];
+    }
+    const pointerSectionDrop = pointerHits.find(
+      (c) => parseSectionDropId(c.id) != null,
+    );
+    if (pointerSectionDrop) {
+      const sectionId = parseSectionDropId(pointerSectionDrop.id);
+      const emptyGap =
+        sectionId == null
+          ? null
+          : questionGaps.find((c) => {
+              const parsed = parseQuestionGapId(c.id);
+              return parsed?.sectionId === sectionId && parsed.index === 0;
+            });
+      const chosen = emptyGap ?? pointerSectionDrop;
+      if (parseQuestionGapId(chosen.id) != null) {
+        lastQuestionGapCollisionId = chosen.id;
       }
+      return [chosen];
     }
 
     if (questionGaps.length > 0) {

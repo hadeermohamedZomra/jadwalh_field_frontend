@@ -405,10 +405,16 @@ function QuestionGapDropZone({
   sectionId,
   index,
   disabled = false,
+  /** Expand hit area (empty sections) so the gap is easy to target while dragging. */
+  expanded = false,
+  /** Force active placeholder (e.g. empty section body is the drop target). */
+  forceActive = false,
 }: {
   sectionId: string;
   index: number;
   disabled?: boolean;
+  expanded?: boolean;
+  forceActive?: boolean;
 }) {
   const intl = useIntl();
   const questionDragActive = useQuestionDragActive();
@@ -421,7 +427,9 @@ function QuestionGapDropZone({
   const showPlaceholder =
     !disabled &&
     questionDragActive &&
-    (isOver || (over != null && String(over.id) === gapId));
+    (forceActive ||
+      isOver ||
+      (over != null && String(over.id) === gapId));
 
   if (disabled) {
     return null;
@@ -434,7 +442,13 @@ function QuestionGapDropZone({
   return (
     <div
       ref={setNodeRef}
-      className={`relative w-full ${index === 0 ? "min-h-[20px] py-1.5" : "min-h-[12px] py-1"}`}
+      className={`relative w-full ${
+        expanded
+          ? "min-h-[72px] py-2"
+          : index === 0
+            ? "min-h-[20px] py-1.5"
+            : "min-h-[12px] py-1"
+      }`}
     >
       {showPlaceholder ? (
         <div className="relative z-20 w-full">
@@ -443,6 +457,14 @@ function QuestionGapDropZone({
               id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
             })}
           />
+        </div>
+      ) : expanded ? (
+        <div
+          className={`${DROP_PLACEHOLDER_BASE} min-h-[56px] border-[#E5E7EB] text-[#9CA3AF]`}
+        >
+          {intl.formatMessage({
+            id: "settings.requestsBookings.dropQuestionsHint",
+          })}
         </div>
       ) : (
         <div className="h-px w-full bg-transparent" aria-hidden />
@@ -732,23 +754,20 @@ function SortableSection({
     setEditingTitle(true);
   };
 
-  const emptySectionPlaceholder =
-    questionDragActive && acceptsQuestionDrops ? (
-      isDropOver ? (
-        <DropPlaceholder
-          label={intl.formatMessage({
-            id: "settings.requestsBookings.dragDropQuestionsPlaceholder",
-          })}
-        />
-      ) : (
-        <div
-          className={`${DROP_PLACEHOLDER_BASE} min-h-[72px] border-[#E5E7EB] text-[#9CA3AF]`}
-        >
-          {intl.formatMessage({
-            id: "settings.requestsBookings.dropQuestionsHint",
-          })}
-        </div>
-      )
+  const emptySectionBody =
+    !acceptsQuestionDrops ? (
+      <p className="text-xs py-3 text-center rounded-md border border-dashed border-[#E5E7EB] text-[#9CA3AF]">
+        {intl.formatMessage({
+          id: "settings.requestsBookings.sectionEmptyHint",
+        })}
+      </p>
+    ) : questionDragActive ? (
+      <QuestionGapDropZone
+        sectionId={section.id}
+        index={0}
+        expanded
+        forceActive={isDropOver}
+      />
     ) : (
       <p className="text-xs py-3 text-center rounded-md border border-dashed border-[#E5E7EB] text-[#9CA3AF]">
         {intl.formatMessage({
@@ -873,15 +892,7 @@ function SortableSection({
         }}
       >
         {section.questions.length === 0 ? (
-          <>
-            {/* Gap target so empty sections participate in question-gap collision too */}
-            <QuestionGapDropZone
-              sectionId={section.id}
-              index={0}
-              disabled={!acceptsQuestionDrops}
-            />
-            {emptySectionPlaceholder}
-          </>
+          emptySectionBody
         ) : (
           <SortableContext
             items={questionSortIds}
