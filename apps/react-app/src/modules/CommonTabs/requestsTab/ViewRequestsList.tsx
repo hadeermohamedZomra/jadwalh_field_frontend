@@ -48,8 +48,14 @@ export function ViewRequestsList({
     const fromEnums = getServiceRequestStatusFilterOptionsFromEnums(
       enumsData?.enums,
     );
-    return [...fromEnums.map((o) => ({ value: o.value, label: o.label }))];
-  }, [enumsData?.enums]);
+    return [
+      {
+        value: "",
+        label: formatMessage({ id: "requests.filter.status.all" }),
+      },
+      ...fromEnums.map((o) => ({ value: o.value, label: o.label })),
+    ];
+  }, [enumsData?.enums, formatMessage]);
 
   const apiParams = useMemo(() => {
     if (!Number.isFinite(clientIdNum) || clientIdNum <= 0) return undefined;
@@ -162,8 +168,9 @@ export function ViewRequestsList({
         <div className="flex flex-wrap items-end gap-2 flex-1 min-w-0 justify-end sm:justify-start">
           <FilterMultiselect
             options={statusOptions}
-            value={statusFilter ? [statusFilter] : []}
+            value={statusFilter ? [statusFilter] : [""]}
             singleSelect
+            exclusiveValue=""
             onChange={(next: string[]) => setStatusFilter(next[0] ?? "")}
             placeholder={formatMessage({ id: "requests.status" })}
             className="h-[30px]"

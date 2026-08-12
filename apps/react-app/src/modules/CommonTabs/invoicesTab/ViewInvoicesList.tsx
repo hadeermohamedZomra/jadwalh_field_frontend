@@ -104,12 +104,18 @@ export function ViewInvoicesList({
   const canOpenInvoice = hasShow || hasView;
   const canList = hasShow || hasView;
 
-  const statusOptions = useMemo(
-    () => getInvoiceListStatusFilterOptions(intl),
-    [intl],
-  );
-
   const { formatMessage } = intl;
+
+  const statusOptions = useMemo(
+    () => [
+      {
+        value: "",
+        label: formatMessage({ id: "invoices.filter.status.all" }),
+      },
+      ...getInvoiceListStatusFilterOptions(intl),
+    ],
+    [formatMessage, intl],
+  );
 
   const resolvedAddressId =
     addressIdOverride != null && addressIdOverride > 0

@@ -61,8 +61,14 @@ export function ViewQuotesList({
   const { formatMessage } = intl;
 
   const statusOptions = useMemo(
-    () => getQuoteListStatusFilterOptions(intl),
-    [intl],
+    () => [
+      {
+        value: "",
+        label: formatMessage({ id: "quotes.filter.status.all" }),
+      },
+      ...getQuoteListStatusFilterOptions(intl),
+    ],
+    [formatMessage, intl],
   );
 
   const apiParams = useMemo(() => {

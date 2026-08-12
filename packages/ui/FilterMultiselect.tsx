@@ -123,7 +123,10 @@ export function FilterMultiselect({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const hasSelection = normalizedValue.length > 0
+  const hasSelection =
+    normalizedValue.filter(
+      (v) => !(exclusiveValue != null && v === exclusiveValue),
+    ).length > 0
   const toggleOpen = () => setOpen((prev) => !prev)
 
   return (
