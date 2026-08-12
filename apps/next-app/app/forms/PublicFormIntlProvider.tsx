@@ -3,8 +3,8 @@
 import { type ReactNode, useMemo } from 'react'
 import { IntlProvider } from 'react-intl'
 import { useLang } from '@/app/contexts/LangContext'
-import en from '../../../react-app/src/messages/en.json'
-import ar from '../../../react-app/src/messages/ar.json'
+import en from '../../messages/public-form-en.json'
+import ar from '../../messages/public-form-ar.json'
 
 const messagesByLocale = { en, ar } as const
 
