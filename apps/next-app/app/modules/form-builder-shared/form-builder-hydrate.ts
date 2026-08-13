@@ -125,7 +125,7 @@ export function hydrateFormFromDetail(
   intl: IntlShape,
 ): HydratedFormData {
   const sections: HydratedBuilderSection[] = [];
-  let confirmation = defaultFormConfirmationMessageConfig(intl);
+  let confirmation = defaultFormConfirmationMessageConfig();
   let confirmationSectionId: string | undefined;
 
   const orderedSections = [...(form.sections ?? [])].sort(

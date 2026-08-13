@@ -198,9 +198,7 @@ export function PhoneInput({
     const flagCode = data.code_alpha_2 || "XX";
     const displayText = showCodeOnly ? dial : data.text;
     return (
-      <div
-        className={`flex items-center gap-2 min-w-0 ${showCodeOnly ? "" : "mt-2 ml-1"}`}
-      >
+      <div className="mt-2.5 ms-2.5 flex items-center gap-2 min-w-0">
         {!showCodeOnly &&
           (specialFlagSrc ? (
             <img

@@ -15,42 +15,32 @@ export function isConfirmationMessageQuestionType(type: string): boolean {
   return normalizeFormQuestionType(type) === FormQuestionType.ConfirmationMessage;
 }
 
-export function defaultFormConfirmationMessageConfig(
-  intl: IntlShape,
-): FormConfirmationMessageConfig {
+export function defaultFormConfirmationMessageConfig(): FormConfirmationMessageConfig {
   return {
-    messageTitle: intl.formatMessage({
-      id: "settings.requestsBookings.confirmation.defaultTitle",
-    }),
-    messageDescription: intl.formatMessage({
-      id: "settings.requestsBookings.confirmation.defaultDescription",
-    }),
+    messageTitle: "",
+    messageDescription: "",
     redirectUrl: "",
   };
 }
 
-const DEFAULT_CONFIRMATION_MESSAGE_TITLES = ["Message title", "عنوان الرسالة"];
-const DEFAULT_CONFIRMATION_MESSAGE_DESCRIPTIONS = ["Description", "الوصف"];
+/** True when the confirmation message has at least one visible value (title or description). */
+export function hasConfirmationMessageContent(
+  config: FormConfirmationMessageConfig,
+): boolean {
+  return (
+    config.messageTitle.trim().length > 0 ||
+    config.messageDescription.trim().length > 0
+  );
+}
 
 export function resolveHydratedConfirmationMessageConfig(
-  intl: IntlShape,
+  _intl: IntlShape,
   config: FormConfirmationMessageConfig,
 ): FormConfirmationMessageConfig {
-  const defaults = defaultFormConfirmationMessageConfig(intl);
-  const messageTitle = config.messageTitle.trim();
-  const messageDescription = config.messageDescription.trim();
-
   return {
     ...config,
-    messageTitle:
-      !messageTitle || DEFAULT_CONFIRMATION_MESSAGE_TITLES.includes(messageTitle)
-        ? defaults.messageTitle
-        : config.messageTitle,
-    messageDescription:
-      !messageDescription ||
-      DEFAULT_CONFIRMATION_MESSAGE_DESCRIPTIONS.includes(messageDescription)
-        ? defaults.messageDescription
-        : config.messageDescription,
+    messageTitle: config.messageTitle.trim(),
+    messageDescription: config.messageDescription.trim(),
   };
 }
 

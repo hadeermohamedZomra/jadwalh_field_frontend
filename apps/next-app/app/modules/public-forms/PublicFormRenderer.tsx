@@ -10,7 +10,9 @@ import type {
   HydratedFormData,
 } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import { FormBuilderConfirmationPreview } from "@/app/modules/form-builder-shared/FormBuilderConfirmationPreview";
-import { hasConfirmationRedirect } from "@/app/modules/form-builder-shared/form-builder-confirmation";
+import {
+  hasConfirmationMessageContent,
+} from "@/app/modules/form-builder-shared/form-builder-confirmation";
 import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
 import { PublicFormQuestionField } from "./PublicFormQuestionField";
 import { toast } from "react-toastify";
@@ -86,6 +88,10 @@ export function PublicFormRenderer({
     () => populatedSections.flatMap((section) => section.questions),
     [populatedSections],
   );
+  const hasConfirmationContent = useMemo(
+    () => hasConfirmationMessageContent(hydrated.confirmation),
+    [hydrated.confirmation],
+  );
 
   useEffect(() => {
     setAnswers((prev) => {
@@ -104,22 +110,29 @@ export function PublicFormRenderer({
   const submitMutation = useSubmitPublicForm(tenant, formUuid);
 
   const onPostalStep = showPostalCodeIntro && !pastPostalIntro;
-  const totalSteps = populatedSections.length;
+  const questionStepCount = populatedSections.length;
+  const hasConfirmationStep =
+    formPagesEnabled && questionStepCount > 0 && hasConfirmationContent;
+  const totalSteps = questionStepCount + (hasConfirmationStep ? 1 : 0);
   const safeStep = formPagesEnabled
     ? Math.min(stepIndex, Math.max(0, totalSteps - 1))
     : 0;
 
+  const isConfirmationStep = hasConfirmationStep && safeStep >= questionStepCount;
+  const isLastQuestionStep =
+    !isConfirmationStep && safeStep >= questionStepCount - 1;
+  const isFirstQuestionStep = safeStep <= 0;
+
   const visibleSections = onPostalStep
     ? []
-    : formPagesEnabled
-      ? populatedSections.slice(safeStep, safeStep + 1)
-      : populatedSections;
+    : isConfirmationStep
+      ? []
+      : formPagesEnabled
+        ? populatedSections.slice(safeStep, safeStep + 1)
+        : populatedSections;
 
   const showSectionStepDots =
     !onPostalStep && !submitted && formPagesEnabled && totalSteps > 0;
-
-  const isLastQuestionStep = safeStep >= totalSteps - 1;
-  const isFirstQuestionStep = safeStep <= 0;
 
   const showFooterNav =
     !submitted &&
@@ -136,18 +149,22 @@ export function PublicFormRenderer({
 
   const nextLabelId = onPostalStep
     ? "settings.requestsBookings.previewNext"
-    : !formPagesEnabled || isLastQuestionStep
+    : isConfirmationStep
       ? "settings.requestsBookings.previewSubmit"
-      : "settings.requestsBookings.previewNext";
+      : isLastQuestionStep && !(formPagesEnabled && hasConfirmationStep)
+        ? "settings.requestsBookings.previewSubmit"
+        : "settings.requestsBookings.previewNext";
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const showConfirmationPreview =
+    hasConfirmationContent &&
     !submitted &&
     !onPostalStep &&
-    (totalSteps === 0 || !formPagesEnabled || isLastQuestionStep);
+    !isConfirmationStep &&
+    (questionStepCount === 0 || !formPagesEnabled);
 
   const validateQuestions = (questions: HydratedBuilderQuestion[]) => {
     const nextErrors: Record<string, string> = {};
@@ -207,8 +224,9 @@ export function PublicFormRenderer({
           setSubmitted(true);
           setSubmitError(null);
           scrollToTop();
-          if (hasConfirmationRedirect(hydrated.confirmation)) {
-            window.location.href = hydrated.confirmation.redirectUrl;
+          const redirectUrl = hydrated.confirmation.redirectUrl.trim();
+          if (redirectUrl) {
+            window.location.href = redirectUrl;
           }
         },
         onError: (error) => {
@@ -238,6 +256,11 @@ export function PublicFormRenderer({
       return;
     }
 
+    if (isConfirmationStep) {
+      handleSubmit();
+      return;
+    }
+
     const visibleQuestions = visibleSections.flatMap(
       (section) => section.questions,
     );
@@ -251,6 +274,12 @@ export function PublicFormRenderer({
     setErrors({});
     setSubmitError(null);
 
+    if (formPagesEnabled && hasConfirmationStep && isLastQuestionStep) {
+      setStepIndex(questionStepCount);
+      scrollToTop();
+      return;
+    }
+
     if (!formPagesEnabled || isLastQuestionStep) {
       handleSubmit();
       return;
@@ -260,6 +289,11 @@ export function PublicFormRenderer({
   };
 
   const handleBack = () => {
+    if (isConfirmationStep) {
+      setStepIndex(Math.max(0, questionStepCount - 1));
+      scrollToTop();
+      return;
+    }
     if (pastPostalIntro && isFirstQuestionStep && showPostalCodeIntro) {
       setPastPostalIntro(false);
       setStepIndex(0);
@@ -366,16 +400,27 @@ export function PublicFormRenderer({
                 }`}
               />
             ))}
+            {hasConfirmationStep ? (
+              <div
+                role="tab"
+                aria-selected={isConfirmationStep}
+                className={`h-1.5 max-w-[72px] flex-1 rounded-full transition-colors ${
+                  isConfirmationStep ? "bg-[#060606]" : "bg-[#E5E7EB]"
+                }`}
+              />
+            ) : null}
           </div>
         ) : null}
       </div>
 
       <div className="flex w-full min-w-0 flex-col gap-8 px-6 py-6">
         {submitted ? (
-          <FormBuilderConfirmationPreview
-            config={hydrated.confirmation}
-            showSectionLabel={false}
-          />
+          hasConfirmationContent ? (
+            <FormBuilderConfirmationPreview
+              config={hydrated.confirmation}
+              showSectionLabel={false}
+            />
+          ) : null
         ) : onPostalStep ? (
           <FormBuilderPreviewPostalCodeStep
             active={onPostalStep}
@@ -394,6 +439,18 @@ export function PublicFormRenderer({
             error={errors[LOCATION_KEY] != null}
             errorMessage={errors[LOCATION_KEY] ?? null}
           />
+        ) : isConfirmationStep ? (
+          <div className="flex w-full min-w-0 flex-col gap-3">
+            <p className="mb-0 text-center text-xs font-medium uppercase tracking-wide text-[#9CA3AF]">
+              {intl.formatMessage({
+                id: "settings.requestsBookings.confirmation.afterSubmitLabel",
+              })}
+            </p>
+            <FormBuilderConfirmationPreview
+              config={hydrated.confirmation}
+              showSectionLabel={false}
+            />
+          </div>
         ) : visibleSections.length === 0 ? (
           <p className="py-12 text-center text-sm text-[#9CA3AF]">
             {intl.formatMessage({
