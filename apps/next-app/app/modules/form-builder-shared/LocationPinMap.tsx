@@ -226,8 +226,10 @@ export function LocationPinMap({
           placeholder={intl.formatMessage({
             id: "settings.requestsBookings.searchLocationPlaceholder",
           })}
-          className={`h-[38px] w-full rounded-lg border bg-white py-2 pe-9 ps-9 text-sm text-[#111827] outline-none focus:ring-2 focus:ring-[#4F46E5]/20 ${
-            error ? "border-red-500 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#4F46E5]"
+          className={`h-[38px] w-full rounded-lg border bg-[#F9FAFB] py-2 pe-9 ps-9 text-sm text-[#111827] shadow-sm outline-none ${
+            error
+              ? "border-[#F87171] focus:border-[#F87171]"
+              : "border-[#D1D5DB] focus:border-[#060606]"
           }`}
           autoComplete="off"
         />
@@ -271,7 +273,7 @@ export function LocationPinMap({
           type="button"
           onClick={handleUseCurrentLocation}
           disabled={locating || !!loadError}
-          className="inline-flex cursor-pointer items-center gap-1.5 border-0 bg-transparent text-sm font-medium text-[#4F46E5] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-[#374151] shadow-sm hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FiNavigation size={14} aria-hidden />
           {locating

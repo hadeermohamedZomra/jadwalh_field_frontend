@@ -14,15 +14,18 @@ function getErrorStatus(error: unknown): number | undefined {
 
 export function PublicFormPage() {
   const intl = useIntl();
-  const params = useParams<{ uuid: string }>();
-  const uuid = params?.uuid ?? "";
-  const hasValidUuid = !!uuid && uuid.trim() !== "";
+  // Canonical URL: `/{tenant}/clienthub/form/{id}`
+  const params = useParams<{ tenant?: string; id?: string }>();
+  const tenant = (params?.tenant ?? "").trim();
+  const uuid = (params?.id ?? "").trim();
+  const hasValidRoute = tenant !== "" && uuid !== "";
 
   const { data: form, isLoading, isError, error } = useGetPublicForm(
-    hasValidUuid ? uuid : undefined,
+    hasValidRoute ? tenant : undefined,
+    hasValidRoute ? uuid : undefined,
   );
 
-  if (!hasValidUuid || isError) {
+  if (!hasValidRoute || isError) {
     const notFound = isError && getErrorStatus(error) === 404;
     return (
       <div
@@ -58,6 +61,7 @@ export function PublicFormPage() {
       style={{ minHeight: "100dvh", maxHeight: "100dvh" }}
     >
       <PublicFormRenderer
+        tenant={tenant}
         formUuid={form.uuid ?? uuid}
         formTitle={form.title}
         hydrated={hydrated}

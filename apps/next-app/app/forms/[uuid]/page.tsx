@@ -1,5 +1,6 @@
 import { PublicFormPageClient } from '@/app/modules/public-forms/PublicFormPageClient'
 
-export default function PublicFormRoutePage() {
+/** @deprecated Use `/{tenant}/clienthub/form/{id}` — this path has no tenant. */
+export default function LegacyPublicFormRoutePage() {
   return <PublicFormPageClient />
 }

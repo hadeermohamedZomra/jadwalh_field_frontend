@@ -29,16 +29,25 @@ export function resolvePublicFormUrl(publicUrl?: string | null): string {
   }
 }
 
-/** Pull `/forms/{uuid}` from a share URL when the show payload omits uuid. */
+/** Pull form uuid from share URL path when the show payload omits uuid. */
 export function extractFormUuidFromShareUrl(shareUrl?: string | null): string {
   const resolved = resolvePublicFormUrl(shareUrl);
   if (!resolved) return "";
   try {
     const pathname = new URL(resolved).pathname.replace(/\/+$/, "");
     const parts = pathname.split("/").filter(Boolean);
+    // `/forms/{uuid}` or `/{tenant}/clienthub/form/{uuid}`
     const formsIdx = parts.lastIndexOf("forms");
     if (formsIdx >= 0 && parts[formsIdx + 1]) {
       return decodeURIComponent(parts[formsIdx + 1]);
+    }
+    const formIdx = parts.lastIndexOf("form");
+    if (
+      formIdx >= 0 &&
+      parts[formIdx - 1] === "clienthub" &&
+      parts[formIdx + 1]
+    ) {
+      return decodeURIComponent(parts[formIdx + 1]);
     }
   } catch {
     return "";

@@ -14,6 +14,7 @@ import { useCountries } from "@/app/services/countries-service";
 import type { HydratedBuilderQuestion } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import { FormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
 import {
+  AddressFieldKey,
   resolveAddressFieldEntries,
   type AddressFieldKeyValue,
 } from "@/app/modules/form-builder-shared/form-builder-address-settings";
@@ -104,6 +105,7 @@ export function PublicFormQuestionField({
           question={question}
           value={(value as PublicAddressValue) ?? {}}
           onChange={(address) => onChange(address)}
+          error={error != null}
         />
       );
 
@@ -128,17 +130,15 @@ export function PublicFormQuestionField({
 
     case FormQuestionType.LongAnswer:
       return (
-        <div className="[&_.e-input-group]:!h-auto [&_textarea]:!min-h-[120px] [&_textarea]:!h-auto [&_textarea]:resize-y">
-          <SyncfusionInput
-            fullWidth
-            multiline
-            rows={5}
-            error={error != null}
-            value={String(value ?? "")}
-            placeholder={ph("settings.requestsBookings.preview.textareaPlaceholder")}
-            change={(e: { value?: string }) => onChange(String(e.value ?? ""))}
-          />
-        </div>
+        <textarea
+          rows={5}
+          value={String(value ?? "")}
+          placeholder={ph("settings.requestsBookings.preview.textareaPlaceholder")}
+          onChange={(e) => onChange(e.target.value)}
+          className={`form-builder-long-answer-preview w-full min-h-[120px] resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm leading-[22px] text-[#111827] placeholder:text-[#9CA3AF] placeholder:leading-[22px] outline-none focus:border-[#060606] focus:bg-white ${
+            error != null ? "border-[#F87171]" : "border-[#D1D5DB]"
+          }`}
+        />
       );
 
     case FormQuestionType.Numerical:
@@ -241,11 +241,13 @@ export function PublicFormQuestionField({
 
     case FormQuestionType.Area: {
       const area = (value as PublicAreaValue) ?? { length: "", width: "", unit: "" };
+      const areaError = error != null;
       return (
         <div className="grid grid-cols-1 gap-3 @sm:grid-cols-3">
           <SyncfusionInput
             fullWidth
             type="number"
+            error={areaError && String(area.length ?? "").trim() === ""}
             label={ph("settings.requestsBookings.preview.areaLength")}
             placeholder="0"
             value={area.length}
@@ -256,6 +258,7 @@ export function PublicFormQuestionField({
           <SyncfusionInput
             fullWidth
             type="number"
+            error={areaError && String(area.width ?? "").trim() === ""}
             label={ph("settings.requestsBookings.preview.areaWidth")}
             placeholder="0"
             value={area.width}
@@ -265,6 +268,7 @@ export function PublicFormQuestionField({
           />
           <SyncfusionInput
             fullWidth
+            error={areaError && String(area.unit ?? "").trim() === ""}
             label={ph("settings.requestsBookings.preview.areaUnit")}
             placeholder={ph("settings.requestsBookings.preview.areaUnitPlaceholder")}
             value={area.unit}
@@ -428,10 +432,12 @@ function ControlledAddressField({
   question,
   value,
   onChange,
+  error = false,
 }: {
   question: HydratedBuilderQuestion;
   value: PublicAddressValue;
   onChange: (value: PublicAddressValue) => void;
+  error?: boolean;
 }) {
   const intl = useIntl();
   const entries = resolveAddressFieldEntries(question.settings);
@@ -450,10 +456,15 @@ function ControlledAddressField({
       labelKey: "settings.requestsBookings.preview.shortAddressLabel",
       placeholderKey: "settings.requestsBookings.preview.shortAddressPlaceholder",
     };
+    // Unit is optional; other address parts are required when the question is.
+    const isRequiredPart = key !== AddressFieldKey.Unit;
+    const fieldEmpty = String(value[key] ?? "").trim() === "";
+    const showFieldError = error && isRequiredPart && fieldEmpty;
     return (
       <SyncfusionInput
         key={key}
         fullWidth
+        error={showFieldError}
         label={entry?.label || intl.formatMessage({ id: cfg.labelKey })}
         placeholder={intl.formatMessage({ id: cfg.placeholderKey })}
         value={String(value[key] ?? "")}

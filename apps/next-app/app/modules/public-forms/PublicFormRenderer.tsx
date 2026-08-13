@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { SyncfusionButton } from "@jadwalh-field/ui";
 import { FormBuilderPreviewPostalCodeStep } from "@/app/modules/form-builder-shared/FormBuilderPreviewPostalCodeStep";
 import type { PinnedLocation } from "@/app/modules/form-builder-shared/LocationPinMap";
 import { normalizeFormQuestionType } from "@/app/modules/form-builder-shared/form-question-type-enum";
@@ -24,6 +23,7 @@ import {
 } from "./public-form-values";
 
 export interface PublicFormRendererProps {
+  tenant: string;
   formUuid: string;
   formTitle: string;
   hydrated: HydratedFormData;
@@ -61,6 +61,7 @@ function getSubmitErrorMessage(error: unknown, intl: ReturnType<typeof useIntl>)
 }
 
 export function PublicFormRenderer({
+  tenant,
   formUuid,
   formTitle,
   hydrated,
@@ -100,7 +101,7 @@ export function PublicFormRenderer({
     });
   }, [allQuestions, intl]);
 
-  const submitMutation = useSubmitPublicForm(formUuid);
+  const submitMutation = useSubmitPublicForm(tenant, formUuid);
 
   const onPostalStep = showPostalCodeIntro && !pastPostalIntro;
   const totalSteps = populatedSections.length;
@@ -279,7 +280,7 @@ export function PublicFormRenderer({
         className="flex w-full min-w-0 max-w-full flex-col gap-2 [&_.e-control-wrapper]:!max-w-full [&_.e-input-group]:!max-w-full [&_.syncfusion-field-radio-wrapper]:max-w-full"
       >
         {question.questionTitle ? (
-          <p className="mb-0 text-sm font-medium text-[#1E3A5F]">
+          <p className="mb-0 text-sm font-medium text-[#374151]">
             {question.questionTitle}
             {question.required ? (
               <span className="text-red-500 ms-0.5" aria-hidden>
@@ -301,7 +302,7 @@ export function PublicFormRenderer({
 
   const renderSection = (section: HydratedBuilderSection) => (
     <section key={section.id} className="flex w-full min-w-0 flex-col gap-5">
-      <h2 className="text-base font-semibold text-[#1E3A5F]">{section.title}</h2>
+      <h2 className="text-base font-semibold text-[#111827]">{section.title}</h2>
       <div className="flex w-full min-w-0 flex-col gap-5">
         {section.questions.map((question, index) => {
           const questionType = normalizeFormQuestionType(question.type);
@@ -341,7 +342,10 @@ export function PublicFormRenderer({
   );
 
   return (
-    <div className="@container mx-auto w-full min-w-0 max-w-[720px] self-start overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm">
+    <div
+      data-public-form
+      className="@container mx-auto w-full min-w-0 max-w-[720px] self-start overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm"
+    >
       <div className="border-b border-[#E5E7EB] px-6 pb-4 pt-8 text-center">
         <h1 className="text-xl font-semibold text-[#111827]">{formTitle}</h1>
         {showSectionStepDots ? (
@@ -358,7 +362,7 @@ export function PublicFormRenderer({
                 role="tab"
                 aria-selected={index === safeStep}
                 className={`h-1.5 max-w-[72px] flex-1 rounded-full transition-colors ${
-                  index === safeStep ? "bg-[#1E3A5F]" : "bg-[#E5E7EB]"
+                  index === safeStep ? "bg-[#060606]" : "bg-[#E5E7EB]"
                 }`}
               />
             ))}
@@ -433,28 +437,26 @@ export function PublicFormRenderer({
         {showFooterNav ? (
           <div className="flex items-center gap-2">
             {showBackButton ? (
-              <SyncfusionButton
-                variant="outline"
-                className="min-w-[88px] rounded-lg"
-                style={{ boxShadow: "none" }}
+              <button
+                type="button"
                 onClick={handleBack}
+                className="inline-flex h-[38px] min-w-[88px] cursor-pointer items-center justify-center rounded-lg border border-[#D1D5DB] bg-white px-3.5 text-sm font-medium text-[#374151] shadow-sm hover:bg-[#F9FAFB]"
               >
                 {intl.formatMessage({
                   id: "settings.requestsBookings.previewBack",
                 })}
-              </SyncfusionButton>
+              </button>
             ) : null}
-            <SyncfusionButton
-              variant="primary"
-              className="min-w-[88px] rounded-lg"
-              style={{ boxShadow: "none" }}
+            <button
+              type="button"
               onClick={handleNext}
               disabled={submitMutation.isPending}
+              className="inline-flex h-[38px] min-w-[88px] cursor-pointer items-center justify-center rounded-lg border border-[#060606] bg-[#060606] px-3.5 text-sm font-medium text-white shadow-sm hover:bg-black disabled:cursor-not-allowed disabled:border-[#D1D5DB] disabled:bg-[#E5E7EB] disabled:text-[#9CA3AF]"
             >
               {intl.formatMessage({
                 id: submitMutation.isPending ? "loading" : nextLabelId,
               })}
-            </SyncfusionButton>
+            </button>
           </div>
         ) : null}
       </div>

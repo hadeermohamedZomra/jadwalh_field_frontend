@@ -25,10 +25,13 @@ export interface PublicProductsFieldProps {
 function extractProductId(product: unknown): number | null {
   const record =
     product && typeof product === "object"
-      ? (product as { productId?: number; id?: number | string })
+      ? (product as Record<string, unknown>)
       : {};
   const candidate =
-    record.productId ?? (typeof record.id === "number" ? record.id : undefined);
+    record.product_id ??
+    record.product_and_service_id ??
+    record.productId ??
+    record.id;
   const numericId = Number(candidate);
   return Number.isFinite(numericId) && numericId > 0 ? numericId : null;
 }
@@ -40,12 +43,26 @@ function normalizeSettings(settings: unknown): ProductQuestionSettings {
       : {};
   return {
     show_prices: record.show_prices !== false,
-    show_free: record.show_free !== false,
+    show_free:
+      record.show_free !== false && record.show_leo_as_free !== 0 && record.show_leo_as_free !== false,
   };
 }
 
 function clampQuantity(value: number, min: number, max: number): number {
   return Math.min(Math.max(Math.round(value), min), max);
+}
+
+function resolvedUnitPrice(
+  resolved?: ProductServiceItemMapped | null,
+  product?: unknown,
+): number {
+  const record =
+    product && typeof product === "object"
+      ? (product as Record<string, unknown>)
+      : {};
+  return (
+    Number(resolved?.unit_price ?? record.unit_price ?? 0) || 0
+  );
 }
 
 function quantityConfig(resolved?: ProductServiceItemMapped | null): {
@@ -66,9 +83,15 @@ function quantityConfig(resolved?: ProductServiceItemMapped | null): {
 function productDisplayName(
   intl: ReturnType<typeof useIntl>,
   resolved?: ProductServiceItemMapped | null,
-  fallback?: { title?: string; name?: string },
+  fallback?: { title?: string; name?: string; product_name?: string },
 ): string {
-  const name = String(resolved?.name ?? fallback?.title ?? fallback?.name ?? "").trim();
+  const name = String(
+    resolved?.name ||
+      fallback?.title ||
+      fallback?.name ||
+      fallback?.product_name ||
+      "",
+  ).trim();
   return (
     name ||
     intl.formatMessage({
@@ -166,7 +189,7 @@ export function PublicProductsField({
             const { allowsQuantitySelection, min, max } = quantityConfig(resolved);
             const qty = selectedById.get(productId) ?? min;
             const selected = selectedById.has(productId);
-            const unitPrice = Number(resolved?.unit_price ?? 0) || 0;
+            const unitPrice = resolvedUnitPrice(resolved, product);
             const unitPriceLabel =
               unitPrice === 0 && settings.show_free
                 ? intl.formatMessage({
@@ -196,6 +219,9 @@ export function PublicProductsField({
                     aria-label={productDisplayName(intl, resolved, {
                       title: String((product as { title?: string }).title ?? ""),
                       name: String((product as { name?: string }).name ?? ""),
+                      product_name: String(
+                        (product as { product_name?: string }).product_name ?? "",
+                      ),
                     })}
                     className="mt-1 h-4 w-4 rounded border-[#4F46E5] accent-[#4F46E5] focus:ring-2 focus:ring-[#C7D2FE] focus:ring-offset-0"
                   />
@@ -206,6 +232,9 @@ export function PublicProductsField({
                           {productDisplayName(intl, resolved, {
                             title: String((product as { title?: string }).title ?? ""),
                             name: String((product as { name?: string }).name ?? ""),
+                            product_name: String(
+                              (product as { product_name?: string }).product_name ?? "",
+                            ),
                           })}
                         </p>
                         {productDisplayDescription(resolved, {

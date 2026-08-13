@@ -53,18 +53,22 @@
   --font-sans: var(--font-inter);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-primary: #000000;
+  --color-primary: #060606;
   --color-primary-foreground: #fff;
   --color-muted: #6b7280;
   --color-label: #374151;
   --color-border: #d1d5db;
   --color-border-subtle: rgba(60, 60, 67, 0.29);
-  --color-border-focus: #000000;
+  --color-border-focus: #060606;
   --color-input: #f9fafb;
   --color-accent: #4f46e5;
+  --color-focus-ring: #4f46e5;
   --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  --shadow-focus-ring-on-dark: 0 0 0 2px rgba(255, 255, 255, 0.95),
+    0 0 0 4px var(--color-accent);
   --radius-sm: 4px;
   --radius-md: 8px;
+  --input-height: 38px;
 }
 
 /* Legacy tokens for shared UI that uses var(--color-text-primary) etc. */
@@ -98,30 +102,294 @@ body {
   font-family: var(--font-inter) !important;
 }
 
-/* Primary buttons: black (Syncfusion e-primary) */
+/* ── Syncfusion buttons (match react-app system) ── */
 .syncfusion-btn-wrapper .e-btn {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   line-height: 1 !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 5px 14px !important;
+  font-size: 14px !important;
+  font-family: var(--font-sans) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-sm) !important;
+  outline: none !important;
+  cursor: pointer !important;
+  text-transform: capitalize !important;
 }
 
 .syncfusion-btn-wrapper .e-btn.e-primary {
-  background-color: var(--color-primary) !important;
-  border-color: var(--color-primary) !important;
+  background: #060606 !important;
+  border: 1px solid #060606 !important;
+  color: #ffffff !important;
 }
 
-/* Keyboard focus for shared Syncfusion buttons (WCAG 2.4.7, :focus-visible) */
+.syncfusion-btn-wrapper .e-btn.e-primary:hover {
+  background: #000000 !important;
+  border-color: #000000 !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-outline {
+  background: #ffffff !important;
+  border: 1px solid #d1d5db !important;
+  color: #374151 !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-outline:hover {
+  background: #f9fafb !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-secondary {
+  background: #ffffff !important;
+  border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
+  color: #374151 !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-secondary:hover {
+  background: #f9fafb !important;
+}
+
 .syncfusion-btn-wrapper .e-btn:focus-visible {
-  outline: 2px solid var(--color-border-focus);
-  outline-offset: 2px;
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring), var(--shadow-sm) !important;
 }
 
-/* Dark primary: white + accent double ring (matches react-app / Syncfusion Cancel) */
 .syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--color-accent),
-    var(--shadow-sm);
+  outline: none !important;
+  box-shadow: var(--shadow-focus-ring-on-dark), var(--shadow-sm) !important;
+}
+
+.syncfusion-btn-wrapper .e-btn:disabled,
+.syncfusion-btn-wrapper .e-btn.e-disabled {
+  background: #e5e7eb !important;
+  border-color: #d1d5db !important;
+  color: #9ca3af !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
+/* ── Syncfusion inputs / selects (match react-app system) ── */
+.syncfusion-input-wrapper .e-input-group,
+.syncfusion-select-wrapper .e-input-group,
+.syncfusion-datepicker-wrapper .e-input-group,
+.syncfusion-input-wrapper .e-input-group.e-control-wrapper,
+.syncfusion-select-wrapper .e-input-group.e-control-wrapper,
+.syncfusion-datepicker-wrapper .e-input-group.e-control-wrapper,
+.syncfusion-input-wrapper .e-outline.e-input-group,
+.syncfusion-select-wrapper .e-outline.e-input-group {
+  display: flex !important;
+  align-items: stretch !important;
+  min-height: var(--input-height) !important;
+  height: var(--input-height) !important;
+  border: 1px solid #d1d5db !important;
+  border-radius: 8px !important;
+  background: #f9fafb !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+  /* Kill Material outline underline */
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+/* Remove Syncfusion Material outline bottom-line artifacts */
+.syncfusion-input-wrapper .e-input-group::before,
+.syncfusion-input-wrapper .e-input-group::after,
+.syncfusion-select-wrapper .e-input-group::before,
+.syncfusion-select-wrapper .e-input-group::after,
+.syncfusion-datepicker-wrapper .e-input-group::before,
+.syncfusion-datepicker-wrapper .e-input-group::after,
+.syncfusion-input-wrapper .e-float-line,
+.syncfusion-select-wrapper .e-float-line,
+.syncfusion-datepicker-wrapper .e-float-line {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+.syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
+.syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
+  display: flex !important;
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0 !important;
+  align-items: stretch;
+  border: none !important;
+  background: transparent !important;
+}
+
+.syncfusion-input-wrapper .e-input-group .e-input,
+.syncfusion-select-wrapper .e-input-group .e-input,
+.syncfusion-datepicker-wrapper .e-input-group .e-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: #f9fafb !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  line-height: 22px !important;
+  color: #111827 !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.syncfusion-input-wrapper .e-input-group .e-input::placeholder,
+.syncfusion-select-wrapper .e-input-group .e-input::placeholder {
+  color: #9ca3af !important;
+  font-family: var(--font-sans) !important;
+}
+
+.syncfusion-input-wrapper .e-input-group.e-input-focus,
+.syncfusion-select-wrapper .e-input-group.e-input-focus,
+.syncfusion-datepicker-wrapper .e-input-group.e-input-focus {
+  border-color: #060606 !important;
+  background: #f9fafb !important;
+  box-shadow: none !important;
+}
+
+.syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
+.syncfusion-select-wrapper .e-input-group.e-input-focus .e-input,
+.syncfusion-datepicker-wrapper .e-input-group.e-input-focus .e-input {
+  background: #f9fafb !important;
+}
+
+/* Required / validation error: same box style, light-red border only */
+.syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group,
+.syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group,
+.syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group.e-input-focus,
+.syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group.e-input-focus,
+.syncfusion-input-wrapper .e-input-group.e-error,
+.syncfusion-select-wrapper .e-input-group.e-error,
+.syncfusion-datepicker-wrapper .e-input-group.e-error {
+  border: 1px solid #f87171 !important;
+  border-radius: 8px !important;
+  background: #f9fafb !important;
+  box-shadow: none !important;
+}
+
+.syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group .e-input,
+.syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group .e-input,
+.syncfusion-input-wrapper .e-input-group.e-error .e-input,
+.syncfusion-select-wrapper .e-input-group.e-error .e-input {
+  background: #f9fafb !important;
+  color: #111827 !important;
+}
+
+.syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group {
+  display: block !important;
+  height: auto !important;
+  min-height: 120px !important;
+  overflow: hidden;
+}
+
+.syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input-in-wrap {
+  display: block !important;
+  width: 100% !important;
+  min-height: 120px !important;
+  height: auto !important;
+  flex: none !important;
+}
+
+.syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group textarea.e-input {
+  display: block !important;
+  width: 100% !important;
+  min-height: 120px !important;
+  height: auto !important;
+  padding: 12px !important;
+  line-height: 22px !important;
+  resize: vertical;
+  overflow: auto;
+}
+
+.syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+  background: #f9fafb !important;
+  border-radius: 20px !important;
+}
+
+/* Phone code dropdown: compact rounded code field (mirrors react-app system) */
+.phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group {
+  overflow: hidden !important;
+  border-radius: 4px !important;
+}
+
+.phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+  border-radius: 0 4px 4px 0 !important;
+}
+
+[dir="rtl"] .phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+  border-radius: 4px 0 0 4px !important;
+}
+
+/* Mobile Safari: treat ComboBox/DropDown trigger as a tap target (avoids double-tap zoom delay). */
+.syncfusion-select-wrapper .e-input-group {
+  touch-action: manipulation;
+}
+
+/* DDL popup is portaled to body; align list + empty state rows (font set via .e-popup rule above) */
+.e-popup.e-ddl .e-dropdownbase .e-list-item {
+  display: flex !important;
+  align-items: center !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.e-popup.e-ddl .e-dropdownbase .e-list-item .e-list-text {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 100% !important;
+  line-height: 1.4 !important;
+  padding-top: 3px !important;
+}
+
+.e-popup.e-ddl .e-dropdownbase .e-list-item.e-active,
+.e-popup.e-ddl .e-dropdownbase .e-list-item.e-hover {
+  font-weight: 400 !important;
+}
+
+/* Phone code dropdown: always show scrollbar in the country list */
+.phone-code-select.e-popup .e-content,
+.e-popup.phone-code-select .e-content,
+.phone-code-dropdown-popup .e-content {
+  overflow-y: scroll !important;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.phone-code-select.e-popup .e-content::-webkit-scrollbar,
+.e-popup.phone-code-select .e-content::-webkit-scrollbar,
+.phone-code-dropdown-popup .e-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.phone-code-select.e-popup .e-content::-webkit-scrollbar-track,
+.e-popup.phone-code-select .e-content::-webkit-scrollbar-track,
+.phone-code-dropdown-popup .e-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb,
+.e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb,
+.phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 4px;
+}
+
+.phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb:hover,
+.e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb:hover,
+.phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
 }
 
 /* Auth pages: submit buttons with rounded corners and padding */

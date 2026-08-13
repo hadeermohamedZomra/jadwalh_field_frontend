@@ -49,7 +49,7 @@ export function FormBuilderPreviewPostalCodeStep({
   return (
     <div className="w-full min-w-0">
       <div className="w-full min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
-        <h2 className="m-0 mb-4 text-base font-semibold text-[#1E3A5F]">
+        <h2 className="m-0 mb-4 text-base font-semibold text-[#111827]">
           {intl.formatMessage({
             id: "settings.requestsBookings.preview.locationIntroTitle",
           })}

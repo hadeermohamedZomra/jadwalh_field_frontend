@@ -234,8 +234,11 @@ publicClient.interceptors.request.use((config) => {
   return config;
 });
 
-const publicFormsUrl = (uuid: string) => `${getApiBase()}/public/forms/${uuid}`;
-const publicFormSubmitUrl = (uuid: string) => `${publicFormsUrl(uuid)}/submit`;
+/** Tenant-scoped client-hub form endpoints (not `/public/forms`). */
+const clientHubFormUrl = (tenant: string, uuid: string) =>
+  `/${encodeURIComponent(tenant)}/client-hub/forms/${encodeURIComponent(uuid)}`;
+const clientHubFormSubmitUrl = (tenant: string, uuid: string) =>
+  `${clientHubFormUrl(tenant, uuid)}/submit`;
 
 export interface PublicFormSubmissionPayload {
   answers: Record<string, unknown>;
@@ -246,32 +249,39 @@ export interface PublicFormSubmissionPayload {
 }
 
 export const publicFormsService = {
-  async get(uuid: string): Promise<FormDetail> {
+  async get(tenant: string, uuid: string): Promise<FormDetail> {
     const { data } = await publicClient.get<{ data: FormDetail } | FormDetail>(
-      `/public/forms/${encodeURIComponent(uuid)}`,
+      clientHubFormUrl(tenant, uuid),
     );
     return normalizeFormDetail((data as { data?: FormDetail })?.data ?? data);
   },
 
-  async submit(uuid: string, payload: PublicFormSubmissionPayload): Promise<void> {
-    await publicClient.post(
-      `/public/forms/${encodeURIComponent(uuid)}/submit`,
-      payload,
-    );
+  async submit(
+    tenant: string,
+    uuid: string,
+    payload: PublicFormSubmissionPayload,
+  ): Promise<void> {
+    await publicClient.post(clientHubFormSubmitUrl(tenant, uuid), payload);
   },
 };
 
-export function useGetPublicForm(uuid: string | undefined) {
+export function useGetPublicForm(
+  tenant: string | undefined,
+  uuid: string | undefined,
+) {
   return useQuery({
-    queryKey: ["public", "forms", uuid],
-    queryFn: () => publicFormsService.get(uuid!),
-    enabled: !!uuid,
+    queryKey: ["client-hub", "forms", tenant, uuid],
+    queryFn: () => publicFormsService.get(tenant!, uuid!),
+    enabled: !!tenant && !!uuid,
   });
 }
 
-export function useSubmitPublicForm(uuid: string | undefined) {
+export function useSubmitPublicForm(
+  tenant: string | undefined,
+  uuid: string | undefined,
+) {
   return useMutation({
     mutationFn: (payload: PublicFormSubmissionPayload) =>
-      publicFormsService.submit(uuid!, payload),
+      publicFormsService.submit(tenant!, uuid!, payload),
   });
 }

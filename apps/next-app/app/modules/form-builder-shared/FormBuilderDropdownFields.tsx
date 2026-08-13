@@ -75,7 +75,7 @@ export function ChoiceOptionsEditor({
             value={opt.label}
             disabled={!editable}
             onChange={(e) => onOptionLabelChange(opt.id, e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#111827] outline-none focus:border-[#4F46E5] disabled:bg-[#F9FAFB]"
+            className="min-w-0 flex-1 rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#111827] outline-none focus:border-[#060606] disabled:bg-[#F3F4F6]"
           />
           {editable &&
           (allowRemoveAnyOption ? options.length > 0 : options.length > 1) ? (
@@ -206,7 +206,7 @@ export function LiveDropdownSingleField({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-[38px] w-full items-center justify-between gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-start cursor-pointer hover:border-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+        className="flex h-[38px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-start text-sm hover:border-[#9CA3AF] focus:border-[#060606] focus:outline-none"
       >
         <span
           className={`min-w-0 truncate ${
@@ -352,7 +352,7 @@ export function LiveDropdownMultiField({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-[38px] w-full items-center justify-between gap-2 rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm text-start cursor-pointer hover:border-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30"
+        className="flex h-[38px] w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-start text-sm hover:border-[#9CA3AF] focus:border-[#060606] focus:outline-none"
       >
         <span
           className={`min-w-0 truncate ${
