@@ -1090,32 +1090,9 @@ export function AddInvoiceForm() {
       return;
     }
 
-    const raw = invoiceShowBundle.raw;
-    const paymentSnap = parsePaymentTermSnapshotFromShowRaw(raw);
-    const hydratedPaymentTermId =
-      paymentSnap?.id ??
-      (raw.payment_term_id != null
-        ? Number.parseInt(String(raw.payment_term_id), 10)
-        : null);
-    const paymentTermName = readPaymentTermNameFromShowRaw(raw);
-    const hydratedPaymentTermLabel =
-      paymentTermName || (paymentSnap?.label ?? "").trim() || "";
-    const hydrateCustomDueDate = isInvoiceCustomDatePaymentTermSelected({
-      paymentTermsFormValue: hydratedPaymentTermLabel,
-      catalog: mergedPaymentTermCatalog,
-      stalePaymentTermLabel: paymentSnap?.label ?? null,
-      editPaymentTermId: hydratedPaymentTermId,
-    });
-
     const hydrated = buildInvoiceSimilarCreateHydrateState(
-      raw,
+      invoiceShowBundle.raw,
       invoiceCustomFieldDefinitions,
-      {
-        hydrateCustomDueDate,
-        dueDate: hydrateCustomDueDate
-          ? readInvoiceDueDateFromShowRaw(raw)
-          : undefined,
-      },
     );
 
     reset(hydrated.formValues);
@@ -1124,27 +1101,22 @@ export function AddInvoiceForm() {
     setTaxSectionError(null);
     hydrateCustomFieldValues(hydrated.formValues.custom_fields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
-    setSelectedClientName(hydrated.selectedClientName);
+    setSelectedClientName(null);
     setSelectedPropertyText(null);
     setForceShowClientPropertySelects(false);
+    setClientView(DEFAULT_CLIENT_VIEW_VISIBILITY);
     setNotes([]);
     setServiceItems(hydrated.serviceItems);
 
-    const parsedHub = parseClientHubVisibilityFromRaw(raw.client_view);
-    if (parsedHub) setClientView(parsedHub);
-
-    editPaymentTermIdRef.current = hydrated.editPaymentTermId;
-    editPaymentTermNameRef.current = hydrated.editPaymentTermName;
-    if (hydrated.hydratedClientId) {
-      editHydratedClientIdRef.current = hydrated.hydratedClientId;
-      lastAutoPaymentTermClientIdRef.current = hydrated.hydratedClientId;
-    }
-    setStalePaymentTermSnapshot(hydrated.stalePaymentTermSnapshot);
-    setStaleTaxSnapshot(hydrated.staleTaxSnapshot);
+    editPaymentTermIdRef.current = null;
+    editPaymentTermNameRef.current = "";
+    editHydratedClientIdRef.current = null;
+    lastAutoPaymentTermClientIdRef.current = null;
+    setStalePaymentTermSnapshot(null);
+    setStaleTaxSnapshot(null);
 
     similarHydratedRef.current = true;
     setSimilarHydrateReady(true);
-    paymentTermAwaitingDefaultRef.current = false;
     nextInvoiceNumberRequestedRef.current = false;
     void loadNextInvoiceNumber();
   }, [
@@ -1154,7 +1126,6 @@ export function AddInvoiceForm() {
     invoiceCustomFieldDefinitions,
     invoiceShowBundle?.raw,
     loadNextInvoiceNumber,
-    mergedPaymentTermCatalog,
     reset,
   ]);
 
@@ -1175,7 +1146,7 @@ export function AddInvoiceForm() {
   ]);
 
   useEffect(() => {
-    if ((!isEditMode && !hasSourceInvoice) || !invoiceShowBundle?.raw) {
+    if (!isEditMode || !invoiceShowBundle?.raw) {
       setStalePaymentTermSnapshot(null);
       setStaleTaxSnapshot(null);
       return;
@@ -1404,6 +1375,7 @@ export function AddInvoiceForm() {
     isEditMode,
     isWorkSettingsLoaded,
     clientId,
+    similarHydrateReady,
     mergedPaymentTermCatalog,
     workSettings?.invoices,
     clientsResponse?.clients,
