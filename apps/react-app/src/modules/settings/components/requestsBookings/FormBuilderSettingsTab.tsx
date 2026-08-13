@@ -1,7 +1,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { FiChevronDown } from "react-icons/fi";
-import { HiOutlineClipboardDocument } from "react-icons/hi2";
+import {
+  HiOutlineCheckCircle,
+  HiOutlineClipboardDocument,
+} from "react-icons/hi2";
 import { SyncfusionInput, SyncfusionSwitch } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { buildEmbedCode, resolvePublicFormUrl } from "./form-share-links";
@@ -16,13 +19,13 @@ interface FormBuilderSettingsTabProps {
   isBookingForm: boolean;
   isAssessmentForm: boolean;
   hasBookingQuestion: boolean;
-  onSetAsDefault: () => void;
+  /** True when the backend already has this form as default → toggle is locked. */
+  isDefaultLocked: boolean;
   onEditServiceArea: () => void;
   formUuid?: string | null;
   /** Absolute public form URL from the backend. */
   publicUrl?: string | null;
   formId: number;
-  setDefaultPending?: boolean;
 }
 
 type SettingsAccordionId =
@@ -42,21 +45,17 @@ export function FormBuilderSettingsTab({
   isBookingForm,
   isAssessmentForm,
   hasBookingQuestion,
-  onSetAsDefault,
+  isDefaultLocked,
   onEditServiceArea,
   formUuid,
   publicUrl,
   formId,
-  setDefaultPending = false,
 }: FormBuilderSettingsTabProps) {
   const intl = useIntl();
   const [openAccordion, setOpenAccordion] =
     useState<SettingsAccordionId | null>(null);
 
-  const shareUrl = useMemo(
-    () => resolvePublicFormUrl(publicUrl),
-    [publicUrl],
-  );
+  const shareUrl = useMemo(() => resolvePublicFormUrl(publicUrl), [publicUrl]);
 
   const embedCode = useMemo(() => {
     const uuid = formUuid?.trim() || "";
@@ -172,12 +171,8 @@ export function FormBuilderSettingsTab({
         label={defaultLabel}
         hint={defaultHint}
         checked={values.isDefault}
-        disabled={values.isDefault || setDefaultPending}
-        onChange={(checked) => {
-          if (checked && !values.isDefault) {
-            onSetAsDefault();
-          }
-        }}
+        disabled={isDefaultLocked}
+        onChange={(checked) => onChange({ isDefault: checked })}
       />
 
       <SettingsToggleRow
@@ -249,16 +244,15 @@ export function FormBuilderSettingsTab({
                   })}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <SyncfusionInput
-                    width={72}
-                    fullWidth={false}
-                    type="text"
-                    maxLength={3}
-                    value={String(values.earliestBusinessDays)}
-                    change={(e: { value?: string }) => {
-                      const raw = String(e.value ?? "")
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={values.earliestBusinessDays}
+                    onChange={(e) => {
+                      const raw = String(e.target.value ?? "")
                         .replace(/\D/g, "")
-                        .slice(0, 3);
+                        .slice(0, 2);
                       if (raw === "") {
                         onChange({ earliestBusinessDays: 1 });
                         return;
@@ -266,15 +260,10 @@ export function FormBuilderSettingsTab({
                       const n = Number(raw);
                       if (!Number.isFinite(n)) return;
                       onChange({
-                        earliestBusinessDays: Math.max(0, Math.min(365, n)),
+                        earliestBusinessDays: Math.max(1, Math.min(30, n)),
                       });
                     }}
-                    htmlAttributes={
-                      {
-                        inputMode: "numeric",
-                        pattern: "[0-9]*",
-                      } as unknown as Record<string, string>
-                    }
+                    className="h-[38px] w-[100px] rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 text-sm text-foreground focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
                   />
                   <span className="text-sm text-[#374151]">
                     {intl.formatMessage({
@@ -295,26 +284,34 @@ export function FormBuilderSettingsTab({
                     id: "settings.requestsBookings.bookingIntervalHint",
                   })}
                 </p>
-                <div className="mt-1 flex flex-col gap-2">
-                  {BOOKING_INTERVAL_OPTIONS.map((minutes) => (
-                    <label
-                      key={minutes}
-                      className="flex cursor-pointer items-center gap-2"
-                    >
-                      <input
-                        type="radio"
-                        name="bookingInterval"
-                        checked={values.bookingIntervalMinutes === minutes}
-                        onChange={() =>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {BOOKING_INTERVAL_OPTIONS.map((minutes) => {
+                    const selected = values.bookingIntervalMinutes === minutes;
+                    return (
+                      <button
+                        key={minutes}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() =>
                           onChange({ bookingIntervalMinutes: minutes })
                         }
-                        className="h-4 w-4 accent-[#15803D]"
-                      />
-                      <span className="text-sm text-[#374151]">
-                        {formatIntervalLabel(intl, minutes)}
-                      </span>
-                    </label>
-                  ))}
+                        className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium ${
+                          selected
+                            ? "border-[#4F46E5] shadow-sm"
+                            : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
+                        }`}
+                      >
+                        <span>{formatIntervalLabel(intl, minutes)}</span>
+                        {selected ? (
+                          <HiOutlineCheckCircle
+                            className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                            aria-hidden
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -343,7 +340,7 @@ export function FormBuilderSettingsTab({
               </p>
 
               <label className="flex cursor-pointer items-start gap-3">
-                <input
+                {/* <input
                   type="radio"
                   name="efficientSchedulingMode"
                   checked={
@@ -353,7 +350,7 @@ export function FormBuilderSettingsTab({
                     onChange({ efficientSchedulingMode: "drive_time_limit" })
                   }
                   className="mt-0.5 h-4 w-4 accent-[#15803D]"
-                />
+                /> */}
                 <div className="flex flex-1 flex-col gap-1">
                   <span className="text-sm font-medium text-[#111827]">
                     {intl.formatMessage({
@@ -365,7 +362,7 @@ export function FormBuilderSettingsTab({
                       id: "settings.requestsBookings.driveTimeLimitLabel",
                     })}
                   </p>
-                  {values.efficientSchedulingMode === "drive_time_limit" && (
+                  {/* {values.efficientSchedulingMode === "drive_time_limit" && (
                     <div className="mt-2 flex items-center gap-2">
                       <SyncfusionInput
                         width={100}
@@ -400,7 +397,7 @@ export function FormBuilderSettingsTab({
                         })}
                       </span>
                     </div>
-                  )}
+                  )} */}
                 </div>
               </label>
 
@@ -426,35 +423,38 @@ export function FormBuilderSettingsTab({
                     })}
                   </p>
                   {values.efficientSchedulingMode === "fixed_buffer" && (
-                    <div className="mt-2 flex flex-col gap-2">
-                      <label className="flex cursor-pointer items-center gap-2">
-                        <input
-                          type="radio"
-                          name="fixedBufferMinutes"
-                          checked={values.fixedBufferMinutes === 30}
-                          onChange={() => onChange({ fixedBufferMinutes: 30 })}
-                          className="h-4 w-4 accent-[#15803D]"
-                        />
-                        <span className="text-sm text-[#374151]">
-                          {intl.formatMessage({
-                            id: "settings.requestsBookings.buffer30min",
-                          })}
-                        </span>
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2">
-                        <input
-                          type="radio"
-                          name="fixedBufferMinutes"
-                          checked={values.fixedBufferMinutes === 60}
-                          onChange={() => onChange({ fixedBufferMinutes: 60 })}
-                          className="h-4 w-4 accent-[#15803D]"
-                        />
-                        <span className="text-sm text-[#374151]">
-                          {intl.formatMessage({
-                            id: "settings.requestsBookings.buffer1hour",
-                          })}
-                        </span>
-                      </label>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {[30, 60].map((minutes) => {
+                        const selected = values.fixedBufferMinutes === minutes;
+                        return (
+                          <button
+                            key={minutes}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() =>
+                              onChange({
+                                fixedBufferMinutes: minutes as 30 | 60,
+                              })
+                            }
+                            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium ${
+                              selected
+                                ? "border-[#4F46E5] shadow-sm"
+                                : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
+                            }`}
+                          >
+                            <span>
+                              {formatIntervalLabel(intl, minutes as 30 | 60)}
+                            </span>
+                            {selected ? (
+                              <HiOutlineCheckCircle
+                                className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                                aria-hidden
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -38,8 +38,7 @@ interface FormBuilderManagePanelProps {
   isBookingForm: boolean;
   isAssessmentForm: boolean;
   hasBookingQuestion: boolean;
-  onSetAsDefault: () => void;
-  setDefaultPending?: boolean;
+  isDefaultLocked: boolean;
   onEditServiceArea: () => void;
   formUuid?: string | null;
   publicUrl?: string | null;
@@ -59,8 +58,7 @@ export function FormBuilderManagePanel({
   isBookingForm,
   isAssessmentForm,
   hasBookingQuestion,
-  onSetAsDefault,
-  setDefaultPending,
+  isDefaultLocked,
   onEditServiceArea,
   formUuid,
   publicUrl,
@@ -174,8 +172,7 @@ export function FormBuilderManagePanel({
           isBookingForm={isBookingForm}
           isAssessmentForm={isAssessmentForm}
           hasBookingQuestion={hasBookingQuestion}
-          onSetAsDefault={onSetAsDefault}
-          setDefaultPending={setDefaultPending}
+          isDefaultLocked={isDefaultLocked}
           onEditServiceArea={onEditServiceArea}
           formUuid={formUuid}
           publicUrl={publicUrl}

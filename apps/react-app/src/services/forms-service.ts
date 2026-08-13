@@ -134,10 +134,10 @@ export interface FormStructureSectionPayload {
   questions: FormStructureQuestionPayload[];
 }
 
-export interface FormStructurePayload {
-  sections: FormStructureSectionPayload[];
+export interface FormStructureSettingsPayload {
   title?: string;
   type?: FormType;
+  is_default?: boolean;
   description?: string | null;
   form_pages_enabled?: boolean | null;
   require_assessment_approval?: boolean | null;
@@ -147,6 +147,11 @@ export interface FormStructurePayload {
     earliest_business_days?: number | null;
     interval_minutes?: number | null;
   } | null;
+}
+
+export interface FormStructurePayload {
+  sections: FormStructureSectionPayload[];
+  settings?: FormStructureSettingsPayload;
 }
 
 const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;

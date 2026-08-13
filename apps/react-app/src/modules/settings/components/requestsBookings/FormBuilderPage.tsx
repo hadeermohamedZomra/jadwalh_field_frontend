@@ -23,7 +23,6 @@ import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import {
-  useSetFormDefault,
   useUpdateFormStructure,
   type FormDetail,
   type FormType,
@@ -167,7 +166,6 @@ export function FormBuilderPage({
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
   const updateFormStructure = useUpdateFormStructure();
-  const setFormDefault = useSetFormDefault();
   const [settings, setSettings] = useState<FormBuilderSettingsValues>(() => ({
     title: form.title ?? formTitle,
     description: form.description ?? "",
@@ -981,14 +979,6 @@ export function FormBuilderPage({
     return "request";
   }, [hasAssessmentBookingQuestion, hasJobBookingQuestion, sections]);
 
-  const handleSetAsDefault = useCallback(() => {
-    setFormDefault.mutate(formId, {
-      onSuccess: () => {
-        setSettings((prev) => ({ ...prev, isDefault: true }));
-      },
-    });
-  }, [formId, setFormDefault]);
-
   const removeSelectServiceAndDependentBooking = useCallback(
     (target: { sectionId: string; questionId?: string }) => {
       setSections(
@@ -1071,9 +1061,12 @@ export function FormBuilderPage({
               return true;
             });
 
+            // Keep the address parent section even if address was its only
+            // question. Only drop emptied sections that held booking questions.
             if (
               nextQuestions.length === 0 &&
-              (section.id === target.sectionId || hasPrimaryDependent || hasAnyBooking)
+              section.id !== target.sectionId &&
+              (hasPrimaryDependent || hasAnyBooking)
             ) {
               return null;
             }
@@ -1939,28 +1932,35 @@ export function FormBuilderPage({
 
     return {
       sections: contentSections,
-      title: settings.title.trim().slice(0, 100),
-      type: persistedType,
-      description: settings.description.trim().slice(0, 500) || null,
-      form_pages_enabled: formPagesEnabled,
-      ...(persistedType === "assessment_booking" && {
-        require_assessment_approval: requireApproval,
-      }),
-      ...(persistedType !== "request" && {
-        service_area: {
-          is_enabled: settings.serviceAreaEnabled,
-          latitude: settings.serviceAreaEnabled ? serviceAreaCenter.lat : null,
-          longitude: settings.serviceAreaEnabled ? serviceAreaCenter.lng : null,
-          diameter_km: settings.serviceAreaEnabled
-            ? serviceAreaRadiusKm
-            : null,
-        },
-        efficient_scheduling: buildEfficientSchedulingPayload(settings),
-        booking_availability: {
-          earliest_business_days: settings.earliestBusinessDays,
-          interval_minutes: settings.bookingIntervalMinutes,
-        },
-      }),
+      settings: {
+        title: settings.title.trim().slice(0, 100),
+        type: persistedType,
+        is_default: settings.isDefault,
+        description: settings.description.trim().slice(0, 500) || null,
+        form_pages_enabled: formPagesEnabled,
+        ...(persistedType === "assessment_booking" && {
+          require_assessment_approval: requireApproval,
+        }),
+        ...(persistedType !== "request" && {
+          service_area: {
+            is_enabled: settings.serviceAreaEnabled,
+            latitude: settings.serviceAreaEnabled
+              ? serviceAreaCenter.lat
+              : null,
+            longitude: settings.serviceAreaEnabled
+              ? serviceAreaCenter.lng
+              : null,
+            diameter_km: settings.serviceAreaEnabled
+              ? serviceAreaRadiusKm
+              : null,
+          },
+          efficient_scheduling: buildEfficientSchedulingPayload(settings),
+          booking_availability: {
+            earliest_business_days: settings.earliestBusinessDays,
+            interval_minutes: settings.bookingIntervalMinutes,
+          },
+        }),
+      },
     };
   }, [
     confirmationMessage,
@@ -2304,8 +2304,7 @@ export function FormBuilderPage({
               isBookingForm={effectiveIsBookingForm}
               isAssessmentForm={effectiveIsAssessmentForm}
               hasBookingQuestion={hasBookingQuestion}
-              onSetAsDefault={handleSetAsDefault}
-              setDefaultPending={setFormDefault.isPending}
+              isDefaultLocked={form.is_default === true}
               onEditServiceArea={openServiceAreaPopup}
               formUuid={form.uuid}
               publicUrl={form.share_url}
@@ -2443,44 +2442,15 @@ export function FormBuilderPage({
         <div className="flex flex-col gap-3 text-sm text-[#374151]">
           <p>
             {intl.formatMessage({
-              id: "settings.requestsBookings.deleteAddress.warning",
-            })}
-          </p>
-          <p>
-            {intl.formatMessage({
               id: "settings.requestsBookings.deleteAddress.dependentIntro",
             })}
           </p>
           <ul className="m-0 list-disc ps-5">
-            {(() => {
-              const dependentTypeCheck =
-                pendingAddressDelete?.formKind === "job"
-                  ? isJobBookingQuestionType
-                  : isAssessmentBookingQuestionType;
-              const dependents = sections
-                .flatMap((s) => s.questions)
-                .filter((q) => dependentTypeCheck(q.type));
-              if (dependents.length === 0) {
-                return (
-                  <li>
-                    {intl.formatMessage({
-                      id:
-                        pendingAddressDelete?.formKind === "job"
-                          ? "settings.requestsBookings.sectionTitle.scheduleAppointment"
-                          : "settings.requestsBookings.sectionTitle.assessmentBooking",
-                    })}
-                  </li>
-                );
-              }
-              return dependents.map((q) => (
-                <li key={q.id}>
-                  {q.questionTitle.trim() ||
-                    intl.formatMessage({
-                      id: "settings.requestsBookings.deleteAddress.dependentDateTime",
-                    })}
-                </li>
-              ));
-            })()}
+            <li>
+              {intl.formatMessage({
+                id: "settings.requestsBookings.deleteAddress.dependentDateTime",
+              })}
+            </li>
           </ul>
         </div>
       </DeleteConfirmationModal>
