@@ -377,8 +377,8 @@ export interface AccountUpdatePayload {
 
 export interface CompanyDetailsApiResponse {
   company_profile: {
-    company_name_en: string;
-    company_name_ar?: string;
+    name_en: string;
+    name_ar?: string;
     phone_country_code: string;
     phone_national_number: string;
     email: string;
@@ -417,8 +417,8 @@ export interface CompanyDetailsApiResponse {
 /** Flat form data (for form state and submit payload) */
 export interface CompanyFormData {
   company_profile: {
-    company_name_en: string;
-    company_name_ar: string;
+    name_en: string;
+    name_ar: string;
     phone_country_code: string;
     phone_national_number: string;
     email: string;

@@ -74,8 +74,8 @@ export interface FinanceAccount {
 }
 
 export interface CompanyFormData {
-  company_name_en: string;
-  company_name_ar: string;
+  name_en: string;
+  name_ar: string;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

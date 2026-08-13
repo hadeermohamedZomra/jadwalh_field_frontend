@@ -491,8 +491,8 @@ export function mapCompanyProfileSaveToWirePayload(
   const tax = data.tax;
 
   const companyProfileOut: Record<string, unknown> = {
-    company_name_en: cp.company_name_en,
-    company_name_ar: cp.company_name_ar ?? "",
+    name_en: cp.name_en,
+    name_ar: cp.name_ar ?? "",
     phone_country_code: cp.phone_country_code,
     phone_national_number: cp.phone_national_number,
     email: cp.email,

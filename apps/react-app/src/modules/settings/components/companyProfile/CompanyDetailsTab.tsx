@@ -240,8 +240,8 @@ export function CompanyDetailsTab({
         <div className="p-4 flex flex-col gap-5">
           {/* Company Name */}
           <BilingualFieldRow
-            enName="company_name_en"
-            arName="company_name_ar"
+            enName="name_en"
+            arName="name_ar"
             enLabel={formatMessage({ id: "settings.companyNameEn" })}
             arLabel={formatMessage({ id: "settings.companyNameAr" })}
             enPlaceholder={formatMessage({

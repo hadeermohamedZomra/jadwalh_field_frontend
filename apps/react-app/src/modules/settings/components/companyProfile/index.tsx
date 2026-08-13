@@ -99,8 +99,8 @@ export default function CompanyProfile() {
         ]);
 
   const defaultValues: CompanyFormData = {
-    company_name_en: companyDetailsData?.company_profile?.company_name_en ?? "",
-    company_name_ar: companyDetailsData?.company_profile?.company_name_ar ?? "",
+    name_en: companyDetailsData?.company_profile?.name_en ?? "",
+    name_ar: companyDetailsData?.company_profile?.name_ar ?? "",
     phone_country_code: hasSavedPhoneCode
       ? savedPhoneCode
       : getBrowserDialCode(),
@@ -239,8 +239,8 @@ export default function CompanyProfile() {
     clearErrors();
     const savedData = {
       company_profile: {
-        company_name_en: data.company_name_en,
-        company_name_ar: data.company_name_ar,
+        name_en: data.name_en,
+        name_ar: data.name_ar,
         phone_country_code: data.phone_country_code,
         phone_national_number: data.phone_national_number,
         email: data.email,
