@@ -44,7 +44,7 @@ export function ReceiptVouchersFilterToolbar({
           value={searchValue}
           onChange={onSearchChange}
           placeholder={intl.formatMessage({ id: "receiptVouchers.searchPlaceholder" })}
-          className="w-[200px]"
+          className="flex-1 md:w-[500px]"
         />
 
         <FilterSelect

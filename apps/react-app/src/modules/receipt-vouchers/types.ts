@@ -9,6 +9,7 @@ export interface ReceiptVoucherListItem {
   clientId: number | null;
   clientName: string;
   clientTitle?: string;
+  clientTitleKey?: number;
   clientFirstName?: string;
   clientLastName?: string;
   invoiceCount: number;

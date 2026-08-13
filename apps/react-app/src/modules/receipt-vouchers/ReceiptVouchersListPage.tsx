@@ -148,7 +148,8 @@ export function ReceiptVouchersListPage() {
 
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || !hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
+    if (!el || !hasNextPage || isFetchingNextPage || isFetchNextPageError)
+      return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -293,7 +294,7 @@ export function ReceiptVouchersListPage() {
                       onClick={() => handleClientClick(item)}
                       className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
                     >
-                      {item.clientTitle ? `${item.clientTitle} ` : ""}{" "}
+                      {item.clientTitleKey !== 0 ? `${item.clientTitle} ` : ""}{" "}
                       {item.clientName || "\u2014"}
                     </button>
                   ) : (
@@ -333,7 +334,9 @@ export function ReceiptVouchersListPage() {
                     onClick={() => handleDelete(item)}
                     className="text-xs font-medium text-[#111827] hover:underline cursor-pointer bg-transparent border-none p-0"
                   >
-                    {intl.formatMessage({ id: "receiptVouchers.action.delete" })}
+                    {intl.formatMessage({
+                      id: "receiptVouchers.action.delete",
+                    })}
                   </button>
                 </div>
               </div>
@@ -379,7 +382,9 @@ export function ReceiptVouchersListPage() {
         confirmLabel={intl.formatMessage({
           id: "receiptVouchers.action.confirmDelete",
         })}
-        cancelLabel={intl.formatMessage({ id: "receiptVouchers.action.cancel" })}
+        cancelLabel={intl.formatMessage({
+          id: "receiptVouchers.action.cancel",
+        })}
         confirmDisabled={deleteMutation.isPending}
       />
     </div>

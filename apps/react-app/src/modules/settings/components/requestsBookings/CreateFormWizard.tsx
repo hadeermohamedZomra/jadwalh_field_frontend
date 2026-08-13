@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
+import { HiOutlineCheckCircle } from "react-icons/hi2";
 import {
   SyncfusionButton,
   SyncfusionInput,
@@ -39,10 +40,10 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
   const [serviceAreaEnabled, setServiceAreaEnabled] = useState(false);
   const [serviceAreaRadiusKm, setServiceAreaRadiusKm] = useState(5);
   const [efficientSchedulingEnabled, setEfficientSchedulingEnabled] =
-    useState(false);
+    useState(true);
   const [driveTimeLimitEnabled, setDriveTimeLimitEnabled] = useState(false);
   const [driveTimeMinutes, setDriveTimeMinutes] = useState(30);
-  const [fixedBufferEnabled, setFixedBufferEnabled] = useState(false);
+  const [fixedBufferEnabled, setFixedBufferEnabled] = useState(true);
   const [fixedBufferMinutes, setFixedBufferMinutes] = useState(30);
   const [requireApproval, setRequireApproval] = useState(true);
   const [showServiceAreaPopup, setShowServiceAreaPopup] = useState(false);
@@ -54,7 +55,16 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
 
   const openServiceAreaPopup = () => {
     setZoneRadius(serviceAreaRadiusKm);
+    setSearchLocation("");
     setShowServiceAreaPopup(true);
+  };
+
+  const handleServiceAreaToggle = () => {
+    if (serviceAreaEnabled) {
+      setServiceAreaEnabled(false);
+    } else {
+      openServiceAreaPopup();
+    }
   };
 
   const resetServiceAreaDraft = () => {
@@ -94,11 +104,13 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
         mode: efficientSchedulingEnabled
           ? driveTimeLimitEnabled
             ? "drive_time_limit"
-            : "fixed_buffer"
+            : fixedBufferEnabled
+              ? "fixed_buffer"
+              : null
           : null,
         drive_time_minutes:
           efficientSchedulingEnabled && driveTimeLimitEnabled
-            ? driveTimeMinutes
+            ? Math.max(1, Math.min(240, driveTimeMinutes || 30))
             : null,
         buffer_minutes:
           efficientSchedulingEnabled && fixedBufferEnabled
@@ -172,7 +184,15 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                     name="formType"
                     value={opt.value}
                     checked={formType === opt.value}
-                    onChange={() => setFormType(opt.value)}
+                    onChange={() => {
+                      setFormType(opt.value);
+                      if (opt.value === "assessment_booking") {
+                        setRequireApproval(true);
+                      }
+                      if (opt.value === "request") {
+                        setFormPagesEnabled(true);
+                      }
+                    }}
                     className="accent-[#4F46E5] w-4 h-4"
                   />
                   <span className="text-sm font-medium text-[#111827]">
@@ -209,65 +229,69 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
           </div>
 
           <div className="flex flex-col gap-5 p-6 overflow-y-auto">
-            {/* Title */}
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-[#374151]">
-                {intl.formatMessage({
-                  id: "settings.requestsBookings.formTitleLabel",
-                })}
-              </label>
-              <SyncfusionInput
-                width="100%"
-                fullWidth
-                placeholder={intl.formatMessage({
-                  id: "settings.requestsBookings.formTitlePlaceholder",
-                })}
-                value={title}
-                maxLength={100}
-                input={(e: { value?: string }) => setTitle(e.value ?? "")}
-              />
-            </div>
+            <SyncfusionInput
+              width="100%"
+              fullWidth
+              label={intl.formatMessage({
+                id:
+                  formType === "request"
+                    ? "settings.requestsBookings.createFormTitleLabel"
+                    : "settings.requestsBookings.formTitleLabel",
+              })}
+              placeholder={intl.formatMessage({
+                id: "settings.requestsBookings.formTitlePlaceholder",
+              })}
+              value={title}
+              maxLength={100}
+              change={(e: { value?: string }) =>
+                setTitle(String(e.value ?? "").slice(0, 100))
+              }
+            />
 
-            {/* Description */}
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-[#374151]">
+            <div>
+              <label className="text-sm font-medium text-[#111827]">
                 {intl.formatMessage({
-                  id: "settings.requestsBookings.descriptionLabel",
+                  id:
+                    formType === "request"
+                      ? "settings.requestsBookings.descriptionLabel"
+                      : "settings.requestsBookings.formDescriptionLabel",
                 })}
               </label>
               <textarea
-                className="min-h-[72px] w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#111827] outline-none focus:border-[#060606] resize-none"
+                className="min-h-[120px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#111827] outline-none focus:border-[#060606]"
                 placeholder={intl.formatMessage({
                   id: "settings.requestsBookings.descriptionPlaceholder",
                 })}
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={(e) => setDescription(e.target.value.slice(0, 500))}
                 maxLength={500}
-                rows={3}
+                rows={4}
               />
             </div>
 
-            {/* Request-specific: Form Pages toggle */}
-            {formType === "request" && (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-[#374151]">
+            {/* Request-specific: Form Pages toggle (default ON) */}
+            {formType === "request" ? (
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-sm font-semibold text-[#111827]">
                     {intl.formatMessage({
                       id: "settings.requestsBookings.formPagesToggle",
                     })}
                   </span>
-                  <SyncfusionSwitch
-                    checked={formPagesEnabled}
-                    change={() => setFormPagesEnabled(!formPagesEnabled)}
-                  />
+                  <div className="shrink-0 pt-0.5">
+                    <SyncfusionSwitch
+                      checked={formPagesEnabled}
+                      change={() => setFormPagesEnabled(!formPagesEnabled)}
+                    />
+                  </div>
                 </div>
-                <p className="text-xs text-[#6B7280]">
+                <p className="m-0 text-xs leading-relaxed text-[#6B7280]">
                   {intl.formatMessage({
                     id: "settings.requestsBookings.formPagesHint",
                   })}
                 </p>
               </div>
-            )}
+            ) : null}
 
             {/* Booking-specific fields */}
             {isBooking && (
@@ -287,22 +311,24 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                       change={() => setServiceAreaEnabled(!serviceAreaEnabled)}
                     />
                   </div>
-                  <p className="text-xs text-[#6B7280]">
-                    {intl.formatMessage({
-                      id: "settings.requestsBookings.serviceAreaDescription",
-                    })}
-                  </p>
-                  {serviceAreaEnabled && (
-                    <button
-                      type="button"
-                      onClick={openServiceAreaPopup}
-                      className="text-sm text-[#4F46E5] hover:underline text-start cursor-pointer mt-1"
-                    >
+                  <div className="flex items-center gap-2">
+                    <p className="text-xs text-[#6B7280]">
                       {intl.formatMessage({
-                        id: "settings.requestsBookings.editServiceArea",
+                        id: "settings.requestsBookings.serviceAreaDescription",
                       })}
-                    </button>
-                  )}
+                    </p>
+                    {serviceAreaEnabled && (
+                      <button
+                        type="button"
+                        onClick={openServiceAreaPopup}
+                        className="text-sm text-[#4F46E5] hover:underline text-start cursor-pointer mt-1"
+                      >
+                        {intl.formatMessage({
+                          id: "settings.requestsBookings.editServiceArea",
+                        })}
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Efficient Scheduling */}
@@ -316,49 +342,69 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                     <SyncfusionSwitch
                       checked={efficientSchedulingEnabled}
                       change={() => {
-                        setEfficientSchedulingEnabled(
-                          !efficientSchedulingEnabled,
-                        );
-                        if (efficientSchedulingEnabled) {
+                        const next = !efficientSchedulingEnabled;
+                        setEfficientSchedulingEnabled(next);
+                        if (next) {
+                          setDriveTimeLimitEnabled(false);
+                          setFixedBufferEnabled(true);
+                          setDriveTimeMinutes(30);
+                          setFixedBufferMinutes(30);
+                        } else {
                           setDriveTimeLimitEnabled(false);
                           setFixedBufferEnabled(false);
                         }
                       }}
                     />
                   </div>
-                  {efficientSchedulingEnabled && (
-                    <p className="text-xs text-[#6B7280]">
-                      {intl.formatMessage({
-                        id: "settings.requestsBookings.efficientSchedulingHint",
-                      })}
-                    </p>
-                  )}
+                  <p className="m-0 text-xs leading-relaxed text-[#6B7280]">
+                    {intl.formatMessage({
+                      id: "settings.requestsBookings.efficientSchedulingHint",
+                    })}
+                  </p>
                 </div>
 
-                {efficientSchedulingEnabled && (
-                  <div className="flex flex-col gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
-                    {/* Drive time limit */}
-                    <label className="flex items-start gap-3 cursor-pointer">
+                {efficientSchedulingEnabled ? (
+                  <div
+                    role="radiogroup"
+                    aria-label={intl.formatMessage({
+                      id: "settings.requestsBookings.efficientSchedulingToggle",
+                    })}
+                    className="flex flex-col gap-4"
+                  >
+                    <label className="flex cursor-pointer items-start gap-3">
                       <input
                         type="radio"
                         name="efficientMode"
-                        checked={driveTimeLimitEnabled && !fixedBufferEnabled}
+                        value="DRIVE_TIME"
+                        checked={driveTimeLimitEnabled}
                         onChange={() => {
                           setDriveTimeLimitEnabled(true);
                           setFixedBufferEnabled(false);
+                          if (
+                            !Number.isFinite(driveTimeMinutes) ||
+                            driveTimeMinutes < 1
+                          ) {
+                            setDriveTimeMinutes(30);
+                          }
                         }}
-                        className="accent-[#4F46E5] w-4 h-4 mt-0.5"
+                        className="mt-0.5 h-4 w-4 accent-[#15803D]"
                       />
-                      <div className="flex flex-col gap-1 flex-1">
-                        <span className="text-sm font-medium text-[#111827]">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <span className="text-sm font-semibold text-[#111827]">
+                          {intl.formatMessage({
+                            id: "settings.requestsBookings.driveTimeLimitTitle",
+                          })}
+                        </span>
+                        <p className="m-0 text-xs leading-relaxed text-[#6B7280]">
                           {intl.formatMessage({
                             id: "settings.requestsBookings.driveTimeLimitLabel",
                           })}
-                        </span>
-                        {driveTimeLimitEnabled && !fixedBufferEnabled && (
-                          <div className="flex items-center gap-2 mt-2">
+                        </p>
+                        {driveTimeLimitEnabled ? (
+                          <div className="mt-2 flex items-center gap-2">
                             <SyncfusionInput
                               width={100}
+                              fullWidth={false}
                               type="text"
                               maxLength={3}
                               value={String(driveTimeMinutes)}
@@ -367,7 +413,7 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                                   .replace(/\D/g, "")
                                   .slice(0, 3);
                                 if (raw === "") {
-                                  setDriveTimeMinutes(1);
+                                  setDriveTimeMinutes(30);
                                   return;
                                 }
                                 const v = Number(raw);
@@ -382,6 +428,7 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                                   pattern: "[0-9]*",
                                   min: "1",
                                   max: "240",
+                                  required: "true",
                                 } as unknown as Record<string, string>
                               }
                             />
@@ -391,89 +438,111 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
                               })}
                             </span>
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </label>
 
-                    {/* Fixed buffer time */}
-                    <label className="flex items-start gap-3 cursor-pointer">
+                    <label className="flex cursor-pointer items-start gap-3">
                       <input
                         type="radio"
                         name="efficientMode"
-                        checked={fixedBufferEnabled && !driveTimeLimitEnabled}
+                        value="BUFFER_TIME"
+                        checked={fixedBufferEnabled}
                         onChange={() => {
                           setFixedBufferEnabled(true);
                           setDriveTimeLimitEnabled(false);
                         }}
-                        className="accent-[#4F46E5] w-4 h-4 mt-0.5"
+                        className="mt-0.5 h-4 w-4 accent-[#4F46E5]"
                       />
-                      <div className="flex flex-col gap-1 flex-1">
-                        <span className="text-sm font-medium text-[#111827]">
+                      <div className="flex flex-1 flex-col gap-1">
+                        <span className="text-sm font-semibold text-[#111827]">
+                          {intl.formatMessage({
+                            id: "settings.requestsBookings.fixedBufferTitle",
+                          })}
+                        </span>
+                        <p className="m-0 text-xs leading-relaxed text-[#6B7280]">
                           {intl.formatMessage({
                             id: "settings.requestsBookings.fixedBufferLabel",
                           })}
-                        </span>
-                        {fixedBufferEnabled && (
-                          <div className="flex items-center gap-3 mt-2">
-                            <label className="flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="radio"
-                                name="bufferDuration"
-                                checked={fixedBufferMinutes === 30}
-                                onChange={() => setFixedBufferMinutes(30)}
-                                className="accent-[#4F46E5]"
-                              />
-                              <span className="text-sm text-[#374151]">
-                                {intl.formatMessage({
-                                  id: "settings.requestsBookings.buffer30min",
-                                })}
-                              </span>
-                            </label>
-                            <label className="flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="radio"
-                                name="bufferDuration"
-                                checked={fixedBufferMinutes === 60}
-                                onChange={() => setFixedBufferMinutes(60)}
-                                className="accent-[#4F46E5]"
-                              />
-                              <span className="text-sm text-[#374151]">
-                                {intl.formatMessage({
-                                  id: "settings.requestsBookings.buffer1hour",
-                                })}
-                              </span>
-                            </label>
+                        </p>
+                        {fixedBufferEnabled ? (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {(
+                              [
+                                {
+                                  minutes: 30 as const,
+                                  labelId:
+                                    "settings.requestsBookings.buffer30min",
+                                },
+                                {
+                                  minutes: 60 as const,
+                                  labelId:
+                                    "settings.requestsBookings.buffer1hour",
+                                },
+                              ] as const
+                            ).map(({ minutes, labelId }) => {
+                              const selected = fixedBufferMinutes === minutes;
+                              return (
+                                <button
+                                  key={minutes}
+                                  type="button"
+                                  role="radio"
+                                  aria-checked={selected}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    setFixedBufferMinutes(minutes);
+                                  }}
+                                  className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 bg-white px-3 py-1.5 text-sm font-medium text-[#374151] ${
+                                    selected
+                                      ? "border-[#4F46E5] shadow-sm"
+                                      : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
+                                  }`}
+                                >
+                                  <span>
+                                    {intl.formatMessage({ id: labelId })}
+                                  </span>
+                                  {selected ? (
+                                    <HiOutlineCheckCircle
+                                      className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                                      aria-hidden
+                                    />
+                                  ) : null}
+                                </button>
+                              );
+                            })}
                           </div>
-                        )}
+                        ) : null}
                       </div>
                     </label>
                   </div>
-                )}
+                ) : null}
 
-                {/* Assessment-specific: Require approval */}
-                {isAssessment && (
+                {/* Assessment-only: same booking fields as job + approval toggle */}
+                {isAssessment ? (
                   <>
                     <hr className="border-[#E5E7EB]" />
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-medium text-[#374151]">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-sm font-semibold text-[#111827]">
                           {intl.formatMessage({
                             id: "settings.requestsBookings.requireApprovalToggle",
                           })}
                         </span>
-                        <SyncfusionSwitch
-                          checked={requireApproval}
-                          change={() => setRequireApproval(!requireApproval)}
-                        />
+                        <div className="shrink-0 pt-0.5">
+                          <SyncfusionSwitch
+                            checked={requireApproval}
+                            change={() => setRequireApproval(!requireApproval)}
+                          />
+                        </div>
                       </div>
-                      <p className="text-xs text-[#6B7280]">
+                      <p className="m-0 text-xs leading-relaxed text-[#6B7280]">
                         {intl.formatMessage({
                           id: "settings.requestsBookings.requireApprovalHint",
                         })}
                       </p>
                     </div>
                   </>
-                )}
+                ) : null}
               </>
             )}
           </div>
@@ -513,6 +582,7 @@ export function CreateFormWizard({ onBack }: CreateFormWizardProps) {
           {
             click: () => {
               setServiceAreaRadiusKm(zoneRadius);
+              setServiceAreaEnabled(true);
               setShowServiceAreaPopup(false);
             },
             buttonModel: {

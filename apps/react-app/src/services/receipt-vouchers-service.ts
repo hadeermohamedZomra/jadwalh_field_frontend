@@ -112,6 +112,7 @@ function formatVoucherNumber(o: Record<string, unknown>, id: number): string {
 function resolveClientName(flat: Record<string, unknown>): {
   clientName: string;
   clientTitle?: string;
+  clientTitleKey?: number;
   clientFirstName?: string;
   clientLastName?: string;
 } {
@@ -123,6 +124,8 @@ function resolveClientName(flat: Record<string, unknown>): {
   const firstName = pickString(c, ["first_name", "firstName"]) ?? "";
   const lastName = pickString(c, ["last_name", "lastName"]) ?? "";
   const titleValue = pickString(c, ["title_en", "title_value"]) ?? "";
+  const titleKeyRaw =
+    pickString(c, ["title_key", "client_title_key", "titleKey"]) ?? undefined;
 
   const nameFromFlat =
     pickString(flat, ["client_name", "clientName", "customer_name"]) ?? "";
@@ -134,6 +137,9 @@ function resolveClientName(flat: Record<string, unknown>): {
   return {
     clientName: fullName,
     ...(clientTitle ? { clientTitle } : {}),
+    ...(titleKeyRaw != null
+      ? { clientTitleKey: Number.isFinite(Number(titleKeyRaw)) ? Number(titleKeyRaw) : 0 }
+      : {}),
     ...(firstName ? { clientFirstName: firstName } : {}),
     ...(lastName ? { clientLastName: lastName } : {}),
   };
@@ -169,7 +175,7 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
 
-  const { clientName, clientTitle, clientFirstName, clientLastName } =
+  const { clientName, clientTitle, clientTitleKey, clientFirstName, clientLastName } =
     resolveClientName(flat);
 
   const invoiceCount =
@@ -195,6 +201,7 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
     clientId,
     clientName,
     ...(clientTitle ? { clientTitle } : {}),
+    ...(clientTitleKey != null ? { clientTitleKey } : {}),
     ...(clientFirstName ? { clientFirstName } : {}),
     ...(clientLastName ? { clientLastName } : {}),
     invoiceCount,

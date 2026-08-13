@@ -53,7 +53,7 @@ export function CreditNotesFilterToolbar({
           value={searchValue}
           onChange={onSearchChange}
           placeholder={intl.formatMessage({ id: "creditNotes.searchPlaceholder" })}
-          className="w-[200px]"
+          className="flex-1 md:w-[500px]"
         />
 
         <FilterSelect
