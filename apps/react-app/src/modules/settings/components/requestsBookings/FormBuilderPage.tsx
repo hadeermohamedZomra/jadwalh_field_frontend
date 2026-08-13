@@ -23,6 +23,7 @@ import { arrayMove as sortableArrayMove } from "@dnd-kit/sortable";
 import { DeleteConfirmationModal, SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import {
+  useGetForms,
   useUpdateFormStructure,
   type FormDetail,
   type FormType,
@@ -33,9 +34,14 @@ import {
 } from "@/services/forms-service";
 import {
   buildEfficientSchedulingPayload,
+  normalizeBookingIntervalMinutes,
+  normalizeDriveTimeMinutes,
+  normalizeEarliestBusinessDays,
+  normalizeFixedBufferMinutes,
   resolveEfficientSchedulingMode,
   type FormBuilderSettingsValues,
 } from "./form-builder-settings";
+import { extractFormUuidFromShareUrl } from "./form-share-links";
 import {
   collectDisabledActionTypes,
   findPaletteItem,
@@ -162,6 +168,23 @@ export function FormBuilderPage({
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const formId = form.id;
+  const { data: formsList = [] } = useGetForms();
+  const formShareUrl = useMemo(() => {
+    const fromShow = form.share_url?.trim();
+    if (fromShow) return fromShow;
+    // Fallback to list payload (same source as ShareFormOptionsModal).
+    return (
+      formsList.find((item) => item.id === formId)?.share_url?.trim() || ""
+    );
+  }, [form.share_url, formId, formsList]);
+  const formShareUuid = useMemo(
+    () =>
+      form.uuid?.trim() ||
+      extractFormUuidFromShareUrl(formShareUrl) ||
+      formsList.find((item) => item.id === formId)?.uuid?.trim() ||
+      "",
+    [form.uuid, formId, formShareUrl, formsList],
+  );
 
   const [viewMode, setViewMode] = useState<ViewMode>("desktop");
   const [builderSurface, setBuilderSurface] = useState<BuilderSurface>("edit");
@@ -173,12 +196,19 @@ export function FormBuilderPage({
     isDefault: form.is_default === true,
     requireAssessmentApproval: form.require_assessment_approval ?? true,
     serviceAreaEnabled: form.service_area?.is_enabled ?? form.service_area_enabled ?? false,
-    earliestBusinessDays: 1,
-    bookingIntervalMinutes: 30,
+    earliestBusinessDays: normalizeEarliestBusinessDays(
+      form.earliest_availability_days,
+    ),
+    bookingIntervalMinutes: normalizeBookingIntervalMinutes(
+      form.booking_interval_minutes,
+    ),
     efficientSchedulingMode: resolveEfficientSchedulingMode(form.efficient_scheduling),
-    driveTimeMinutes: form.efficient_scheduling?.drive_time_minutes ?? 30,
-    fixedBufferMinutes:
-      form.efficient_scheduling?.buffer_minutes === 60 ? 60 : 30,
+    driveTimeMinutes: normalizeDriveTimeMinutes(
+      form.efficient_scheduling?.drive_time_minutes,
+    ),
+    fixedBufferMinutes: normalizeFixedBufferMinutes(
+      form.efficient_scheduling?.buffer_minutes,
+    ),
   }));
 
   useEffect(() => {
@@ -194,13 +224,25 @@ export function FormBuilderPage({
         form.service_area?.is_enabled ??
         form.service_area_enabled ??
         prev.serviceAreaEnabled,
+      earliestBusinessDays: normalizeEarliestBusinessDays(
+        form.earliest_availability_days,
+        prev.earliestBusinessDays,
+      ),
+      bookingIntervalMinutes: normalizeBookingIntervalMinutes(
+        form.booking_interval_minutes,
+        prev.bookingIntervalMinutes,
+      ),
       efficientSchedulingMode: resolveEfficientSchedulingMode(
         form.efficient_scheduling,
       ),
-      driveTimeMinutes:
-        form.efficient_scheduling?.drive_time_minutes ?? prev.driveTimeMinutes,
-      fixedBufferMinutes:
-        form.efficient_scheduling?.buffer_minutes === 60 ? 60 : 30,
+      driveTimeMinutes: normalizeDriveTimeMinutes(
+        form.efficient_scheduling?.drive_time_minutes,
+        prev.driveTimeMinutes,
+      ),
+      fixedBufferMinutes: normalizeFixedBufferMinutes(
+        form.efficient_scheduling?.buffer_minutes,
+        prev.fixedBufferMinutes,
+      ),
     }));
   }, [form, formTitle]);
 
@@ -398,6 +440,8 @@ export function FormBuilderPage({
     sectionId: string;
     questionId?: string;
   } | null>(null);
+  const [showDefaultSelectServiceDeleteWarning, setShowDefaultSelectServiceDeleteWarning] =
+    useState(false);
   const [pendingAddressDelete, setPendingAddressDelete] = useState<{
     sectionId: string;
     questionId: string;
@@ -676,35 +720,19 @@ export function FormBuilderPage({
                 category: "action",
                 type: FormQuestionType.ProductsServices,
               });
-              let lastContentIndex = -1;
-              for (let i = prev.length - 1; i >= 0; i -= 1) {
-                if (prev[i].sectionType !== "booking") {
-                  lastContentIndex = i;
-                  break;
-                }
-              }
-              if (lastContentIndex === -1) {
-                next = [
-                  ...prev,
-                  {
-                    id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                    key: "select_service",
-                    title: getBuilderSectionTitle(intl, {
-                      key: "select_service",
-                      questionTypes: [FormQuestionType.ProductsServices],
-                    }),
-                    isDeletable: true,
-                    settings: null,
-                    questions: [productsQuestion],
-                  },
-                ];
-              } else {
-                next = prev.map((s, i) =>
-                  i === lastContentIndex
-                    ? { ...s, questions: [...s.questions, productsQuestion] }
-                    : s,
-                );
-              }
+              const selectServiceSection: FormSection = {
+                id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                key: "select_service",
+                title: getBuilderSectionTitle(intl, {
+                  key: "select_service",
+                  questionTypes: [FormQuestionType.ProductsServices],
+                }),
+                isDeletable: true,
+                settings: null,
+                questions: [productsQuestion],
+              };
+              next = [...prev];
+              next.splice(0, 0, selectServiceSection);
             }
           }
           const hasAddressQuestion = next.some((s) =>
@@ -719,42 +747,65 @@ export function FormBuilderPage({
               category: "standardized",
               type: FormQuestionType.Address,
             });
-            let lastContentIndex = -1;
-            for (let i = next.length - 1; i >= 0; i -= 1) {
-              if (next[i].sectionType !== "booking") {
-                lastContentIndex = i;
-                break;
-              }
-            }
-            if (lastContentIndex === -1) {
-              next = [
-                ...next,
-                {
-                  id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                  title: getBuilderSectionTitle(intl, {
-                    questionTypes: [FormQuestionType.Address],
-                  }),
-                  isDeletable: true,
-                  settings: null,
-                  questions: [addressQuestion],
-                },
-              ];
-            } else {
+            const contactIndex = next.findIndex(
+              (s) =>
+                s.key === "contact" ||
+                s.questions.some(
+                  (q) =>
+                    normalizeFormQuestionType(q.type) ===
+                    FormQuestionType.FirstName,
+                ),
+            );
+            if (contactIndex >= 0) {
               next = next.map((s, i) =>
-                i === lastContentIndex
+                i === contactIndex
                   ? { ...s, questions: [...s.questions, addressQuestion] }
                   : s,
               );
+            } else {
+              let lastContentIndex = -1;
+              for (let i = next.length - 1; i >= 0; i -= 1) {
+                if (next[i].sectionType !== "booking") {
+                  lastContentIndex = i;
+                  break;
+                }
+              }
+              if (lastContentIndex === -1) {
+                next = [
+                  ...next,
+                  {
+                    id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    title: getBuilderSectionTitle(intl, {
+                      questionTypes: [FormQuestionType.Address],
+                    }),
+                    isDeletable: true,
+                    settings: null,
+                    questions: [addressQuestion],
+                  },
+                ];
+              } else {
+                next = next.map((s, i) =>
+                  i === lastContentIndex
+                    ? { ...s, questions: [...s.questions, addressQuestion] }
+                    : s,
+                );
+              }
             }
           }
           next = [
             ...next,
             {
               id: `section_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-              key: "booking",
+              key:
+                normalizedType === FormQuestionType.AssessmentBooking
+                  ? "schedule_assessment"
+                  : "schedule_job",
               sectionType: "booking",
               title: getBuilderSectionTitle(intl, {
-                key: "booking",
+                key:
+                  normalizedType === FormQuestionType.AssessmentBooking
+                    ? "schedule_assessment"
+                    : "schedule_job",
                 sectionType: "booking",
                 questionTypes: [normalizedType],
               }),
@@ -1112,6 +1163,10 @@ export function FormBuilderPage({
       const section = sections.find((s) => s.id === sectionId);
       if (!section || !section.isDeletable) return;
       if (isSelectServiceSection(section) && hasJobBookingQuestion(sections)) {
+        if (settings.isDefault) {
+          setShowDefaultSelectServiceDeleteWarning(true);
+          return;
+        }
         setPendingSelectServiceDelete({ sectionId });
         return;
       }
@@ -1130,7 +1185,7 @@ export function FormBuilderPage({
         return prev.sectionId === sectionId ? null : prev;
       });
     },
-    [hasJobBookingQuestion, isSelectServiceSection, sections],
+    [hasJobBookingQuestion, isSelectServiceSection, sections, settings.isDefault],
   );
 
   const updateSectionTitle = useCallback((sectionId: string, title: string) => {
@@ -1151,6 +1206,10 @@ export function FormBuilderPage({
           normalizeFormQuestionType(question.type) ===
             FormQuestionType.ProductsServices
         ) {
+          if (settings.isDefault) {
+            setShowDefaultSelectServiceDeleteWarning(true);
+            return prev;
+          }
           setPendingSelectServiceDelete({ sectionId, questionId });
           return prev;
         }
@@ -1820,7 +1879,7 @@ export function FormBuilderPage({
   const buildStructurePayload = useCallback((): FormStructurePayload => {
     const contentSections: FormStructureSectionPayload[] = sections.map(
       (s, sectionIndex) => ({
-        id: numericId(s.id) ?? null,
+        ...(numericId(s.id) !== undefined ? { id: numericId(s.id) } : {}),
         key: s.key ?? null,
         title: s.title,
         section_type: s.sectionType ?? "content",
@@ -1831,7 +1890,7 @@ export function FormBuilderPage({
           .filter((q) => !isConfirmationMessageQuestionType(q.type))
           .map((q, questionIndex) => {
             const question: FormStructureQuestionPayload = {
-              id: numericId(q.id) ?? null,
+              ...(numericId(q.id) !== undefined ? { id: numericId(q.id) } : {}),
               type: q.type,
               title: q.questionTitle,
               sort_order: questionIndex,
@@ -1905,7 +1964,9 @@ export function FormBuilderPage({
     );
 
     contentSections.push({
-      id: numericId(confirmationSectionId ?? undefined) ?? null,
+      ...(numericId(confirmationSectionId ?? undefined) !== undefined
+        ? { id: numericId(confirmationSectionId ?? undefined) }
+        : {}),
       key: "confirmation",
       title: getBuilderSectionTitle(intl, {
         key: "confirmation",
@@ -1923,44 +1984,41 @@ export function FormBuilderPage({
     });
 
     const persistedType = resolvePersistedFormType();
-    const formPagesEnabled =
-      persistedType === "request" ? settings.formPagesEnabled : true;
+    const isRequestForm = persistedType === "request";
+    const formPagesEnabled = isRequestForm ? settings.formPagesEnabled : true;
     const requireApproval =
       persistedType === "assessment_booking"
         ? settings.requireAssessmentApproval
         : false;
 
     return {
-      sections: contentSections,
-      settings: {
-        title: settings.title.trim().slice(0, 100),
-        type: persistedType,
-        is_default: settings.isDefault,
-        description: settings.description.trim().slice(0, 500) || null,
-        form_pages_enabled: formPagesEnabled,
-        ...(persistedType === "assessment_booking" && {
-          require_assessment_approval: requireApproval,
-        }),
-        ...(persistedType !== "request" && {
-          service_area: {
-            is_enabled: settings.serviceAreaEnabled,
-            latitude: settings.serviceAreaEnabled
-              ? serviceAreaCenter.lat
-              : null,
-            longitude: settings.serviceAreaEnabled
-              ? serviceAreaCenter.lng
-              : null,
-            diameter_km: settings.serviceAreaEnabled
-              ? serviceAreaRadiusKm
-              : null,
-          },
-          efficient_scheduling: buildEfficientSchedulingPayload(settings),
-          booking_availability: {
-            earliest_business_days: settings.earliestBusinessDays,
-            interval_minutes: settings.bookingIntervalMinutes,
-          },
-        }),
+      title: settings.title.trim().slice(0, 100),
+      description: settings.description.trim().slice(0, 500) || null,
+      form_pages_enabled: formPagesEnabled,
+      is_default: settings.isDefault,
+      require_assessment_approval:
+        persistedType === "assessment_booking" ? requireApproval : null,
+      earliest_availability_days: isRequestForm
+        ? null
+        : settings.earliestBusinessDays,
+      booking_interval_minutes: isRequestForm
+        ? null
+        : settings.bookingIntervalMinutes,
+      service_area: {
+        is_enabled: settings.serviceAreaEnabled,
+        latitude: settings.serviceAreaEnabled ? serviceAreaCenter.lat : null,
+        longitude: settings.serviceAreaEnabled ? serviceAreaCenter.lng : null,
+        diameter_km: settings.serviceAreaEnabled ? serviceAreaRadiusKm : null,
       },
+      efficient_scheduling: isRequestForm
+        ? {
+            is_enabled: null,
+            mode: null,
+            drive_time_minutes: null,
+            buffer_minutes: null,
+          }
+        : buildEfficientSchedulingPayload(settings),
+      sections: contentSections,
     };
   }, [
     confirmationMessage,
@@ -2306,8 +2364,8 @@ export function FormBuilderPage({
               hasBookingQuestion={hasBookingQuestion}
               isDefaultLocked={form.is_default === true}
               onEditServiceArea={openServiceAreaPopup}
-              formUuid={form.uuid}
-              publicUrl={form.share_url}
+              formUuid={formShareUuid || null}
+              publicUrl={formShareUrl || null}
               formId={formId}
               activeTab={managePanelTab}
               onActiveTabChange={setManagePanelTab}
@@ -2479,6 +2537,34 @@ export function FormBuilderPage({
         <p className="m-0 text-sm text-[#374151]">
           {intl.formatMessage({
             id: "settings.requestsBookings.deleteAddress.defaultWarning",
+          })}
+        </p>
+      </Modal>
+      <Modal
+        isOpen={showDefaultSelectServiceDeleteWarning}
+        onClose={() => setShowDefaultSelectServiceDeleteWarning(false)}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.deleteSelectServices.title",
+        })}
+        maxWidth="400px"
+        closeButtonLabel={intl.formatMessage({
+          id: "settings.requestsBookings.close",
+        })}
+        buttons={[
+          {
+            click: () => setShowDefaultSelectServiceDeleteWarning(false),
+            buttonModel: {
+              isPrimary: true,
+              content: intl.formatMessage({
+                id: "settings.requestsBookings.close",
+              }),
+            },
+          },
+        ]}
+      >
+        <p className="m-0 text-sm text-[#374151]">
+          {intl.formatMessage({
+            id: "settings.requestsBookings.deleteSelectServices.defaultWarning",
           })}
         </p>
       </Modal>

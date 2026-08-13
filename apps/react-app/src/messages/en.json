@@ -3140,6 +3140,7 @@
     "settings.requestsBookings.deleteSelectServices.dependentDateTime": "Choose a date and time",
     "settings.requestsBookings.deleteSelectServices.confirm": "Delete",
     "settings.requestsBookings.deleteSelectServices.cancel": "Cancel",
+    "settings.requestsBookings.deleteSelectServices.defaultWarning": "The Product / service can't be removed as the booking default form must include Product / service question",
     "settings.requestsBookings.deleteAddress.title": "Delete Street address",
     "settings.requestsBookings.deleteAddress.warning": "Removing Street address will turn the form into a request form. Your booking form in Client Hub will no longer appear",
     "settings.requestsBookings.deleteAddress.dependentIntro": "The following questions are dependent on Street address and will also be deleted:",
@@ -3169,5 +3170,5 @@
     "settings.customFields.moduleLabel.team": "team",
     "settings.customFields.appliesTo.allTeam": "All team",
     "productsServices.saving": "Saving…",
-    "settings.requestsBookings.deleteAddress.defaultWarning": "You can't delete address of default booking form"
+    "settings.requestsBookings.deleteAddress.defaultWarning": "The address can’t be removed as the booking default form must include address  question"
 }

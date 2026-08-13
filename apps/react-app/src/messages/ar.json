@@ -3054,6 +3054,7 @@
     "settings.requestsBookings.deleteSelectServices.dependentDateTime": "اختيار تاريخ ووقت",
     "settings.requestsBookings.deleteSelectServices.confirm": "حذف",
     "settings.requestsBookings.deleteSelectServices.cancel": "إلغاء",
+    "settings.requestsBookings.deleteSelectServices.defaultWarning": "لا يمكن إزالة المنتج / الخدمة لأن نموذج الحجز الافتراضي يجب أن يتضمن سؤال المنتج / الخدمة",
     "settings.requestsBookings.deleteAddress.title": "حذف عنوان الشارع",
     "settings.requestsBookings.deleteAddress.warning": "إزالة عنوان الشارع ستحوّل النموذج إلى نموذج طلب. لن يظهر نموذج الحجز في بوابة العميل بعد الآن",
     "settings.requestsBookings.deleteAddress.dependentIntro": "الأسئلة التالية تعتمد على عنوان الشارع وسيتم حذفها أيضًا:",
@@ -3167,5 +3168,5 @@
     "client.details.financeAccount.ltvStep": "1",
     "client.details.financeAccount.ltvUnit": "%",
     "client.details.quotes.cardTitlePrefix": "عرض سعر",
-    "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكنك حذف عنوان نموذج الحجز الافتراضي"
+    "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكن حذف العنوان، إذ يجب أن يتضمن النموذج الافتراضي للحجز سؤالاً عن العنوان."
 }

@@ -15,11 +15,35 @@ export function resolvePublicFormUrl(publicUrl?: string | null): string {
   const trimmed = publicUrl?.trim() ?? "";
   if (!trimmed) return "";
   try {
-    // Validate absolute URL — relative paths are not shareable across browsers.
     return new URL(trimmed).toString();
+  } catch {
+    // Protocol-relative URLs from some environments.
+    if (trimmed.startsWith("//")) {
+      try {
+        return new URL(`https:${trimmed}`).toString();
+      } catch {
+        return "";
+      }
+    }
+    return "";
+  }
+}
+
+/** Pull `/forms/{uuid}` from a share URL when the show payload omits uuid. */
+export function extractFormUuidFromShareUrl(shareUrl?: string | null): string {
+  const resolved = resolvePublicFormUrl(shareUrl);
+  if (!resolved) return "";
+  try {
+    const pathname = new URL(resolved).pathname.replace(/\/+$/, "");
+    const parts = pathname.split("/").filter(Boolean);
+    const formsIdx = parts.lastIndexOf("forms");
+    if (formsIdx >= 0 && parts[formsIdx + 1]) {
+      return decodeURIComponent(parts[formsIdx + 1]);
+    }
   } catch {
     return "";
   }
+  return "";
 }
 
 function getEmbedAssetUrls(shareUrl?: string | null): {
@@ -40,6 +64,14 @@ function buildEmbedHostId(formUuid: string, formId: number): string {
   return `${formUuid}-${formId}`;
 }
 
+function buildIframeEmbed(shareUrl: string): string {
+  return `<iframe src="${shareUrl}" title="Jadwalh form" style="width:100%;min-height:720px;border:0;display:block;" loading="lazy"></iframe>`;
+}
+
+/**
+ * Build the HTML snippet users paste into their website.
+ * Always returns pasteable HTML when `share_url` is a valid absolute URL.
+ */
 export function buildEmbedCode(
   shareUrl: string,
   formUuid: string,
@@ -47,12 +79,19 @@ export function buildEmbedCode(
 ): string {
   const resolvedShareUrl = resolvePublicFormUrl(shareUrl);
   if (!resolvedShareUrl) return "";
-  const embedId = buildEmbedHostId(formUuid, formId);
+
+  const idNum = Number(formId);
+  const uuid =
+    formUuid.trim() || extractFormUuidFromShareUrl(resolvedShareUrl);
   const { cssUrl, scriptUrl } = getEmbedAssetUrls(resolvedShareUrl);
-  if (!cssUrl || !scriptUrl) return "";
-  return `<div id="${embedId}"></div>
-<link rel="stylesheet" href="${cssUrl}" media="screen" />
-<script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${resolvedShareUrl}"></script>`;
+
+  if (uuid && Number.isFinite(idNum) && cssUrl && scriptUrl) {
+    const embedId = buildEmbedHostId(uuid, idNum);
+    return `<div id="${embedId}"></div><link rel="stylesheet" href="${cssUrl}" media="screen" /><script src="${scriptUrl}" clienthub_id="${embedId}" form_url="${resolvedShareUrl}"></script>`;
+  }
+
+  // Guaranteed pasteable fallback when uuid/assets are unavailable.
+  return buildIframeEmbed(resolvedShareUrl);
 }
 
 export function withLeadSource(shareUrl: string, source: string): string {

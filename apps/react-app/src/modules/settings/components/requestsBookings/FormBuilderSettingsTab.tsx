@@ -5,7 +5,11 @@ import {
   HiOutlineCheckCircle,
   HiOutlineClipboardDocument,
 } from "react-icons/hi2";
-import { SyncfusionInput, SyncfusionSwitch } from "@jadwalh-field/ui";
+import {
+  SyncfusionButton,
+  SyncfusionInput,
+  SyncfusionSwitch,
+} from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { buildEmbedCode, resolvePublicFormUrl } from "./form-share-links";
 import {
@@ -23,7 +27,7 @@ interface FormBuilderSettingsTabProps {
   isDefaultLocked: boolean;
   onEditServiceArea: () => void;
   formUuid?: string | null;
-  /** Absolute public form URL from the backend. */
+  /** Absolute public form URL from the show/list API `share_url`. */
   publicUrl?: string | null;
   formId: number;
 }
@@ -55,15 +59,18 @@ export function FormBuilderSettingsTab({
   const [openAccordion, setOpenAccordion] =
     useState<SettingsAccordionId | null>(null);
 
-  const shareUrl = useMemo(() => resolvePublicFormUrl(publicUrl), [publicUrl]);
+  // Prefer raw API share_url for the link field; only blank invalid values.
+  const shareUrl = useMemo(() => {
+    const raw = publicUrl?.trim() ?? "";
+    if (!raw) return "";
+    return resolvePublicFormUrl(raw) || raw;
+  }, [publicUrl]);
 
   const embedCode = useMemo(() => {
-    const uuid = formUuid?.trim() || "";
-    if (!uuid || !shareUrl || !Number.isFinite(formId) || formId <= 0) {
-      return "";
-    }
-    return buildEmbedCode(shareUrl, uuid, formId);
-  }, [formId, formUuid, shareUrl]);
+    const absolute = resolvePublicFormUrl(publicUrl);
+    if (!absolute) return "";
+    return buildEmbedCode(absolute, formUuid?.trim() || "", Number(formId));
+  }, [formId, formUuid, publicUrl]);
 
   const copyText = useCallback(
     async (text: string, successMessageId: string) => {
@@ -189,32 +196,30 @@ export function FormBuilderSettingsTab({
         onChange={(checked) => onChange({ requireAssessmentApproval: checked })}
       />
 
-      {(isBookingForm || hasBookingQuestion) && (
-        <SettingsToggleRow
-          label={intl.formatMessage({
-            id: "settings.requestsBookings.serviceAreaToggle",
-          })}
-          hint={
-            <>
+      <SettingsToggleRow
+        label={intl.formatMessage({
+          id: "settings.requestsBookings.serviceAreaToggle",
+        })}
+        hint={
+          <>
+            {intl.formatMessage({
+              id: "settings.requestsBookings.serviceAreaRequiresAddress",
+            })}{" "}
+            <button
+              type="button"
+              onClick={onEditServiceArea}
+              className="cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-solid text-[#15803D] hover:text-[#166534]"
+            >
               {intl.formatMessage({
-                id: "settings.requestsBookings.serviceAreaRequiresAddress",
-              })}{" "}
-              <button
-                type="button"
-                onClick={onEditServiceArea}
-                className="cursor-pointer border-0 bg-transparent p-0 text-inherit underline decoration-solid text-[#15803D] hover:text-[#166534]"
-              >
-                {intl.formatMessage({
-                  id: "settings.requestsBookings.editServiceArea",
-                })}
-                .
-              </button>
-            </>
-          }
-          checked={values.serviceAreaEnabled}
-          onChange={(checked) => onChange({ serviceAreaEnabled: checked })}
-        />
-      )}
+                id: "settings.requestsBookings.editServiceArea",
+              })}
+              .
+            </button>
+          </>
+        }
+        checked={values.serviceAreaEnabled}
+        onChange={(checked) => onChange({ serviceAreaEnabled: checked })}
+      />
 
       <div className="flex flex-col gap-2 pt-1">
         <SettingsAccordion
@@ -549,6 +554,7 @@ export function FormBuilderSettingsTab({
               </p>
               <ShareCopyField
                 value={embedCode}
+                multiline
                 ariaLabel={intl.formatMessage({
                   id: "settings.requestsBookings.share.embedAria",
                 })}
@@ -575,31 +581,49 @@ function ShareCopyField({
   ariaLabel,
   copyLabel,
   onCopy,
+  multiline = false,
 }: {
   value: string;
   ariaLabel: string;
   copyLabel: string;
   onCopy: () => void;
+  multiline?: boolean;
 }) {
+  const fieldClassName =
+    "min-w-0 flex-1 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2 text-[13px] text-[#374151] outline-none focus:border-[#4F46E5]";
+
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-[#D1D5DB] bg-white pe-1">
-      <input
-        readOnly
-        value={value}
-        placeholder="—"
-        aria-label={ariaLabel}
-        className="min-w-0 flex-1 truncate border-0 bg-transparent px-3 py-2.5 text-sm text-[#111827] outline-none"
-      />
-      <button
-        type="button"
-        onClick={onCopy}
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      {multiline ? (
+        <textarea
+          readOnly
+          value={value}
+          placeholder="—"
+          rows={3}
+          aria-label={ariaLabel}
+          className={`${fieldClassName} resize-none font-mono leading-relaxed`}
+        />
+      ) : (
+        <input
+          readOnly
+          value={value}
+          placeholder="—"
+          aria-label={ariaLabel}
+          className={fieldClassName}
+          style={{ height: "38px" }}
+        />
+      )}
+      <SyncfusionButton
+        variant="outline"
         disabled={!value}
-        aria-label={copyLabel}
-        title={copyLabel}
-        className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-40"
+        onClick={onCopy}
+        className="shrink-0"
       >
-        <HiOutlineClipboardDocument className="h-4 w-4" aria-hidden />
-      </button>
+        <span className="flex items-center gap-2 text-[#4F46E5]">
+          <HiOutlineClipboardDocument className="h-4 w-4" aria-hidden />
+          {copyLabel}
+        </span>
+      </SyncfusionButton>
     </div>
   );
 }

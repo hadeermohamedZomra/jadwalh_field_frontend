@@ -29,14 +29,14 @@ export interface FormListItem {
 }
 
 export interface FormServiceAreaConfig {
-  is_enabled: boolean;
+  is_enabled: boolean | null;
   latitude?: number | null;
   longitude?: number | null;
   diameter_km?: number | null;
 }
 
 export interface FormEfficientSchedulingConfig {
-  is_enabled: boolean;
+  is_enabled: boolean | null;
   mode?: string | null;
   drive_time_minutes?: number | null;
   buffer_minutes?: number | null;
@@ -78,6 +78,8 @@ export interface FormSectionDetail {
 export interface FormDetail extends FormListItem {
   description?: string | null;
   require_assessment_approval?: boolean | null;
+  earliest_availability_days?: number | null;
+  booking_interval_minutes?: number | null;
   service_area?: FormServiceAreaConfig | null;
   efficient_scheduling?: FormEfficientSchedulingConfig | null;
   sections: FormSectionDetail[];
@@ -134,31 +136,23 @@ export interface FormStructureSectionPayload {
   questions: FormStructureQuestionPayload[];
 }
 
-export interface FormStructureSettingsPayload {
-  title?: string;
-  type?: FormType;
-  is_default?: boolean;
+export interface FormStructurePayload {
+  title: string;
   description?: string | null;
-  form_pages_enabled?: boolean | null;
+  form_pages_enabled?: boolean;
   require_assessment_approval?: boolean | null;
+  is_default?: boolean;
+  earliest_availability_days?: number | null;
+  booking_interval_minutes?: number | null;
   service_area?: FormServiceAreaConfig | null;
   efficient_scheduling?: FormEfficientSchedulingConfig | null;
-  booking_availability?: {
-    earliest_business_days?: number | null;
-    interval_minutes?: number | null;
-  } | null;
-}
-
-export interface FormStructurePayload {
   sections: FormStructureSectionPayload[];
-  settings?: FormStructureSettingsPayload;
 }
 
 const formsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/forms`;
 const formUrl = (id: number | string) => `${formsUrl()}/${id}`;
 const formSetDefaultUrl = (id: number | string) => `${formUrl(id)}/set-default`;
 const formToggleActiveUrl = (id: number | string) => `${formUrl(id)}/active`;
-const formStructureUrl = (id: number | string) => `${formUrl(id)}/structure`;
 
 // ── Service ───────────────────────────────────────────────────────────
 
@@ -185,7 +179,7 @@ export const formsService = {
   // },
 
   async updateStructure(id: number | string, payload: FormStructurePayload): Promise<void> {
-    await instance.put(formStructureUrl(id), payload);
+    await instance.post(formUrl(id), { _method: "PUT", ...payload });
   },
 
   async delete(id: number | string): Promise<void> {
@@ -216,7 +210,18 @@ function normalizeFormListItem(raw: unknown): FormListItem {
     id,
     uuid: r.uuid != null && String(r.uuid).trim() !== "" ? String(r.uuid).trim() : undefined,
     share_url: (() => {
-      const rawUrl = r.share_url ?? r.public_url ?? r.public_form_url ?? r.form_url;
+      const nested =
+        r.share && typeof r.share === "object"
+          ? (r.share as Record<string, unknown>)
+          : null;
+      const rawUrl =
+        r.share_url ??
+        r.shareUrl ??
+        r.public_url ??
+        r.public_form_url ??
+        r.form_url ??
+        nested?.url ??
+        nested?.share_url;
       if (rawUrl == null) return undefined;
       const trimmed = String(rawUrl).trim();
       return trimmed !== "" ? trimmed : undefined;
@@ -238,29 +243,90 @@ function normalizeFormListItem(raw: unknown): FormListItem {
   };
 }
 
+function readNullableNumber(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+function readBooleanFlag(value: unknown): boolean | null {
+  if (value == null || value === "") return null;
+  if (value === true || value === 1 || value === "1") return true;
+  if (value === false || value === 0 || value === "0") return false;
+  return null;
+}
+
 export function normalizeFormDetail(raw: unknown): FormDetail {
   const r = (raw ?? {}) as Record<string, unknown>;
   const base = normalizeFormListItem(r);
   const serviceAreaRaw = (r.service_area ?? null) as Record<string, unknown> | null;
   const efficientRaw = (r.efficient_scheduling ?? null) as Record<string, unknown> | null;
-  const serviceArea: FormServiceAreaConfig | null = serviceAreaRaw
+  const bookingAvailabilityRaw = (r.booking_availability ?? null) as Record<
+    string,
+    unknown
+  > | null;
+
+  let serviceArea: FormServiceAreaConfig | null = serviceAreaRaw
     ? {
-        is_enabled: serviceAreaRaw.is_enabled === true || serviceAreaRaw.is_enabled === 1,
-        latitude: serviceAreaRaw.latitude != null ? Number(serviceAreaRaw.latitude) : null,
-        longitude: serviceAreaRaw.longitude != null ? Number(serviceAreaRaw.longitude) : null,
-        diameter_km: serviceAreaRaw.diameter_km != null ? Number(serviceAreaRaw.diameter_km) : null,
+        is_enabled: readBooleanFlag(serviceAreaRaw.is_enabled) ?? false,
+        latitude: readNullableNumber(serviceAreaRaw.latitude),
+        longitude: readNullableNumber(serviceAreaRaw.longitude),
+        diameter_km: readNullableNumber(
+          serviceAreaRaw.diameter_km ?? serviceAreaRaw.radius_km,
+        ),
       }
     : null;
-  const efficientScheduling: FormEfficientSchedulingConfig | null = efficientRaw
+  if (
+    serviceArea == null &&
+    (base.service_area_enabled != null || base.service_area_radius_km != null)
+  ) {
+    serviceArea = {
+      is_enabled: base.service_area_enabled ?? false,
+      latitude: null,
+      longitude: null,
+      diameter_km: base.service_area_radius_km ?? null,
+    };
+  }
+
+  let efficientScheduling: FormEfficientSchedulingConfig | null = efficientRaw
     ? {
-        is_enabled: efficientRaw.is_enabled === true || efficientRaw.is_enabled === 1,
+        is_enabled: readBooleanFlag(efficientRaw.is_enabled) ?? false,
         mode: efficientRaw.mode != null ? String(efficientRaw.mode) : null,
-        drive_time_minutes:
-          efficientRaw.drive_time_minutes != null ? Number(efficientRaw.drive_time_minutes) : null,
-        buffer_minutes:
-          efficientRaw.buffer_minutes != null ? Number(efficientRaw.buffer_minutes) : null,
+        drive_time_minutes: readNullableNumber(efficientRaw.drive_time_minutes),
+        buffer_minutes: readNullableNumber(efficientRaw.buffer_minutes),
       }
     : null;
+  if (
+    efficientScheduling == null &&
+    (base.efficient_scheduling_enabled ||
+      base.drive_time_limit_enabled ||
+      base.fixed_buffer_time_enabled)
+  ) {
+    const driveEnabled = base.drive_time_limit_enabled === true;
+    const bufferEnabled = base.fixed_buffer_time_enabled === true;
+    efficientScheduling = {
+      is_enabled: base.efficient_scheduling_enabled === true || driveEnabled || bufferEnabled,
+      mode: driveEnabled
+        ? "drive_time_limit"
+        : bufferEnabled
+          ? "fixed_buffer"
+          : null,
+      drive_time_minutes: base.drive_time_limit_minutes ?? null,
+      buffer_minutes: base.fixed_buffer_time_minutes ?? null,
+    };
+  }
+
+  const earliestAvailabilityDays = readNullableNumber(
+    r.earliest_availability_days ??
+      bookingAvailabilityRaw?.earliest_business_days ??
+      bookingAvailabilityRaw?.earliest_availability_days,
+  );
+  const bookingIntervalMinutes = readNullableNumber(
+    r.booking_interval_minutes ??
+      bookingAvailabilityRaw?.interval_minutes ??
+      bookingAvailabilityRaw?.booking_interval_minutes,
+  );
+
   const sectionsRaw = Array.isArray(r.sections)
     ? (r.sections as Record<string, unknown>[])
     : [];
@@ -275,6 +341,8 @@ export function normalizeFormDetail(raw: unknown): FormDetail {
       r.require_assessment_approval != null
         ? r.require_assessment_approval === true || r.require_assessment_approval === 1
         : null,
+    earliest_availability_days: earliestAvailabilityDays,
+    booking_interval_minutes: bookingIntervalMinutes,
     service_area: serviceArea,
     efficient_scheduling: efficientScheduling,
     sections: sectionsRaw.map((secRaw) => {
@@ -423,13 +491,11 @@ export function useCreateForm() {
 
 export function useUpdateFormStructure() {
   const intl = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, ...payload }: FormStructurePayload & { id: number | string }) =>
       formsService.updateStructure(id, payload),
 
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["settings", "forms"] });
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
