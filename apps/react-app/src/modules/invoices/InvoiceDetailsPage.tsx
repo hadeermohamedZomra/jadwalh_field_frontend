@@ -186,6 +186,13 @@ export function InvoiceDetailsPage() {
     navigate(`/invoices/new?source_invoice_id=${numericId}`);
   }, [navigate, numericId]);
 
+  const handleCollectPayment = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    navigate(`/receipt-vouchers/new?from_invoice_id=${numericId}`, {
+      state: { fromInvoice: invoice },
+    });
+  }, [navigate, numericId, invoice]);
+
   const handleDownloadPdf = useCallback(() => {
     const pdfUrl =
       invoice?.pdf?.url?.trim() || buildInvoicePdfPreviewUrl(numericId);
@@ -473,7 +480,6 @@ export function InvoiceDetailsPage() {
 
             <InvoiceDetailsHeaderActions
               invoice={invoice}
-              invoiceId={numericId}
               isRTL={isRTL}
               canUpdate={hasUpdate}
               canDelete={hasDestroy}
@@ -481,6 +487,7 @@ export function InvoiceDetailsPage() {
               onDelete={() => setShowDeleteConfirm(true)}
               onSendInvoice={() => void attemptOpenSendEmailModal()}
               onCancelInvoice={handleCancelInvoice}
+              onCollectPayment={handleCollectPayment}
               onCreateSimilar={handleCreateSimilar}
               onDownloadPdf={handleDownloadPdf}
               isSendPending={sendInvoiceMutation.isPending}

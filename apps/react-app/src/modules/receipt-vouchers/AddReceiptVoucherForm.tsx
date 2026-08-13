@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useIntl } from "react-intl";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import {
   boundedScrollRootClassName,
@@ -11,7 +11,7 @@ import { useLayout } from "@/contexts/LayoutContext";
 import { Modal } from "@jadwalh-field/ui";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import { useGetAllClients } from "@/services/client-service";
-import { useInfiniteInvoices } from "@/services/invoice-service";
+import { useInfiniteInvoices, useViewInvoiceById } from "@/services/invoice-service";
 import {
   useCreateReceiptVoucher,
   useReceiptVoucherById,
@@ -34,6 +34,7 @@ import {
 } from "./allocation";
 import { clientListItemToCardOption } from "./components/addReceiptVoucher/clientCardOption";
 import type { ClientCardOption } from "./components/addReceiptVoucher/clientCardOption";
+import { buildInvoiceVoucherPrefill } from "./receipt-voucher-prefill";
 import { ReceiptVoucherFormHeader } from "./components/addReceiptVoucher/ReceiptVoucherFormHeader";
 import { ReceiptVoucherDetailsCard } from "./components/addReceiptVoucher/ReceiptVoucherDetailsCard";
 import { ReceiptVoucherInvoicesSection } from "./components/addReceiptVoucher/ReceiptVoucherInvoicesSection";
@@ -44,6 +45,10 @@ const ELIGIBLE_STATUSES = [
   InvoiceRecordStatusKey.Verified,
   InvoiceRecordStatusKey.PartiallyPaid,
 ];
+
+type ReceiptVoucherLocationState = {
+  fromInvoice?: InvoiceListItem;
+};
 
 function buildDefaultValues(): AddReceiptVoucherFormData {
   return {
@@ -75,11 +80,23 @@ export function AddReceiptVoucherForm() {
   const { formatMessage, locale } = useIntl();
   const isRTL = locale === "ar";
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { voucherId: voucherIdParam } = useParams<{ voucherId?: string }>();
   const isEditMode = Boolean(voucherIdParam);
   const numericId = voucherIdParam
     ? Number.parseInt(voucherIdParam, 10)
     : undefined;
+
+  const fromInvoiceIdParam = searchParams.get("from_invoice_id");
+  const fromInvoiceId =
+    fromInvoiceIdParam != null && fromInvoiceIdParam.trim() !== ""
+      ? Number(fromInvoiceIdParam)
+      : NaN;
+  const hasSourceInvoice = Number.isFinite(fromInvoiceId) && fromInvoiceId > 0;
+  const fromStateInvoice = (
+    location.state as ReceiptVoucherLocationState | null
+  )?.fromInvoice;
 
   const isMobile = useMediaQuery("(max-width: 767px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
@@ -145,6 +162,10 @@ export function AddReceiptVoucherForm() {
     isError: isVoucherError,
   } = useReceiptVoucherById(isEditMode ? numericId : undefined);
 
+  const { data: sourceInvoiceFromApi } = useViewInvoiceById(
+    hasSourceInvoice ? fromInvoiceId : undefined,
+  );
+
   const createMutation = useCreateReceiptVoucher();
   const updateMutation = useUpdateReceiptVoucher();
   const isSaving = createMutation.isPending || updateMutation.isPending;
@@ -192,6 +213,38 @@ export function AddReceiptVoucherForm() {
     );
     setHydrated(true);
   }, [isEditMode, isLoadingVoucher, existingVoucher, reset]);
+
+  const hydratedSourceInvoiceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    if (!hasSourceInvoice) return;
+    if (hydratedSourceInvoiceRef.current === fromInvoiceId) return;
+
+    const sourceInvoice = fromStateInvoice ?? sourceInvoiceFromApi;
+    if (sourceInvoice == null) return;
+
+    const prefill = buildInvoiceVoucherPrefill(sourceInvoice);
+    reset({
+      voucher_number: "",
+      description: "",
+      client_id: prefill.clientId,
+      issued_date: todayIsoDate(),
+      voucher_amount: prefill.voucherAmount,
+    });
+    setRows(prefill.rows);
+    setSectionWarning(null);
+    setDistributionError(null);
+    setRowErrors({});
+    hydratedSourceInvoiceRef.current = fromInvoiceId;
+  }, [
+    isEditMode,
+    hasSourceInvoice,
+    fromInvoiceId,
+    fromStateInvoice,
+    sourceInvoiceFromApi,
+    reset,
+  ]);
 
   const clientChangeWarning = pendingClientId
     ? formatMessage({ id: "receiptVouchers.form.clientChangeWarning" })

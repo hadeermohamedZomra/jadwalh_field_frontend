@@ -5,13 +5,10 @@ import {
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
-import { useInvoiceDetailAction } from "@/services/invoice-service";
 import type { InvoiceListItem } from "../types";
 import {
   canShowInvoiceDetailPrimaryAction,
   filterInvoiceDetailMoreActions,
-  getInvoiceActionKeyForMoreAction,
-  getInvoiceActionKeyForPrimaryAction,
   getInvoiceDetailActionGroup,
   resolveInvoiceDetailActionGroup,
   type InvoiceDetailMoreActionId,
@@ -41,7 +38,6 @@ function MenuRow({
 
 export interface InvoiceDetailsHeaderActionsProps {
   invoice: InvoiceListItem;
-  invoiceId: number;
   isRTL: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -49,6 +45,7 @@ export interface InvoiceDetailsHeaderActionsProps {
   onDelete: () => void;
   onSendInvoice: () => void;
   onCancelInvoice: () => void;
+  onCollectPayment: () => void;
   onCreateSimilar: () => void;
   onDownloadPdf: () => void;
   isSendPending?: boolean;
@@ -56,7 +53,6 @@ export interface InvoiceDetailsHeaderActionsProps {
 
 export function InvoiceDetailsHeaderActions({
   invoice,
-  invoiceId,
   isRTL,
   canUpdate,
   canDelete,
@@ -64,6 +60,7 @@ export function InvoiceDetailsHeaderActions({
   onDelete,
   onSendInvoice,
   onCancelInvoice,
+  onCollectPayment,
   onCreateSimilar,
   onDownloadPdf,
   isSendPending = false,
@@ -95,20 +92,14 @@ export function InvoiceDetailsHeaderActions({
     { canUpdate },
   );
 
-  const invoiceActionMutation = useInvoiceDetailAction(invoiceId);
-
-  const isActionPending = isSendPending || invoiceActionMutation.isPending;
+  const isActionPending = isSendPending;
 
   const handlePrimaryAction = useCallback(
     (actionId: InvoiceDetailPrimaryActionId) => {
       switch (actionId) {
-        case "collect_payment": {
-          const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
-          if (actionKey != null) {
-            invoiceActionMutation.mutate(actionKey);
-          }
+        case "collect_payment":
+          onCollectPayment();
           break;
-        }
         case "download_pdf":
           onDownloadPdf();
           break;
@@ -117,7 +108,7 @@ export function InvoiceDetailsHeaderActions({
           break;
       }
     },
-    [invoiceActionMutation, onCreateSimilar, onDownloadPdf],
+    [onCollectPayment, onCreateSimilar, onDownloadPdf],
   );
 
   const handleMoreAction = useCallback(
@@ -141,13 +132,9 @@ export function InvoiceDetailsHeaderActions({
         case "cancel_invoice":
           onCancelInvoice();
           break;
-        case "collect_payment": {
-          const actionKey = getInvoiceActionKeyForMoreAction(actionId);
-          if (actionKey != null) {
-            invoiceActionMutation.mutate(actionKey);
-          }
+        case "collect_payment":
+          onCollectPayment();
           break;
-        }
       }
     },
     [
@@ -157,7 +144,7 @@ export function InvoiceDetailsHeaderActions({
       onEdit,
       onDelete,
       onCancelInvoice,
-      invoiceActionMutation,
+      onCollectPayment,
     ],
   );
 

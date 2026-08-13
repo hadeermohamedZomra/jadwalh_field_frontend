@@ -178,11 +178,16 @@ function productQuantityConfig(resolved?: ProductServiceItemMapped | null): {
     min: number;
     max: number;
 } {
-    // In live preview, quantity must always be controllable by the user.
-    const allowsQuantitySelection = true;
-    const min = Math.max(1, Math.round(Number(resolved?.min_quantity) || 1));
+    const allowsQuantitySelection = Boolean(resolved?.allow_quantity_selection);
+    const min = allowsQuantitySelection
+        ? Math.max(1, Math.round(Number(resolved?.min_quantity) || 1))
+        : 1;
     const configuredMax = Math.round(Number(resolved?.max_quantity) || 0);
-    const max = configuredMax > min ? configuredMax : Math.max(min, 99);
+    const max = allowsQuantitySelection
+        ? configuredMax > min
+            ? configuredMax
+            : Math.max(min, 99)
+        : 1;
     return { allowsQuantitySelection, min, max };
 }
 
@@ -403,7 +408,7 @@ function ProductsServicesBuilderControl({
                     previous?.quantity ?? product.qty ?? min,
                 );
                 next[product.id] = {
-                    selected: previous?.selected ?? true,
+                    selected: previous?.selected ?? false,
                     quantity: clampQuantity(
                         Number.isFinite(sourceQuantity) ? sourceQuantity : min,
                         min,
@@ -481,7 +486,7 @@ function ProductsServicesBuilderControl({
         const { min, max } = productQuantityConfig(resolved);
         setLiveSelections((prev) => {
             const current = prev[product.id] ?? {
-                selected: true,
+                selected: false,
                 quantity: clampQuantity(
                     Number(product.qty ?? min) || min,
                     min,
@@ -528,7 +533,7 @@ function ProductsServicesBuilderControl({
                             const { allowsQuantitySelection, min, max } =
                                 productQuantityConfig(resolved);
                             const selection = liveSelections[product.id] ?? {
-                                selected: true,
+                                selected: false,
                                 quantity: clampQuantity(
                                     Number(product.qty ?? min) || min,
                                     min,
@@ -612,7 +617,8 @@ function ProductsServicesBuilderControl({
                                                 ) : null}
                                             </div>
 
-                                            {selection.selected ? (
+                                            {selection.selected &&
+                                            allowsQuantitySelection ? (
                                                 <div className="mt-3 flex flex-wrap items-center gap-3">
                                                     <div className="inline-flex items-center overflow-hidden rounded-lg border border-[#D5DCE5] bg-white">
                                                         {selection.quantity <=
