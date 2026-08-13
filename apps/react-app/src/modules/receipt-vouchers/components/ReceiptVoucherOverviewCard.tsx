@@ -1,4 +1,5 @@
 import { getProfileData } from "@/store/profile.slice";
+import { formatIsoDateWithRegionalPattern } from "@/utils/date";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 
@@ -15,9 +16,11 @@ export function ReceiptVoucherOverviewCard({
 }: Props) {
   const intl = useIntl();
   const isRTL = intl.locale.startsWith("ar");
+  const locale = isRTL ? "ar" : "en";
   const profileData = useSelector(getProfileData);
   const currencyCode = profileData?.currency ?? "";
   const currency = !isRTL ? currencyCode.code : currencyCode.symbol;
+  const dateFormat = profileData?.regional_settings?.date_format;
 
   const rows: { label: string; value: string }[] = [
     {
@@ -30,7 +33,9 @@ export function ReceiptVoucherOverviewCard({
     },
     {
       label: intl.formatMessage({ id: "receiptVouchers.detail.issuedDate" }),
-      value: issuedDate || "\u2014",
+      value: issuedDate
+        ? formatIsoDateWithRegionalPattern(issuedDate, dateFormat, locale)
+        : "\u2014",
     },
   ];
 

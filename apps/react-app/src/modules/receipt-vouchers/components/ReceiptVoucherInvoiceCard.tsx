@@ -1,3 +1,5 @@
+import { useSelector } from "react-redux";
+import { getProfileData } from "@/store/profile.slice";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import type { VoucherInvoiceItem } from "../types";
@@ -10,6 +12,9 @@ interface Props {
 export function ReceiptVoucherInvoiceCard({ invoice, isRTL }: Props) {
   const intl = useIntl();
   const navigate = useNavigate();
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
+  const currency = !isRTL ? currencyCode.code : currencyCode.symbol;
 
   const handleClick = () => {
     navigate(`/invoices/${invoice.id}`);
@@ -40,7 +45,7 @@ export function ReceiptVoucherInvoiceCard({ invoice, isRTL }: Props) {
             {intl.formatMessage({ id: "receiptVouchers.detail.remainingBalance" })}
           </span>
           <span className="text-sm font-medium text-[#111827]">
-            {invoice.amountDisplay ?? invoice.remainingBalance.toFixed(2)}
+            {invoice.amountDisplay ?? invoice.remainingBalance.toFixed(2)} {currency}
           </span>
         </div>
         <div className="flex flex-col">
@@ -48,21 +53,18 @@ export function ReceiptVoucherInvoiceCard({ invoice, isRTL }: Props) {
             {intl.formatMessage({ id: "receiptVouchers.detail.distributedAmount" })}
           </span>
           <span className="text-sm font-medium text-[#111827]">
-            {invoice.distributedAmount.toFixed(2)}
+            {invoice.distributedAmount.toFixed(2)} {currency}
           </span>
         </div>
       </div>
 
-      <div className="mt-3 flex items-center gap-2 text-xs text-[#6B7280]">
-        <span>
-          {intl.formatMessage({ id: "receiptVouchers.detail.statusBefore" })}
-        </span>
-        <span className="font-medium text-[#111827]">{invoice.statusBefore}</span>
-        <span className="text-[#9CA3AF]">{isRTL ? "→" : "→"}</span>
-        <span>
-          {intl.formatMessage({ id: "receiptVouchers.detail.statusAfter" })}
-        </span>
-        <span className="font-medium text-[#111827]">{invoice.statusAfter}</span>
+      <div className="mt-3 text-xs text-[#6B7280]">
+        {intl.formatMessage({ id: "receiptVouchers.detail.statusBefore" })}{" "}
+        <span className="font-medium text-[#111827]">{invoice.statusBefore}</span>{" "}
+        {intl.formatMessage({
+          id: "receiptVouchers.detail.statusThenBecome",
+        })}{" "}
+        <span className="font-medium text-[#111827]">{invoice.statusAfter}</span>{" "}
       </div>
     </button>
   );
