@@ -32,7 +32,7 @@
   "settings.requestsBookings.fieldRequired": "هذا الحقل مطلوب",
   "settings.requestsBookings.mapLoadError": "تعذّر تحميل خرائط Google. تحقق من الاتصال ومفتاح API.",
   "settings.requestsBookings.mapLoading": "جاري تحميل الخريطة…",
-  "settings.requestsBookings.mapMissingApiKey": "أضف VITE_GOOGLE_MAPS_API_KEY إلى ملف .env (مع تفعيل Maps JavaScript API وPlaces API).",
+  "settings.requestsBookings.mapMissingApiKey": "أضف NEXT_PUBLIC_GOOGLE_MAPS_API_KEY إلى ملف .env.local (مع تفعيل Maps JavaScript API وPlaces API).",
   "settings.requestsBookings.palette.addAssessment": "حجز تقييم",
   "settings.requestsBookings.palette.addAssessmentDescription": "يظهر حجز التقييم في نهاية النموذج بعد جمع التفاصيل المطلوبة.",
   "settings.requestsBookings.palette.addJobBooking": "حجز مهمة",

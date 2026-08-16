@@ -465,8 +465,10 @@ jobs:
         run: |
           NEXT_PUBLIC_API_URL=$(grep -E '^NEXT_PUBLIC_API_URL=' .env | cut -d '=' -f2- | tr -d '"' | tr -d "'" || true)
           NEXT_PUBLIC_BASE_URL=$(grep -E '^NEXT_PUBLIC_BASE_URL=' .env | cut -d '=' -f2- | tr -d '"' | tr -d "'" || true)
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$(grep -E '^NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=' .env | cut -d '=' -f2- | tr -d '"' | tr -d "'" || true)
           echo "NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_BASE_URL=$NEXT_PUBLIC_BASE_URL" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=$NEXT_PUBLIC_GOOGLE_MAPS_API_KEY" >> "$GITHUB_ENV"
 
       - name: Build client-hub docker image with cache (attempt 1)
         id: build_attempt_1
@@ -486,6 +488,7 @@ jobs:
             BUILDKIT_INLINE_CACHE=1
             NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
           platforms: linux/amd64
           no-cache: false
 
@@ -523,6 +526,7 @@ jobs:
             BUILDKIT_INLINE_CACHE=1
             NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
           platforms: linux/amd64
           no-cache: true
 
@@ -542,6 +546,7 @@ jobs:
             BUILDKIT_INLINE_CACHE=1
             NEXT_PUBLIC_API_URL=${{ env.NEXT_PUBLIC_API_URL }}
             NEXT_PUBLIC_BASE_URL=${{ env.NEXT_PUBLIC_BASE_URL }}
+            NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
           platforms: linux/amd64
           no-cache: true
         continue-on-error: false

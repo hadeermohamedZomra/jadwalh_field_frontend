@@ -31,7 +31,7 @@
   "settings.requestsBookings.fieldRequired": "This field is required",
   "settings.requestsBookings.mapLoadError": "Could not load Google Maps. Check your connection and API key.",
   "settings.requestsBookings.mapLoading": "Loading map…",
-  "settings.requestsBookings.mapMissingApiKey": "Add VITE_GOOGLE_MAPS_API_KEY to your .env file (Maps JavaScript API and Places API enabled).",
+  "settings.requestsBookings.mapMissingApiKey": "Add NEXT_PUBLIC_GOOGLE_MAPS_API_KEY to your .env.local file (Maps JavaScript API and Places API enabled).",
   "settings.requestsBookings.palette.addAssessment": "Add assessment",
   "settings.requestsBookings.palette.addAssessmentDescription": "Assessment booking appears at the end of the form, after required details are collected.",
   "settings.requestsBookings.palette.addJobBooking": "Add job booking",
