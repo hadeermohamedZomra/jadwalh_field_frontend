@@ -2448,7 +2448,7 @@ export function FormBuilderPage({
               }
               viewMode={viewMode}
               confirmationMessage={confirmationMessage}
-              showPostalCodeIntro
+              showPostalCodeIntro={false}
             />
           </div>
         </div>

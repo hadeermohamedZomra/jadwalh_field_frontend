@@ -171,7 +171,10 @@ export function PublicProductsField({
 
   const liveTotal = value.reduce((sum, selection) => {
     const resolved = resolvedById.get(selection.productId);
-    return sum + Number(resolved?.unit_price ?? 0) * selection.qty;
+    const product = question.products.find(
+      (item) => extractProductId(item) === selection.productId,
+    );
+    return sum + resolvedUnitPrice(resolved, product) * selection.qty;
   }, 0);
 
   const totalLabel = settings.show_prices

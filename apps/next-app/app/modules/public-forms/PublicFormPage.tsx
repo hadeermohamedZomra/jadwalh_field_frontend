@@ -4,7 +4,7 @@ import { useIntl } from "react-intl";
 import { useParams } from "next/navigation";
 import { useGetPublicForm } from "@/app/services/public-form-service";
 import { hydrateFormFromDetail } from "@/app/modules/form-builder-shared/form-builder-hydrate";
-import { isBookingFormType } from "./public-form-values";
+// import { isBookingFormType } from "./public-form-values";
 import { PublicFormRenderer } from "./PublicFormRenderer";
 
 function getErrorStatus(error: unknown): number | undefined {
@@ -53,7 +53,7 @@ export function PublicFormPage() {
   }
 
   const hydrated = hydrateFormFromDetail(form, intl);
-  const showPostalCodeIntro = isBookingFormType(form.type);
+  // const showPostalCodeIntro = isBookingFormType(form.type);
 
   return (
     <div
@@ -66,7 +66,7 @@ export function PublicFormPage() {
         formTitle={form.title}
         hydrated={hydrated}
         formPagesEnabled={form.form_pages_enabled === true}
-        showPostalCodeIntro={showPostalCodeIntro}
+        showPostalCodeIntro={false}
       />
     </div>
   );

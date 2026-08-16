@@ -10,6 +10,8 @@ import type {
   HydratedFormData,
 } from "@/app/modules/form-builder-shared/form-builder-hydrate";
 import { FormBuilderConfirmationPreview } from "@/app/modules/form-builder-shared/FormBuilderConfirmationPreview";
+import { FormBuilderConfirmationIllustration } from "@/app/modules/form-builder-shared/FormBuilderConfirmationIllustration";
+import { Modal } from "@jadwalh-field/ui";
 import {
   hasConfirmationMessageContent,
 } from "@/app/modules/form-builder-shared/form-builder-confirmation";
@@ -79,6 +81,7 @@ export function PublicFormRenderer({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [showConfirmationPopup, setShowConfirmationPopup] = useState(false);
 
   const populatedSections = useMemo(
     () => sectionsWithQuestions(hydrated.sections),
@@ -92,6 +95,16 @@ export function PublicFormRenderer({
     () => hasConfirmationMessageContent(hydrated.confirmation),
     [hydrated.confirmation],
   );
+  const confirmationPopupTitle =
+    hydrated.confirmation.messageTitle.trim() ||
+    intl.formatMessage({
+      id: "settings.requestsBookings.confirmation.popupTitle",
+    });
+  const confirmationPopupDescription =
+    hydrated.confirmation.messageDescription.trim() ||
+    intl.formatMessage({
+      id: "settings.requestsBookings.confirmation.popupDescription",
+    });
 
   useEffect(() => {
     setAnswers((prev) => {
@@ -227,7 +240,9 @@ export function PublicFormRenderer({
           const redirectUrl = hydrated.confirmation.redirectUrl.trim();
           if (redirectUrl) {
             window.location.href = redirectUrl;
+            return;
           }
+          setShowConfirmationPopup(true);
         },
         onError: (error) => {
           const message = getSubmitErrorMessage(error, intl);
@@ -376,6 +391,7 @@ export function PublicFormRenderer({
   );
 
   return (
+    <>
     <div
       data-public-form
       className="@container mx-auto w-full min-w-0 max-w-[720px] self-start overflow-hidden rounded-lg border border-[#E5E7EB] bg-white shadow-sm"
@@ -414,14 +430,7 @@ export function PublicFormRenderer({
       </div>
 
       <div className="flex w-full min-w-0 flex-col gap-8 px-6 py-6">
-        {submitted ? (
-          hasConfirmationContent ? (
-            <FormBuilderConfirmationPreview
-              config={hydrated.confirmation}
-              showSectionLabel={false}
-            />
-          ) : null
-        ) : onPostalStep ? (
+        {submitted ? null : onPostalStep ? (
           <FormBuilderPreviewPostalCodeStep
             active={onPostalStep}
             value={pinnedLocation}
@@ -518,5 +527,31 @@ export function PublicFormRenderer({
         ) : null}
       </div>
     </div>
+    <Modal
+      isOpen={submitted && showConfirmationPopup}
+      onClose={() => setShowConfirmationPopup(false)}
+      title={confirmationPopupTitle}
+      maxWidth="400px"
+      closeButtonLabel={intl.formatMessage({ id: "publicForm.close" })}
+      buttons={[
+        {
+          click: () => setShowConfirmationPopup(false),
+          buttonModel: {
+            isPrimary: true,
+            content: intl.formatMessage({
+              id: "settings.requestsBookings.confirmation.popupDone",
+            }),
+          },
+        },
+      ]}
+    >
+      <div className="flex flex-col items-center gap-3 pt-2 text-center">
+        <FormBuilderConfirmationIllustration />
+        <p className="m-0 text-sm leading-relaxed text-[#6B7280] break-words whitespace-pre-line">
+          {confirmationPopupDescription}
+        </p>
+      </div>
+    </Modal>
+    </>
   );
 }

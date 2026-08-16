@@ -20,8 +20,16 @@ export function FormBuilderConfirmationPreview({
 }: FormBuilderConfirmationPreviewProps) {
   const intl = useIntl();
   const useRedirect = hasConfirmationRedirect(config);
-  const title = config.messageTitle.trim();
-  const description = config.messageDescription.trim();
+  const title = config.messageTitle.trim() !== ""
+    ? config.messageTitle.trim()
+    : intl.formatMessage({
+        id: "settings.requestsBookings.confirmation.popupTitle",
+      });
+  const description = config.messageDescription.trim() !== ""
+    ? config.messageDescription.trim()
+    : intl.formatMessage({
+        id: "settings.requestsBookings.confirmation.popupDescription",
+      });
 
   const card = (
     <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">
