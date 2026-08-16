@@ -138,7 +138,11 @@ function resolveClientName(flat: Record<string, unknown>): {
     clientName: fullName,
     ...(clientTitle ? { clientTitle } : {}),
     ...(titleKeyRaw != null
-      ? { clientTitleKey: Number.isFinite(Number(titleKeyRaw)) ? Number(titleKeyRaw) : 0 }
+      ? {
+          clientTitleKey: Number.isFinite(Number(titleKeyRaw))
+            ? Number(titleKeyRaw)
+            : 0,
+        }
       : {}),
     ...(firstName ? { clientFirstName: firstName } : {}),
     ...(lastName ? { clientLastName: lastName } : {}),
@@ -175,8 +179,13 @@ function mapApiToReceiptVoucherListItem(raw: unknown): ReceiptVoucherListItem {
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : null;
 
-  const { clientName, clientTitle, clientTitleKey, clientFirstName, clientLastName } =
-    resolveClientName(flat);
+  const {
+    clientName,
+    clientTitle,
+    clientTitleKey,
+    clientFirstName,
+    clientLastName,
+  } = resolveClientName(flat);
 
   const invoiceCount =
     typeof flat.invoice_count === "number" &&
@@ -254,9 +263,7 @@ function mapApiToReceiptVoucherDetail(
     (() => {
       const unwrapped = unwrapData(raw);
       return (
-        typeof unwrapped === "object" && unwrapped != null
-          ? unwrapped
-          : {}
+        typeof unwrapped === "object" && unwrapped != null ? unwrapped : {}
       ) as Record<string, unknown>;
     })(),
   );
@@ -306,11 +313,7 @@ function mapApiToReceiptVoucherDetail(
 
   const issuedDateRaw =
     pickString(flat, ["issued_date", "issue_date", "created_at"]) ?? null;
-  // The API returns issue_date pre-formatted (e.g. "03/08/2026"), not ISO — the form's
-  // SyncfusionDatePicker only accepts yyyy-mm-dd, so normalize before seeding it.
-  const issuedDate = issuedDateRaw
-    ? (parseAmbiguousApiDateToIso(issuedDateRaw) ?? issuedDateRaw)
-    : null;
+  const issuedDate = issuedDateRaw ?? null;
 
   const notesRaw = flat.notes ?? flat.note;
   const notes = Array.isArray(notesRaw)
@@ -607,7 +610,9 @@ export function useDeleteReceiptVoucher(
     mutationFn: (voucherId: number) => deleteReceiptVoucher(voucherId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["receipt-vouchers"] });
-      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["invoices", "infinite"],
+      });
       toast.success(formatMessage({ id: "deletedSuccessfully" }));
       navigate("/receipt-vouchers", { replace: true });
       onSuccess?.();

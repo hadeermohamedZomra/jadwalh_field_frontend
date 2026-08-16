@@ -157,7 +157,7 @@ export function ReceiptVoucherDetailsPage() {
                 />
               )}
               <span className="truncate text-lg font-semibold">
-                {voucher.voucherNumber}
+               {intl.formatMessage({ id: "receiptVouchers.detail.titlePrefix" })} {voucher.voucherNumber}
               </span>
               {isFetching ? (
                 <span

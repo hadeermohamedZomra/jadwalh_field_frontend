@@ -29,7 +29,7 @@ export function ReceiptVoucherInvoiceCard({ invoice, isRTL }: Props) {
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="text-sm font-semibold text-[#111827]">
-            {invoice.invoiceNumber}
+           {intl.formatMessage({ id: "receiptVouchers.detail.invoiceNumberPrefix" })} #{invoice.invoiceNumber}
           </span>
           {invoice.invoiceTitle && (
             <span className="text-xs text-[#6B7280] truncate">

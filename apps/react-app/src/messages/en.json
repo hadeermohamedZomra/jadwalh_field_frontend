@@ -2708,6 +2708,8 @@
     "creditNotes.action.confirmDelete": "Yes, Delete",
     "creditNotes.action.cancel": "Cancel",
     "receiptVouchers.total": "total",
+    "receiptVouchers.detail.titlePrefix": "Receipt Voucher",
+    "receiptVouchers.detail.invoiceNumberPrefix": "Invoice",
     "receiptVouchers.newVoucher": "New Receipt Voucher",
     "receiptVouchers.emptyState": "No receipts vouchers",
     "receiptVouchers.emptyStateHint": "Receipt vouchers will appear here once created.",
