@@ -2843,6 +2843,8 @@
     "settings.requestsBookings.builderPreview": "Preview",
     "settings.requestsBookings.previewNext": "Next",
     "settings.requestsBookings.previewBack": "Back",
+    "settings.requestsBookings.previewBackToForm": "Back to form preview",
+    "settings.requestsBookings.previewConfirm": "Confirm",
     "settings.requestsBookings.previewSubmit": "Submit",
     "settings.requestsBookings.previewPoweredBy": "Powered by Jadwalh",
     "settings.requestsBookings.previewStepsAria": "Form progress",

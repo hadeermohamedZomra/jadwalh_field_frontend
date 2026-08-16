@@ -2793,6 +2793,8 @@
   "settings.requestsBookings.builderPreview": "معاينة",
   "settings.requestsBookings.previewNext": "التالي",
   "settings.requestsBookings.previewBack": "رجوع",
+  "settings.requestsBookings.previewBackToForm": "الرجوع إلى معاينة النموذج",
+  "settings.requestsBookings.previewConfirm": "تأكيد",
   "settings.requestsBookings.previewSubmit": "إرسال",
   "settings.requestsBookings.previewPoweredBy": "POWRED BY TASKERZ",
   "settings.requestsBookings.previewStepsAria": "تقدم النموذج",

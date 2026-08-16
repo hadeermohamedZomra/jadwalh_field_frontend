@@ -465,7 +465,6 @@ function ProductsServicesBuilderControl({
     const selectedLiveProducts = products.filter(
         (product) => liveSelections[product.id]?.selected,
     );
-    const hasLiveSelections = selectedLiveProducts.length > 0;
     const liveTotal = selectedLiveProducts.reduce((sum, product) => {
         const productId = extractProductId(product);
         const resolved =
@@ -701,14 +700,6 @@ function ProductsServicesBuilderControl({
                             );
                         })}
                     </div>
-
-                    {required && !hasLiveSelections ? (
-                        <p className="mt-4 text-sm font-medium text-[#B42318]">
-                            {intl.formatMessage({
-                                id: "settings.requestsBookings.productsServices.emptyRequired",
-                            })}
-                        </p>
-                    ) : null}
                 </div>
 
                 {productSettings.show_prices ? (
@@ -744,11 +735,6 @@ function ProductsServicesBuilderControl({
                             <p className="text-sm font-semibold text-[#111827]">
                                 {intl.formatMessage({
                                     id: "settings.requestsBookings.productsServices.emptyTitle",
-                                })}
-                            </p>
-                            <p className="mt-1 text-sm text-[#374151]">
-                                {intl.formatMessage({
-                                    id: "settings.requestsBookings.productsServices.emptyRequired",
                                 })}
                             </p>
                         </div>
