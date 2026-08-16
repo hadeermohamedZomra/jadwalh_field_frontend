@@ -449,6 +449,8 @@ export function FormBuilderPage({
   } | null>(null);
   const [showDefaultAddressDeleteWarning, setShowDefaultAddressDeleteWarning] =
     useState(false);
+  const [showDefaultBookingDeleteWarning, setShowDefaultBookingDeleteWarning] =
+    useState(false);
   const [managePanelTab, setManagePanelTab] = useState<
     "addQuestions" | "settings"
   >("addQuestions");
@@ -1170,6 +1172,10 @@ export function FormBuilderPage({
         setPendingSelectServiceDelete({ sectionId });
         return;
       }
+      if (section.sectionType === "booking" && settings.isDefault) {
+        setShowDefaultBookingDeleteWarning(true);
+        return;
+      }
       // Removing Schedule an Appointment / Assessment Booking converts the form
       // to a request form on save (no booking questions left).
       setSections((prev) => prev.filter((s) => s.id !== sectionId));
@@ -1259,6 +1265,10 @@ export function FormBuilderPage({
         }
         // Removing Schedule / Assessment Booking section → request form on save.
         if (question && isBookingActionType(question.type)) {
+          if (settings.isDefault) {
+            setShowDefaultBookingDeleteWarning(true);
+            return prev;
+          }
           return prev.filter(
             (s) => s.id !== sectionId && s.sectionType !== "booking",
           );
@@ -2565,6 +2575,34 @@ export function FormBuilderPage({
         <p className="m-0 text-sm text-[#374151]">
           {intl.formatMessage({
             id: "settings.requestsBookings.deleteSelectServices.defaultWarning",
+          })}
+        </p>
+      </Modal>
+      <Modal
+        isOpen={showDefaultBookingDeleteWarning}
+        onClose={() => setShowDefaultBookingDeleteWarning(false)}
+        title={intl.formatMessage({
+          id: "settings.requestsBookings.deleteBooking.title",
+        })}
+        maxWidth="400px"
+        closeButtonLabel={intl.formatMessage({
+          id: "settings.requestsBookings.close",
+        })}
+        buttons={[
+          {
+            click: () => setShowDefaultBookingDeleteWarning(false),
+            buttonModel: {
+              isPrimary: true,
+              content: intl.formatMessage({
+                id: "settings.requestsBookings.close",
+              }),
+            },
+          },
+        ]}
+      >
+        <p className="m-0 text-sm text-[#374151]">
+          {intl.formatMessage({
+            id: "settings.requestsBookings.deleteBooking.defaultWarning",
           })}
         </p>
       </Modal>

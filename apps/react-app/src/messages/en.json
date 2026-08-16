@@ -3172,5 +3172,7 @@
     "settings.customFields.moduleLabel.team": "team",
     "settings.customFields.appliesTo.allTeam": "All team",
     "productsServices.saving": "Saving…",
-    "settings.requestsBookings.deleteAddress.defaultWarning": "The address can’t be removed as the booking default form must include address  question"
+    "settings.requestsBookings.deleteAddress.defaultWarning": "The address can’t be removed as the booking default form must include address  question",
+    "settings.requestsBookings.deleteBooking.title": "Delete booking question",
+    "settings.requestsBookings.deleteBooking.defaultWarning": "The booking default form must include a job or assessment booking question"
 }

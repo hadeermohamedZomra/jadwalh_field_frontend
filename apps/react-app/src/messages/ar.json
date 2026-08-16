@@ -3170,5 +3170,7 @@
   "client.details.financeAccount.ltvStep": "1",
   "client.details.financeAccount.ltvUnit": "%",
   "client.details.quotes.cardTitlePrefix": "عرض سعر",
-  "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكن حذف العنوان، إذ يجب أن يتضمن النموذج الافتراضي للحجز سؤالاً عن العنوان."
+  "settings.requestsBookings.deleteAddress.defaultWarning": "لا يمكن حذف العنوان، إذ يجب أن يتضمن النموذج الافتراضي للحجز سؤالاً عن العنوان.",
+  "settings.requestsBookings.deleteBooking.title": "حذف سؤال الحجز",
+  "settings.requestsBookings.deleteBooking.defaultWarning": "يجب أن يتضمن نموذج الحجز الافتراضي سؤالاً عن حجز الوظيفة أو التقييم."
 }
