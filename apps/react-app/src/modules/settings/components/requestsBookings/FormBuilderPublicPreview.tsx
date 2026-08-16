@@ -331,6 +331,7 @@ export function FormBuilderPublicPreview({
             );
           })
         )}
+        
 
         {showConfirmationPreview ? (
           <div
